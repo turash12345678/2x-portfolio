@@ -7,8 +7,6 @@ import {
 } from "react";
 import {
   DrawSurface,
-  Toolbar,
-  ToolIcon,
   useDrawing,
   PENS,
   PEN_BY_ID,
@@ -56,6 +54,7 @@ import {
 } from "@/services/pdfImporter";
 import FolderSidebar from "@/components/Minecraft/FolderSidebar";
 import CameraCaptureModal from "@/components/Minecraft/CameraCaptureModal";
+import DraggableDrawesomeDock from "@/components/Minecraft/DraggableDrawesomeDock";
 
 interface MinecraftProps {
   onBack: () => void;
@@ -68,7 +67,7 @@ const MOBILE_PEN_IDS: PenId[] = ["pencil", "pen", "marker", "highlighter", "brus
 const HIGHLIGHTER_DEFAULT = "#ffe047";
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 4.5;
-const LIVE_POLL_INTERVAL_MS = 1200;
+const LIVE_POLL_INTERVAL_MS = 1400;
 
 function clampZoom(z: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
@@ -127,6 +126,12 @@ function getPageBackgroundStyle(
   return { backgroundColor: color };
 }
 
+function strokesSignature(strokes: Stroke[]): string {
+  if (!strokes || strokes.length === 0) return "0";
+  const last = strokes[strokes.length - 1];
+  return `${strokes.length}:${last?.id ?? ""}:${last?.points?.length ?? 0}`;
+}
+
 export default function Minecraft({ onBack }: MinecraftProps) {
   const [workspace, setWorkspace] = useState<MinecraftWorkspace>(() =>
     createDefaultWorkspace()
@@ -136,7 +141,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   const [showSyncPopover, setShowSyncPopover] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
-  // Responsive check for Drawesome placement (bottom desktop / left narrow phone)
+  // Responsive breakpoint check
   const [isNarrow, setIsNarrow] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth < 680 : false
   );
@@ -145,7 +150,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   const [viewport, setViewport] = useState<CanvasViewport>(() => {
     const w = typeof window !== "undefined" ? window.innerWidth : 1280;
     const h = typeof window !== "undefined" ? window.innerHeight : 800;
-    const zoom = w < 680 ? 0.45 : 0.72;
+    const zoom = w < 680 ? 0.48 : 0.75;
     return {
       x: w / 2 - WORLD_CENTER_X * zoom,
       y: h / 2 - WORLD_CENTER_Y * zoom,
@@ -163,32 +168,29 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   const [editingPageStyleId, setEditingPageStyleId] = useState<string | null>(null);
   const [showPageMenu, setShowPageMenu] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const [showMobileSheet, setShowMobileSheet] = useState(false);
   const [showCameraModal, setShowCameraModal] = useState(false);
   const [toolbarCollapsed, setToolbarCollapsed] = useState(false);
   const [pdfProgress, setPdfProgress] = useState<PdfImportProgress | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
-  // Draggable Drawesome Toolbar position (null = default docked bottom/left edge)
-  const [toolbarPos, setToolbarPos] = useState<{ x: number; y: number } | null>(null);
-  const [draggingToolbar, setDraggingToolbar] = useState(false);
-  const toolbarWrapRef = useRef<HTMLDivElement | null>(null);
-  const toolbarDragRef = useRef<{
-    pointerId: number;
-    dx: number;
-    dy: number;
-  } | null>(null);
-
-  // Drawesome tool state (auto ink mode: highlighter remembers yellow, others share ink)
+  // Drawesome tool state (comfortable crisp default size)
   const [sharedInk, setSharedInk] = useState("#1a1a1a");
   const [highlighterInk, setHighlighterInk] = useState(HIGHLIGHTER_DEFAULT);
   const [toolState, setToolState] = useState<ToolState>({
     active: "pen",
     color: "#1a1a1a",
-    size: PEN_BY_ID.pen.defaultSize,
+    size: Math.max(4, PEN_BY_ID.pen.defaultSize),
     opacity: PEN_BY_ID.pen.defaultOpacity,
-    eraserSize: 22,
+    eraserSize: 24,
   });
+
+  // Drawesome drawing controller + stable refs so effects NEVER loop on strokes!
+  const drawing = useDrawing([]);
+  const drawingRef = useRef(drawing);
+  drawingRef.current = drawing;
+  const resetDrawing = drawing.reset; // Stable useCallback(..., [])
 
   // Refs
   const viewportContainerRef = useRef<HTMLDivElement | null>(null);
@@ -198,7 +200,10 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   const toastTimerRef = useRef<number | null>(null);
   const localSaveTimerRef = useRef<number | null>(null);
   const cloudPushTimerRef = useRef<number | null>(null);
+
+  const hasBootstrappedRef = useRef(false);
   const lastLoadedBoardIdRef = useRef<string | null>(null);
+  const lastCommittedStrokesRef = useRef<Stroke[]>(drawing.strokes);
   const isSyncingBoardRef = useRef(false);
   const isPointerDrawingRef = useRef(false);
   const remoteRevisionRef = useRef<number>(0);
@@ -239,81 +244,19 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   } | null>(null);
   const [isPinching, setIsPinching] = useState(false);
 
-  // Drawesome drawing controller
-  const drawing = useDrawing([]);
-
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2800);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
   }, []);
 
-  // Clamp dragged toolbar inside viewport on window resize
   useEffect(() => {
-    const onResize = () => {
-      setIsNarrow(window.innerWidth < 680);
-      setToolbarPos((prev) => {
-        if (!prev || !toolbarWrapRef.current) return prev;
-        const rect = toolbarWrapRef.current.getBoundingClientRect();
-        const maxX = Math.max(8, window.innerWidth - rect.width - 8);
-        const maxY = Math.max(64, window.innerHeight - rect.height - 8);
-        return {
-          x: Math.min(Math.max(8, prev.x), maxX),
-          y: Math.min(Math.max(64, prev.y), maxY),
-        };
-      });
-    };
+    const onResize = () => setIsNarrow(window.innerWidth < 680);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Draggable Drawesome Toolbar pointer handlers
-  const handleToolbarPointerDown = (
-    e: React.PointerEvent<HTMLDivElement>,
-    forceDrag = false
-  ) => {
-    e.stopPropagation();
-    const target = e.target as HTMLElement;
-    if (
-      !forceDrag &&
-      target.closest("button,input,[role='slider'],a,select,textarea")
-    ) {
-      return;
-    }
-    const wrap = toolbarWrapRef.current;
-    if (!wrap) return;
-    e.preventDefault();
-    wrap.setPointerCapture(e.pointerId);
-    const rect = wrap.getBoundingClientRect();
-    toolbarDragRef.current = {
-      pointerId: e.pointerId,
-      dx: e.clientX - rect.left,
-      dy: e.clientY - rect.top,
-    };
-    setToolbarPos({ x: rect.left, y: rect.top });
-    setDraggingToolbar(true);
-  };
-
-  const handleToolbarPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = toolbarDragRef.current;
-    const wrap = toolbarWrapRef.current;
-    if (!drag || drag.pointerId !== e.pointerId || !wrap) return;
-    const rect = wrap.getBoundingClientRect();
-    const maxX = Math.max(8, window.innerWidth - rect.width - 8);
-    const maxY = Math.max(64, window.innerHeight - rect.height - 8);
-    const nextX = Math.min(Math.max(8, e.clientX - drag.dx), maxX);
-    const nextY = Math.min(Math.max(64, e.clientY - drag.dy), maxY);
-    setToolbarPos({ x: nextX, y: nextY });
-  };
-
-  const handleToolbarPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (toolbarDragRef.current?.pointerId === e.pointerId) {
-      toolbarDragRef.current = null;
-      setDraggingToolbar(false);
-    }
-  };
-
-  // Apply remote workspace update cleanly without interrupting an active pen stroke
+  // Apply remote workspace cleanly — stable identity (NEVER depends on `drawing` object!)
   const applyRemoteWorkspace = useCallback(
     (remoteWs: MinecraftWorkspace) => {
       if (isPointerDrawingRef.current || itemDragRef.current) {
@@ -322,10 +265,12 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       }
 
       isSyncingBoardRef.current = true;
+      const curActiveId = workspaceRef.current.activeBoardId;
+      const keepActiveBoard = remoteWs.boards.some((b) => b.id === curActiveId)
+        ? curActiveId
+        : remoteWs.activeBoardId;
+
       setWorkspace((prev) => {
-        const keepActiveBoard = remoteWs.boards.some((b) => b.id === prev.activeBoardId)
-          ? prev.activeBoardId
-          : remoteWs.activeBoardId;
         const keepActiveFolder =
           prev.activeFolderId &&
           remoteWs.folders.some((f) => f.id === prev.activeFolderId)
@@ -339,43 +284,47 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         };
       });
 
-      const currentActiveId = remoteWs.boards.some(
-        (b) => b.id === workspaceRef.current.activeBoardId
-      )
-        ? workspaceRef.current.activeBoardId
-        : remoteWs.activeBoardId;
       const targetBoard =
-        remoteWs.boards.find((b) => b.id === currentActiveId) || remoteWs.boards[0];
+        remoteWs.boards.find((b) => b.id === keepActiveBoard) || remoteWs.boards[0];
 
       if (targetBoard) {
         lastLoadedBoardIdRef.current = targetBoard.id;
-        // Only reset Drawesome strokes if strokes actually changed
-        const curJson = JSON.stringify(drawing.strokes);
-        const nextJson = JSON.stringify(targetBoard.strokes || []);
-        if (curJson !== nextJson) {
-          drawing.reset(targetBoard.strokes || []);
+        const incomingStrokes = targetBoard.strokes || [];
+        const curSig = strokesSignature(drawingRef.current.strokes);
+        const nextSig = strokesSignature(incomingStrokes);
+        if (curSig !== nextSig) {
+          lastCommittedStrokesRef.current = incomingStrokes;
+          resetDrawing(incomingStrokes);
         }
       }
 
       window.setTimeout(() => {
         isSyncingBoardRef.current = false;
-      }, 40);
+      }, 60);
     },
-    [drawing]
+    [resetDrawing]
   );
 
   // Flush any deferred remote update once user lifts finger/pen
   const flushPendingRemote = useCallback(() => {
-    if (pendingRemoteWorkspaceRef.current && !isPointerDrawingRef.current) {
+    if (
+      pendingRemoteWorkspaceRef.current &&
+      !isPointerDrawingRef.current &&
+      !itemDragRef.current
+    ) {
       const queued = pendingRemoteWorkspaceRef.current;
       pendingRemoteWorkspaceRef.current = null;
       applyRemoteWorkspace(queued);
     }
   }, [applyRemoteWorkspace]);
 
-  // Push active board & folders to Turso cloud (uploading any new image/PDF assets first)
+  // Push active board & folders to Turso cloud (uploading any new inline assets first)
   const syncActiveBoardToCloud = useCallback(
-    async (extra?: { deleteBoardId?: string; clearFolderId?: string; allBoards?: boolean }) => {
+    async (extra?: {
+      deleteBoardId?: string;
+      clearFolderId?: string;
+      allBoards?: boolean;
+    }) => {
       if (pushInFlightRef.current) {
         pendingPushRef.current = true;
         return;
@@ -387,14 +336,22 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         const snap = workspaceRef.current;
         const active =
           snap.boards.find((b) => b.id === snap.activeBoardId) || snap.boards[0];
-
         if (!active) return;
 
-        // Upload any inline data: images / phone captures / PDF pages to cloud asset URLs
-        const { board: cloudBoard, changed } = await ensureBoardAssetsUploaded(active);
+        // Always attach the freshest strokes from drawingRef so no stroke is ever missed
+        const boardWithLatestStrokes: MinecraftBoard = {
+          ...active,
+          strokes:
+            lastLoadedBoardIdRef.current === active.id
+              ? drawingRef.current.strokes
+              : active.strokes,
+        };
+
+        const { board: cloudBoard, changed } = await ensureBoardAssetsUploaded(
+          boardWithLatestStrokes
+        );
 
         if (changed) {
-          // Replace local data: URLs with lightweight permanent cloud URLs in local state too
           isSyncingBoardRef.current = true;
           setWorkspace((prev) => ({
             ...prev,
@@ -438,25 +395,43 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   );
 
   const scheduleCloudPush = useCallback(
-    (delayMs = 240, extra?: { deleteBoardId?: string; clearFolderId?: string }) => {
-      if (cloudPushTimerRef.current) window.clearTimeout(cloudPushTimerRef.current);
+    (delayMs = 260, extra?: { deleteBoardId?: string; clearFolderId?: string }) => {
+      if (cloudPushTimerRef.current) {
+        window.clearTimeout(cloudPushTimerRef.current);
+      }
       cloudPushTimerRef.current = window.setTimeout(() => {
+        cloudPushTimerRef.current = null;
         syncActiveBoardToCloud(extra);
       }, delayMs);
     },
     [syncActiveBoardToCloud]
   );
 
-  // Initial load: instant IndexedDB hydrate -> immediately sync with Turso cloud
+  // STRICTLY ONCE ON MOUNT: Load IndexedDB cache -> immediately connect & sync Turso cloud
   useEffect(() => {
+    if (hasBootstrappedRef.current) return;
+    hasBootstrappedRef.current = true;
+
     let active = true;
     (async () => {
       const localWs = await loadWorkspace();
       if (!active) return;
-      setWorkspace(localWs);
-      setHydrated(true);
 
-      // Immediately pull cloud state
+      isSyncingBoardRef.current = true;
+      setWorkspace(localWs);
+      const localActive =
+        localWs.boards.find((b) => b.id === localWs.activeBoardId) || localWs.boards[0];
+      if (localActive) {
+        lastLoadedBoardIdRef.current = localActive.id;
+        lastCommittedStrokesRef.current = localActive.strokes || [];
+        resetDrawing(localActive.strokes || []);
+      }
+      setHydrated(true);
+      window.setTimeout(() => {
+        isSyncingBoardRef.current = false;
+      }, 40);
+
+      // Immediately pull live cloud state
       const remote = await pullRemoteWorkspace(0);
       if (!active) return;
 
@@ -466,7 +441,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       }
 
       if (remote.empty || !remote.boards || remote.boards.length === 0) {
-        // First time ever: seed cloud with local workspace
         const seededRev = await seedRemoteWorkspace(localWs);
         if (!active) return;
         if (seededRev !== null) {
@@ -482,7 +456,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           folders: Array.isArray(remote.folders) ? remote.folders : localWs.folders,
           boards: remote.boards,
           activeBoardId:
-            remote.activeBoardId && remote.boards.some((b) => b.id === remote.activeBoardId)
+            remote.activeBoardId &&
+            remote.boards.some((b) => b.id === remote.activeBoardId)
               ? remote.activeBoardId
               : remote.boards[0].id,
           activeFolderId: null,
@@ -497,9 +472,9 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     return () => {
       active = false;
     };
-  }, [applyRemoteWorkspace]);
+  }, [applyRemoteWorkspace, resetDrawing]);
 
-  // Real-time runtime polling loop (syncs phone <-> computer live every ~1.2s)
+  // Real-time live polling loop (syncs Phone <-> Computer seamlessly with zero race/flicker!)
   useEffect(() => {
     if (!hydrated) return;
 
@@ -507,7 +482,19 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     let timer: number | null = null;
 
     const pollOnce = async () => {
-      if (cancelled || document.hidden || pushInFlightRef.current) return;
+      // Never poll while hidden, mid-stroke, dragging, or while a local push is pending/in-flight
+      if (
+        cancelled ||
+        document.hidden ||
+        isPointerDrawingRef.current ||
+        itemDragRef.current ||
+        pushInFlightRef.current ||
+        pendingPushRef.current ||
+        cloudPushTimerRef.current !== null
+      ) {
+        return;
+      }
+
       const remote = await pullRemoteWorkspace(remoteRevisionRef.current);
       if (cancelled) return;
 
@@ -521,11 +508,20 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       if (remote.unchanged) return;
       if (remote.empty || !remote.boards || remote.boards.length === 0) return;
 
+      // Double-check user didn't start drawing while the request was in flight
+      if (
+        isPointerDrawingRef.current ||
+        pushInFlightRef.current ||
+        pendingPushRef.current ||
+        cloudPushTimerRef.current !== null
+      ) {
+        return;
+      }
+
       if (remote.revision > remoteRevisionRef.current) {
         remoteRevisionRef.current = remote.revision;
         setLastSyncedAt(Date.now());
 
-        // Skip re-applying our own exact push
         if (remote.updatedBy === SYNC_CLIENT_ID) return;
 
         const nextWs: MinecraftWorkspace = {
@@ -534,7 +530,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             : workspaceRef.current.folders,
           boards: remote.boards,
           activeBoardId:
-            remote.activeBoardId && remote.boards.some((b) => b.id === remote.activeBoardId)
+            remote.activeBoardId &&
+            remote.boards.some((b) => b.id === remote.activeBoardId)
               ? remote.activeBoardId
               : remote.boards[0].id,
           activeFolderId: workspaceRef.current.activeFolderId,
@@ -544,16 +541,12 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       }
     };
 
-    const startLoop = () => {
-      if (timer) window.clearInterval(timer);
-      timer = window.setInterval(pollOnce, LIVE_POLL_INTERVAL_MS);
-    };
+    timer = window.setInterval(pollOnce, LIVE_POLL_INTERVAL_MS);
 
     const onWake = () => {
       if (!document.hidden) pollOnce();
     };
 
-    startLoop();
     window.addEventListener("focus", onWake);
     window.addEventListener("online", onWake);
     document.addEventListener("visibilitychange", onWake);
@@ -605,7 +598,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
     const contentW = Math.max(200, maxX - minX);
     const contentH = Math.max(200, maxY - minY);
-    const padX = vw < 680 ? 56 : 160;
+    const padX = vw < 680 ? 48 : 160;
     const padY = vw < 680 ? 150 : 190;
     const fitZoom = clampZoom(
       Math.min((vw - padX) / contentW, (vh - padY) / contentH, 1.05)
@@ -620,14 +613,16 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     });
   }, []);
 
-  // Sync Drawesome strokes & camera when active board switches
+  // Load strokes & viewport ONLY when switching to a DIFFERENT board id
   useEffect(() => {
     if (!hydrated || !activeBoard) return;
     if (lastLoadedBoardIdRef.current === activeBoard.id) return;
 
     isSyncingBoardRef.current = true;
     lastLoadedBoardIdRef.current = activeBoard.id;
-    drawing.reset(activeBoard.strokes || []);
+    const boardStrokes = activeBoard.strokes || [];
+    lastCommittedStrokesRef.current = boardStrokes;
+    resetDrawing(boardStrokes);
     setSelectedItemId(null);
     setEditingPageStyleId(null);
 
@@ -642,19 +637,20 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
     window.setTimeout(() => {
       isSyncingBoardRef.current = false;
-    }, 30);
-  }, [hydrated, activeBoard, drawing, centerViewportOnItems]);
+    }, 40);
+  }, [hydrated, activeBoard, resetDrawing, centerViewportOnItems]);
 
-  // Persist finished Drawesome strokes locally AND push live to cloud!
+  // Persist finished Drawesome strokes synchronously & push live to cloud!
   useEffect(() => {
     if (!hydrated || isSyncingBoardRef.current) return;
     const strokes = drawing.strokes;
-    let didChange = false;
+    if (strokes === lastCommittedStrokesRef.current) return;
+
+    lastCommittedStrokesRef.current = strokes;
+
     setWorkspace((prev) => {
       const idx = prev.boards.findIndex((b) => b.id === prev.activeBoardId);
       if (idx === -1) return prev;
-      if (prev.boards[idx].strokes === strokes) return prev;
-      didChange = true;
       const nextBoards = [...prev.boards];
       nextBoards[idx] = {
         ...nextBoards[idx],
@@ -663,9 +659,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       };
       return { ...prev, boards: nextBoards };
     });
-    if (didChange) {
-      scheduleCloudPush(220);
-    }
+
+    scheduleCloudPush(240);
   }, [drawing.strokes, hydrated, scheduleCloudPush]);
 
   // Debounced auto-save to IndexedDB for instant offline cache
@@ -674,7 +669,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     if (localSaveTimerRef.current) window.clearTimeout(localSaveTimerRef.current);
     localSaveTimerRef.current = window.setTimeout(() => {
       saveWorkspace(workspace);
-    }, 300);
+    }, 350);
     return () => {
       if (localSaveTimerRef.current) window.clearTimeout(localSaveTimerRef.current);
     };
@@ -717,7 +712,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [scheduleCloudPush]
   );
 
-  // Save local camera viewport changes lazily (local only, so phone & PC keep their own zoom/scroll!)
+  // Save local camera viewport lazily (per-device only)
   useEffect(() => {
     if (!hydrated || isSyncingBoardRef.current) return;
     const t = window.setTimeout(() => {
@@ -736,7 +731,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         nextBoards[idx] = { ...nextBoards[idx], viewport };
         return { ...prev, boards: nextBoards };
       });
-    }, 500);
+    }, 550);
     return () => window.clearTimeout(t);
   }, [viewport, hydrated]);
 
@@ -802,6 +797,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
       updateActiveBoard((b) => ({ ...b, items: [...b.items, newPage] }), 80);
       setShowPageMenu(false);
+      setShowMobileSheet(false);
 
       const el = viewportContainerRef.current;
       const vw = el?.clientWidth || window.innerWidth;
@@ -923,7 +919,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [activeBoard.items, getViewportWorldCenter, updateActiveBoard, showToast]
   );
 
-  // Import PDF file -> renders all pages and syncs them to cloud
+  // Import PDF file
   const handlePdfFile = useCallback(
     async (file: File) => {
       if (!file) return;
@@ -1008,8 +1004,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
-        if (e.shiftKey) drawing.redo();
-        else drawing.undo();
+        if (e.shiftKey) drawingRef.current.redo();
+        else drawingRef.current.undo();
         return;
       }
 
@@ -1033,6 +1029,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         setShowPageMenu(false);
         setShowExportMenu(false);
         setShowSyncPopover(false);
+        setShowMobileSheet(false);
         return;
       }
       if (
@@ -1063,7 +1060,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             ...t,
             active: matchedPen.id,
             color: matchedPen.id === "highlighter" ? highlighterInk : sharedInk,
-            size: matchedPen.defaultSize,
+            size: Math.max(3, matchedPen.defaultSize),
             opacity: matchedPen.defaultOpacity,
           }));
           return;
@@ -1097,14 +1094,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [
-    drawing,
-    interactionMode,
-    selectedItemId,
-    updateActiveBoard,
-    highlighterInk,
-    sharedInk,
-  ]);
+  }, [interactionMode, selectedItemId, updateActiveBoard, highlighterInk, sharedInk]);
 
   // Native non-passive wheel listener for silky zoom & pan
   useEffect(() => {
@@ -1158,7 +1148,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     });
   }, []);
 
-  // Canvas viewport pointer handlers (panning & two-finger touch pinch)
+  // Canvas viewport pointer handlers — NEVER interferes with single-finger DrawSurface strokes!
   const handleViewportPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (showPageMenu) setShowPageMenu(false);
     if (showExportMenu) setShowExportMenu(false);
@@ -1187,7 +1177,9 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
     if (shouldPan) {
       e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
       panDragRef.current = {
         pointerId: e.pointerId,
         startX: e.clientX,
@@ -1297,7 +1289,9 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     if (interactionMode !== "select" || spacePressed || item.locked) return;
     e.stopPropagation();
     setSelectedItemId(item.id);
-    viewportContainerRef.current?.setPointerCapture(e.pointerId);
+    try {
+      viewportContainerRef.current?.setPointerCapture(e.pointerId);
+    } catch {}
     itemDragRef.current = {
       itemId: item.id,
       mode,
@@ -1344,7 +1338,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           ...prev,
           active: id,
           color: id === "highlighter" ? highlighterInk : sharedInk,
-          size: pen.defaultSize,
+          size: Math.max(3, pen.defaultSize),
           opacity: pen.defaultOpacity,
         };
       });
@@ -1392,12 +1386,14 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     a.click();
     URL.revokeObjectURL(url);
     setShowExportMenu(false);
+    setShowMobileSheet(false);
     showToast("Exported Drawesome SVG");
   };
 
   // Export Full Composite Board PNG
   const handleExportFullPng = async () => {
     setShowExportMenu(false);
+    setShowMobileSheet(false);
     showToast("Rendering board PNG...");
     try {
       let minX = Infinity;
@@ -1413,9 +1409,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       }
 
       for (const s of drawing.strokes) {
-        const pts = (s as Stroke & { pts?: Array<[number, number, number]> }).pts;
-        if (Array.isArray(pts)) {
-          for (const p of pts) {
+        if (Array.isArray(s.points)) {
+          for (const p of s.points) {
             minX = Math.min(minX, p[0]);
             minY = Math.min(minY, p[1]);
             maxX = Math.max(maxX, p[0]);
@@ -1696,8 +1691,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       : "cursor-crosshair";
 
   const topBarClass = isDark
-    ? "bg-[#151518]/90 border-white/10 text-white"
-    : "bg-white/90 border-black/[0.08] text-[#1a1a1a]";
+    ? "bg-[#151518]/92 border-white/10 text-white"
+    : "bg-white/92 border-black/[0.08] text-[#1a1a1a]";
   const pillBtnClass = isDark
     ? "hover:bg-white/10 text-white/85"
     : "hover:bg-black/[0.05] text-[#333]";
@@ -1759,13 +1754,13 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       <header className="fixed top-3 left-3 right-3 z-50 flex items-center justify-between gap-2 pointer-events-none">
         {/* Left Cluster: Back + Folders + Board Name + Live Cloud Sync Status */}
         <div
-          className={`pointer-events-auto flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 rounded-full border backdrop-blur-xl shadow-lg max-w-[54vw] sm:max-w-none ${topBarClass}`}
+          className={`pointer-events-auto flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
         >
           <button
             type="button"
             onClick={onBack}
             title="Back to Portfolio"
-            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer shrink-0 ${pillBtnClass}`}
+            className={`h-8 px-2.5 rounded-full flex items-center gap-1 text-[12.5px] font-semibold transition-colors cursor-pointer shrink-0 ${pillBtnClass}`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
               <path
@@ -1847,13 +1842,13 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                     : "bg-gray-400"
                 }`}
               />
-              <span className="hidden xs:inline">
+              <span>
                 {syncStatus === "live"
                   ? "Live"
                   : syncStatus === "syncing"
-                  ? "Syncing"
+                  ? "Sync"
                   : syncStatus === "connecting"
-                  ? "Connecting"
+                  ? "..."
                   : "Offline"}
               </span>
             </button>
@@ -1928,7 +1923,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           </div>
         </div>
 
-        {/* Center Cluster: Mode Switcher (Draw / Arrange / Pan) */}
+        {/* Center Cluster (Desktop): Mode Switcher with Spring Active Pill */}
         <div
           className={`pointer-events-auto hidden sm:flex items-center gap-0.5 p-1 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
         >
@@ -1989,29 +1984,69 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 ),
               },
             ]
-          ).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setInteractionMode(m.id)}
-              title={`${m.label} (${m.hint})`}
-              className={`h-8 px-3 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-all cursor-pointer ${
-                interactionMode === m.id
-                  ? isDark
-                    ? "bg-white text-[#141416] shadow-sm"
-                    : "bg-[#1a1a1a] text-white shadow-sm"
-                  : pillBtnClass
-              }`}
-            >
-              {m.icon}
-              <span>{m.label}</span>
-            </button>
-          ))}
+          ).map((m) => {
+            const active = interactionMode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setInteractionMode(m.id)}
+                title={`${m.label} (${m.hint})`}
+                className={`relative h-8 px-3 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${
+                  active
+                    ? isDark
+                      ? "text-[#141416]"
+                      : "text-white"
+                    : pillBtnClass
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="desktop-mode-pill"
+                    transition={{ type: "spring", stiffness: 520, damping: 36 }}
+                    className={`absolute inset-0 rounded-full -z-10 ${
+                      isDark ? "bg-white" : "bg-[#1a1a1a]"
+                    }`}
+                  />
+                )}
+                {m.icon}
+                <span>{m.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Right Cluster: +Page, Camera, Image, PDF, Theme, Export */}
+        {/* Right Cluster (Mobile): Clean + Add & Camera Pill */}
         <div
-          className={`pointer-events-auto flex items-center gap-0.5 sm:gap-1 px-1.5 py-1.5 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
+          className={`pointer-events-auto flex sm:hidden items-center gap-1 px-1.5 py-1.5 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
+        >
+          <button
+            type="button"
+            onClick={() => phoneCameraInputRef.current?.click()}
+            title="Phone Camera Capture"
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${pillBtnClass}`}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                stroke="currentColor"
+                strokeWidth="1.9"
+              />
+              <circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="1.9" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowMobileSheet(true)}
+            className="h-8 px-3 rounded-full bg-[#ff5100] text-white text-[12.5px] font-semibold flex items-center gap-1 cursor-pointer active:scale-95 transition-transform"
+          >
+            <span>+ Add</span>
+          </button>
+        </div>
+
+        {/* Right Cluster (Desktop): +Page, Camera, Image, PDF, Theme, Export */}
+        <div
+          className={`pointer-events-auto hidden sm:flex items-center gap-1 px-1.5 py-1.5 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
         >
           {/* + Page Dropdown */}
           <div className="relative">
@@ -2022,7 +2057,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 setShowExportMenu(false);
                 setShowSyncPopover(false);
               }}
-              className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] sm:text-[12.5px] font-medium transition-colors cursor-pointer ${
+              className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${
                 showPageMenu ? "bg-[#ff5100] text-white" : pillBtnClass
               }`}
               title="Add Page to Canvas"
@@ -2077,12 +2112,11 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             </AnimatePresence>
           </div>
 
-          {/* Camera Capture */}
           <button
             type="button"
             onClick={() => setShowCameraModal(true)}
             title="Capture photo with Phone / Camera"
-            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] sm:text-[12.5px] font-medium transition-colors cursor-pointer ${pillBtnClass}`}
+            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${pillBtnClass}`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
               <path
@@ -2095,12 +2129,11 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             <span className="hidden lg:inline">Camera</span>
           </button>
 
-          {/* Import Image from Device */}
           <button
             type="button"
             onClick={() => imageInputRef.current?.click()}
             title="Import Image from Device"
-            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] sm:text-[12.5px] font-medium transition-colors cursor-pointer ${pillBtnClass}`}
+            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${pillBtnClass}`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
               <rect
@@ -2124,12 +2157,11 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             <span className="hidden lg:inline">Image</span>
           </button>
 
-          {/* Import PDF */}
           <button
             type="button"
             onClick={() => pdfInputRef.current?.click()}
             title="Import PDF Pages"
-            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] sm:text-[12.5px] font-medium transition-colors cursor-pointer ${pillBtnClass}`}
+            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${pillBtnClass}`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
               <path
@@ -2150,7 +2182,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
           <div className={`w-px h-4 ${isDark ? "bg-white/15" : "bg-black/10"}`} />
 
-          {/* Theme Toggle */}
           <button
             type="button"
             onClick={() =>
@@ -2185,7 +2216,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             )}
           </button>
 
-          {/* Export Dropdown */}
           <div className="relative">
             <button
               type="button"
@@ -2195,7 +2225,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 setShowSyncPopover(false);
               }}
               title="Export Canvas"
-              className="h-8 px-2.5 sm:px-3 rounded-full bg-[#1a1a1a] hover:bg-[#333] text-white text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-8 px-3 rounded-full bg-[#1a1a1a] hover:bg-[#333] text-white text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                 <path
@@ -2206,7 +2236,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                   strokeLinejoin="round"
                 />
               </svg>
-              <span className="hidden sm:inline">Export</span>
+              <span>Export</span>
             </button>
 
             <AnimatePresence>
@@ -2253,36 +2283,178 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         </div>
       </header>
 
-      {/* Mobile Compact Mode Switcher Pill */}
-      <div className="sm:hidden fixed top-[60px] left-1/2 -translate-x-1/2 z-40">
+      {/* Mobile Ergonomic Mode Switcher Pill */}
+      <div className="sm:hidden fixed top-[62px] left-1/2 -translate-x-1/2 z-40">
         <div
           className={`flex items-center gap-0.5 p-1 rounded-full border backdrop-blur-xl shadow-md ${topBarClass}`}
         >
-          {(["draw", "select", "pan"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setInteractionMode(m)}
-              className={`px-3 py-1 rounded-full text-[11.5px] font-medium capitalize transition-colors cursor-pointer ${
-                interactionMode === m
-                  ? isDark
-                    ? "bg-white text-[#141416]"
-                    : "bg-[#1a1a1a] text-white"
-                  : pillBtnClass
-              }`}
-            >
-              {m === "select" ? "Arrange" : m}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => phoneCameraInputRef.current?.click()}
-            className="px-2.5 py-1 rounded-full text-[11.5px] font-medium text-[#ff5100] cursor-pointer"
-          >
-            Snap
-          </button>
+          {(
+            [
+              { id: "draw" as const, label: "Draw" },
+              { id: "select" as const, label: "Arrange" },
+              { id: "pan" as const, label: "Pan" },
+            ]
+          ).map((m) => {
+            const active = interactionMode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setInteractionMode(m.id)}
+                className={`relative px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? isDark
+                      ? "text-[#141416]"
+                      : "text-white"
+                    : pillBtnClass
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-mode-pill"
+                    transition={{ type: "spring", stiffness: 520, damping: 36 }}
+                    className={`absolute inset-0 rounded-full -z-10 ${
+                      isDark ? "bg-white" : "bg-[#1a1a1a]"
+                    }`}
+                  />
+                )}
+                {m.label}
+              </button>
+            );
+          })}
         </div>
       </div>
+
+      {/* MOBILE BOTTOM ACTION SHEET (+ Add) */}
+      <AnimatePresence>
+        {showMobileSheet && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowMobileSheet(false)}
+              className="fixed inset-0 z-[8000] bg-black/40 backdrop-blur-xs sm:hidden"
+            />
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 420, damping: 36 }}
+              className={`fixed bottom-0 left-0 right-0 z-[8100] rounded-t-[28px] border-t p-5 pb-8 shadow-2xl sm:hidden ${
+                isDark
+                  ? "bg-[#16161a] border-white/10 text-white"
+                  : "bg-white border-black/10 text-[#1a1a1a]"
+              }`}
+            >
+              <div className="w-10 h-1 rounded-full bg-current/20 mx-auto mb-4" />
+              <p className="text-[14px] font-bold mb-3">Add to Canvas</p>
+
+              <div className="grid grid-cols-2 gap-2.5 mb-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileSheet(false);
+                    phoneCameraInputRef.current?.click();
+                  }}
+                  className="p-3.5 rounded-2xl bg-[#ff5100]/10 text-[#ff5100] font-semibold text-[13px] flex flex-col items-start gap-1 active:scale-97 transition-transform cursor-pointer"
+                >
+                  <span>Phone Camera</span>
+                  <span className="text-[11px] font-normal opacity-75">Snap & sync live</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileSheet(false);
+                    imageInputRef.current?.click();
+                  }}
+                  className={`p-3.5 rounded-2xl font-semibold text-[13px] flex flex-col items-start gap-1 active:scale-97 transition-transform cursor-pointer ${
+                    isDark ? "bg-white/8" : "bg-[#f4f4f6]"
+                  }`}
+                >
+                  <span>Import Image</span>
+                  <span className="text-[11px] font-normal opacity-60">From gallery/files</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileSheet(false);
+                    pdfInputRef.current?.click();
+                  }}
+                  className={`p-3.5 rounded-2xl font-semibold text-[13px] flex flex-col items-start gap-1 active:scale-97 transition-transform cursor-pointer ${
+                    isDark ? "bg-white/8" : "bg-[#f4f4f6]"
+                  }`}
+                >
+                  <span>Import PDF</span>
+                  <span className="text-[11px] font-normal opacity-60">Unpack all pages</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddPage("a4-portrait")}
+                  className={`p-3.5 rounded-2xl font-semibold text-[13px] flex flex-col items-start gap-1 active:scale-97 transition-transform cursor-pointer ${
+                    isDark ? "bg-white/8" : "bg-[#f4f4f6]"
+                  }`}
+                >
+                  <span>Add Blank Page</span>
+                  <span className="text-[11px] font-normal opacity-60">A4 Portrait sheet</span>
+                </button>
+              </div>
+
+              <p className="text-[11px] font-semibold uppercase tracking-wider opacity-50 mb-2">
+                More Page Templates
+              </p>
+              <div className="flex flex-wrap gap-1.5 mb-4">
+                {PAGE_PRESETS.slice(1).map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleAddPage(preset.id)}
+                    className={`px-3 py-1.5 rounded-full text-[12px] font-medium cursor-pointer ${
+                      isDark ? "bg-white/10" : "bg-[#f4f4f6]"
+                    }`}
+                  >
+                    + {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2 pt-3 border-t border-current/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWorkspace((prev) => ({
+                      ...prev,
+                      theme: prev.theme === "dark" ? "light" : "dark",
+                    }));
+                    setShowMobileSheet(false);
+                  }}
+                  className={`flex-1 py-2.5 rounded-xl text-[12.5px] font-medium cursor-pointer ${
+                    isDark ? "bg-white/10" : "bg-[#f4f4f6]"
+                  }`}
+                >
+                  {isDark ? "Light Mode" : "Dark Mode"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportFullPng}
+                  className="flex-1 py-2.5 rounded-xl bg-[#1a1a1a] text-white text-[12.5px] font-medium cursor-pointer"
+                >
+                  Export PNG
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportSvg}
+                  className={`py-2.5 px-3.5 rounded-xl text-[12.5px] font-medium cursor-pointer ${
+                    isDark ? "bg-white/10" : "bg-[#f4f4f6]"
+                  }`}
+                >
+                  SVG
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* FOLDER & BOARD SIDEBAR */}
       <FolderSidebar
@@ -2358,7 +2530,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                   : ""
               }`}
             >
-              {/* Page or Image / PDF Content */}
               {item.type === "page" ? (
                 <div
                   className="w-full h-full rounded-[9px] overflow-hidden"
@@ -2377,19 +2548,18 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 />
               )}
 
-              {/* Selection Resize Handle (Arrange Mode) */}
               {isSelected && !item.locked && (
                 <div
                   onPointerDown={(e) => startItemDrag(e, item, "resize")}
                   title="Drag to resize"
-                  className="absolute -right-2.5 -bottom-2.5 w-5 h-5 rounded-full bg-[#ff5100] border-2 border-white shadow-md cursor-nwse-resize"
+                  className="absolute -right-3 -bottom-3 w-6 h-6 rounded-full bg-[#ff5100] border-2 border-white shadow-md cursor-nwse-resize"
                 />
               )}
             </div>
           );
         })}
 
-        {/* 2. DRAWESOME VECTOR SVG DRAWING SURFACE (True Layout Size -> 100% Razor-Sharp at 450% Zoom!) */}
+        {/* 2. DRAWESOME VECTOR SVG DRAWING SURFACE (Zero Flicker + 100% Razor-Sharp Vector Zoom!) */}
         <div
           onPointerDownCapture={() => {
             if (drawActive) isPointerDrawingRef.current = true;
@@ -2429,7 +2599,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           />
         </div>
 
-        {/* 3. FLOATING PAGE HEADERS, BACKGROUND CUSTOMIZER & SELECTION CONTROLS (Above SVG layer so always clickable!) */}
+        {/* 3. FLOATING PAGE HEADERS, BACKGROUND CUSTOMIZER & ARRANGE CONTROLS */}
         {activeBoard.items.map((item) => {
           const screenX = item.x * viewport.zoom + viewport.x;
           const screenY = item.y * viewport.zoom + viewport.y;
@@ -2437,7 +2607,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           const isSelected = selectedItemId === item.id && interactionMode === "select";
           const isEditingBg = editingPageStyleId === item.id;
 
-          // Skip rendering offscreen headers
           if (screenX + screenW < -100 || screenY < -100) return null;
 
           return (
@@ -2446,17 +2615,16 @@ export default function Minecraft({ onBack }: MinecraftProps) {
               style={{
                 position: "absolute",
                 left: screenX,
-                top: screenY - 30,
+                top: screenY - 32,
                 width: Math.max(screenW, 180),
                 zIndex: isEditingBg ? 6500 : 6000,
                 pointerEvents: "none",
               }}
               className="flex items-center justify-between gap-2"
             >
-              {/* Left: Title + Page Background Customizer Button */}
               <div className="flex items-center gap-1.5 pointer-events-auto">
                 <span
-                  className={`text-[11.5px] font-medium truncate max-w-[180px] ${
+                  className={`text-[11.5px] font-medium truncate max-w-[160px] ${
                     isDark ? "text-white/60" : "text-black/50"
                   }`}
                 >
@@ -2490,7 +2658,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                       <span>Page Style</span>
                     </button>
 
-                    {/* Page Background Popover */}
                     <AnimatePresence>
                       {isEditingBg && (
                         <motion.div
@@ -2506,7 +2673,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                               : "bg-white/95 border-black/10 text-[#1a1a1a]"
                           }`}
                         >
-                          {/* Pattern Selector */}
                           <p className="text-[10px] font-semibold uppercase tracking-wider opacity-50 mb-1.5">
                             Page Pattern
                           </p>
@@ -2534,7 +2700,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                             })}
                           </div>
 
-                          {/* Color Swatches */}
                           <div className="flex items-center justify-between mb-1.5">
                             <p className="text-[10px] font-semibold uppercase tracking-wider opacity-50">
                               Page Background
@@ -2579,7 +2744,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                             })}
                           </div>
 
-                          {/* Quick Page Size Switcher */}
                           <p className="text-[10px] font-semibold uppercase tracking-wider opacity-50 mb-1.5">
                             Page Format
                           </p>
@@ -2624,7 +2788,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 )}
               </div>
 
-              {/* Right: Arrange Mode Item Actions */}
               {isSelected && (
                 <div
                   onPointerDown={(e) => e.stopPropagation()}
@@ -2665,110 +2828,27 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         })}
       </div>
 
-      {/* DRAGGABLE DRAWESOME STUDIO TOOLBAR */}
-      <div
-        ref={toolbarWrapRef}
-        onPointerDown={(e) => handleToolbarPointerDown(e, false)}
-        onPointerMove={handleToolbarPointerMove}
-        onPointerUp={handleToolbarPointerUp}
-        onPointerCancel={handleToolbarPointerUp}
-        style={
-          toolbarPos
-            ? {
-                position: "fixed",
-                left: toolbarPos.x,
-                top: toolbarPos.y,
-                zIndex: 7000,
-              }
-            : undefined
-        }
-        className={`pointer-events-auto flex items-center gap-1.5 ${
-          isNarrow ? "flex-col" : "flex-col"
-        } ${
-          toolbarPos
-            ? ""
-            : isNarrow
-            ? "fixed z-[7000] left-3 top-1/2 -translate-y-1/2"
-            : "fixed z-[7000] bottom-5 left-1/2 -translate-x-1/2"
-        } ${draggingToolbar ? "cursor-grabbing" : ""}`}
-      >
-        {/* Tactile Drag Handle Pill — drag anywhere, double-click to re-center */}
-        <div
-          onPointerDown={(e) => handleToolbarPointerDown(e, true)}
-          onDoubleClick={() => {
-            setToolbarPos(null);
-            showToast("Toolbar position reset");
-          }}
-          title="Drag to move toolbar · Double-click to reset"
-          className={`px-3 py-1 rounded-full border backdrop-blur-md shadow-sm flex items-center gap-1.5 transition-opacity cursor-grab active:cursor-grabbing ${
-            isDark
-              ? "bg-[#1a1a1f]/85 border-white/10 text-white/60 hover:text-white"
-              : "bg-white/85 border-black/[0.08] text-black/45 hover:text-black/80"
-          }`}
-        >
-          <svg width="14" height="6" viewBox="0 0 14 6" fill="currentColor">
-            <circle cx="2" cy="1.5" r="1.1" />
-            <circle cx="7" cy="1.5" r="1.1" />
-            <circle cx="12" cy="1.5" r="1.1" />
-            <circle cx="2" cy="4.5" r="1.1" />
-            <circle cx="7" cy="4.5" r="1.1" />
-            <circle cx="12" cy="4.5" r="1.1" />
-          </svg>
-        </div>
-
-        <Toolbar
-          placement={isNarrow ? "left" : "bottom"}
-          collapsed={toolbarCollapsed}
-          onCollapse={() => setToolbarCollapsed(true)}
-          onExpand={() => setToolbarCollapsed(false)}
-          icon={
-            <ToolIcon
-              id={toolState.active === "eraser" ? "eraser" : toolState.active}
-              color={toolState.color}
-              look="studio"
-              size={42}
-            />
-          }
-          tool={toolState}
-          inkFor={inkFor}
-          tooltips={!isNarrow}
-          pens={activePens}
-          eraser={true}
-          look="studio"
-          gauge={true}
-          theme={workspace.theme}
-          shortcuts={interactionMode === "draw"}
-          controls={
-            isNarrow
-              ? {
-                  color: true,
-                  size: true,
-                  opacity: false,
-                  undo: true,
-                  clear: true,
-                  custom: false,
-                  minimize: true,
-                }
-              : {
-                  color: true,
-                  size: true,
-                  opacity: true,
-                  undo: true,
-                  clear: true,
-                  custom: true,
-                  minimize: true,
-                }
-          }
-          onSelect={handleSelectTool}
-          onChange={handleToolChange}
-          canUndo={drawing.canUndo}
-          canRedo={drawing.canRedo}
-          onUndo={drawing.undo}
-          onRedo={drawing.redo}
-          onClear={drawing.clear}
-          hasStrokes={drawing.strokes.length > 0}
-        />
-      </div>
+      {/* MAGNETIC SPRING-DRAGGABLE DRAWESOME DOCK */}
+      <DraggableDrawesomeDock
+        toolState={toolState}
+        inkFor={inkFor}
+        pens={activePens}
+        isNarrow={isNarrow}
+        theme={workspace.theme}
+        shortcuts={interactionMode === "draw"}
+        collapsed={toolbarCollapsed}
+        onCollapse={() => setToolbarCollapsed(true)}
+        onExpand={() => setToolbarCollapsed(false)}
+        onSelect={handleSelectTool}
+        onChange={handleToolChange}
+        canUndo={drawing.canUndo}
+        canRedo={drawing.canRedo}
+        onUndo={drawing.undo}
+        onRedo={drawing.redo}
+        onClear={drawing.clear}
+        hasStrokes={drawing.strokes.length > 0}
+        onNotify={showToast}
+      />
 
       {/* BOTTOM-RIGHT ZOOM & VIEWPORT HUD */}
       <div

@@ -489,6 +489,11 @@ Whenever you finish working, want to sync progress, or want the AI to update thi
     - **Draggable Drawesome Toolbar:** Added full pointer-drag repositioning (grabbing either the 6-dot handle or empty bar area, clamped to viewport edges, double-click to reset).
     - **Page Background Customizer (`src/types/minecraft.ts`, `src/pages/Minecraft.tsx`):** Starter page now defaults to clean blank white contrasting with the dotted infinite canvas; added **Page Style** button above every page to switch patterns (`Plain`, `Dotted`, `Lined`, `Grid`), background colors (9 curated swatches + custom color picker), and formats (`A4 Portrait`, `A4 Landscape`, `16:9 Slide`, `Square`).
 
+29. **Minecraft Drawing Flicker Fix, Magnetic Spring-Draggable Drawesome Dock & Mobile Polish (2026-11-29):**
+    - **Eliminated Drawing Flicker & Vanishing Strokes (`src/pages/Minecraft.tsx`):** Fixed root cause where `applyRemoteWorkspace` depended on the non-stable `useDrawing()` return object (causing the mount/bootstrap `useEffect` to re-run after every stroke and overwrite `drawing.strokes` from IndexedDB/cloud), and fixed async React 19 state-updater side effect preventing stroke cloud pushes. Added `hasBootstrappedRef`, `drawingRef`, stable `resetDrawing`, synchronous `lastCommittedStrokesRef` diffing, and poll guards while local pushes/strokes are in flight.
+    - **Magnetic Micro-Interactional Draggable Drawesome Dock (`src/components/Minecraft/DraggableDrawesomeDock.tsx`):** Replaced static drag wrapper with GPU-accelerated Framer Motion `useMotionValue` spring drag, haptic pulses, glowing magnetic snap ghost zones along Left/Right/Bottom edges with automatic horizontal↔vertical rail morphing, free-floating placement, and double-tap reset.
+    - **Mobile-Friendly UX Polish:** Added spring-animated `+ Add` mobile bottom action sheet (Phone Camera, Import Image, Import PDF, Page Templates, Theme, Export PNG/SVG) and `layoutId` spring-animated Draw/Arrange/Pan switcher.
+
 ### 📌 Current Status:
 - Job tracker verified at **723 applied applications** (SL #1 to SL #723).
 - Direct Gmail Cold Email Outreach at **50/50 verified sent emails** with resume attached.
