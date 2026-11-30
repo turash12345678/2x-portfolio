@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Lenis from "lenis";
 import { animate, stagger } from "animejs";
@@ -26,9 +26,23 @@ import imgAvatar from "@/imports/Desktop3/72045e7df721190a6b214bc6d3bf1f20b56300
 import imgVideoThumb from "@/imports/Desktop3/749cd5750ae3155ad330123057def42bde6aceee.png";
 import imgVideoThumb2 from "@/imports/Desktop3/9404713afb5bab1fa0aba27e8f5b6f787f9f0da9.png";
 
+const Minecraft = lazy(() => import("@/pages/Minecraft"));
+
 const ACCESS_KEY = "200836";
 
 const VIDEO_IMAGES = [imgVideoThumb, imgVideoThumb, imgVideoThumb, imgVideoThumb2];
+
+function isMinecraftLocation(): boolean {
+  if (typeof window === "undefined") return false;
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  return (
+    path === "/minecraft" ||
+    path === "/nightcraft" ||
+    hash === "#minecraft" ||
+    hash === "#nightcraft"
+  );
+}
 
 function parseBold(text: string): React.ReactNode {
   const parts = text.split(/\*\*(.*?)\*\*/g);
@@ -48,7 +62,9 @@ type Tab = "shorts" | "tweets";
 export default function App() {
   // Synchronous state initialization from local cache for instant render on reload
   const [content, setContent] = useState<SiteContent>(getCachedContent);
-  const [page, setPage] = useState<"home" | "dashboard">("home");
+  const [page, setPage] = useState<"home" | "dashboard" | "minecraft">(() =>
+    isMinecraftLocation() ? "minecraft" : "home"
+  );
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
   const [pin, setPin] = useState("");
@@ -60,22 +76,53 @@ export default function App() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [tweetLightboxIndex, setTweetLightboxIndex] = useState<number | null>(null);
 
-  // Lenis Smooth Scroll initialization
+  const openMinecraft = () => {
+    setPage("minecraft");
+    try {
+      window.history.pushState({}, "", "/minecraft");
+    } catch {}
+  };
+
+  const returnHome = () => {
+    setPage("home");
+    try {
+      window.history.pushState({}, "", "/");
+    } catch {}
+  };
+
   useEffect(() => {
+    const onPopState = () => {
+      setPage(isMinecraftLocation() ? "minecraft" : "home");
+    };
+    window.addEventListener("popstate", onPopState);
+    window.addEventListener("hashchange", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("hashchange", onPopState);
+    };
+  }, []);
+
+  // Lenis Smooth Scroll initialization (only active on home page so Minecraft canvas handles native wheel/touch)
+  useEffect(() => {
+    if (page !== "home") return;
     const lenis = new Lenis({
       duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
     });
 
+    let rafId = 0;
     function raf(time: number) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      rafId = requestAnimationFrame(raf);
     }
-    requestAnimationFrame(raf);
+    rafId = requestAnimationFrame(raf);
 
-    return () => lenis.destroy();
-  }, []);
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, [page]);
 
   // Anime.js smooth text reveal animation on load
   useEffect(() => {
@@ -142,8 +189,22 @@ export default function App() {
       <Dashboard
         content={content}
         onSave={handleSaveContent}
-        onExit={() => setPage("home")}
+        onExit={returnHome}
       />
+    );
+  }
+
+  if (page === "minecraft") {
+    return (
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 bg-[#f6f6f8] flex items-center justify-center text-[13px] text-[#666] font-medium">
+            Loading Minecraft Canvas...
+          </div>
+        }
+      >
+        <Minecraft onBack={returnHome} />
+      </Suspense>
     );
   }
 
@@ -160,7 +221,7 @@ export default function App() {
       >
         <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 flex items-center">
           {NAVBAR_VERSION === 2 ? (
-            <NavbarV2 />
+            <NavbarV2 onOpenMinecraft={openMinecraft} />
           ) : (
             <Component property1="nev - dark" className="w-full" />
           )}

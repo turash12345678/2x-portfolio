@@ -469,6 +469,16 @@ Whenever you finish working, want to sync progress, or want the AI to update thi
       6. `tokens/motion_tokens.json`: Machine-readable motion tokens for easings, spring physics, and brand color palette.
     - **Build & Verification Clean:** Production build verified with `vite build` (`0 errors`).
 
+27. **Minecraft Infinite Dotted Canvas Workspace Powered by Drawesome (2026-11-29):**
+    - **Integrated `drawesome` (`0.1.2`):** Implemented standalone `DrawSurface`, `Toolbar`, `ToolIcon`, `useDrawing`, `PENS`, and `toSvg` from `drawesome` (`https://benji.org/drawesome`) with `look="studio"`, `depth="regular"`, light/dark theme toggle, responsive desktop bottom bar / narrow phone left rail, and full keyboard shortcuts (`1-7`, `E`, `[`, `]`, `Cmd/Ctrl+Z`).
+    - **Infinite Dotted Canvas (`src/pages/Minecraft.tsx`):** `8000 × 8000` vector-crisp world coordinate system with pan/zoom (mouse wheel, trackpad pinch, Space+drag, two-finger touch pinch-to-zoom, zoom controls) and dynamic CSS dotted grid background synced to camera transform.
+    - **Pages, Camera Capture, Device Images & PDF Import:**
+      - Insert Blank A4 Portrait/Landscape, 16:9 Slide, Dotted, Lined, and Blueprint Grid pages (`src/types/minecraft.ts`).
+      - Live webcam/phone camera capture modal (`src/components/Minecraft/CameraCaptureModal.tsx`) with front/rear camera toggle + native phone `<input capture="environment">` fallback, multi-image device picker, drag-and-drop, and clipboard paste.
+      - Full PDF multi-page import engine (`src/services/pdfImporter.ts`) using `pdfjs-dist` with Vite-bundled worker (`pdf.worker.min.mjs`) rendering pages cleanly side-by-side for direct Drawesome annotation.
+    - **Folder & Board Organization (`src/components/Minecraft/FolderSidebar.tsx`, `src/services/minecraftStore.ts`):** Create/rename/delete color-coded folders, create/duplicate/move/search multiple canvases, persisted reliably in browser IndexedDB (`2x-minecraft-studio-db`).
+    - **Routing & Vercel Deployment:** Added `Minecraft` link in `NavbarV2.tsx`, lazy-loaded `/minecraft` (and `/nightcraft` alias) route in `App.tsx` with Lenis gated to home, updated `vercel.json` to preserve `/api/*` while rewriting SPA routes, verified `npm run build` (0 errors), and pushed to `main` for automatic Vercel deployment.
+
 ### 📌 Current Status:
 - Job tracker verified at **723 applied applications** (SL #1 to SL #723).
 - Direct Gmail Cold Email Outreach at **50/50 verified sent emails** with resume attached.
