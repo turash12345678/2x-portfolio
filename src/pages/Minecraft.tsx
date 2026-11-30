@@ -61,6 +61,7 @@ import {
 import FolderSidebar from "@/components/Minecraft/FolderSidebar";
 import CameraCaptureModal from "@/components/Minecraft/CameraCaptureModal";
 import DraggableDrawesomeDock from "@/components/Minecraft/DraggableDrawesomeDock";
+import ConceptsWheel from "@/components/Minecraft/ConceptsWheel";
 
 interface MinecraftProps {
   onBack: () => void;
@@ -148,16 +149,29 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   const [showSyncPopover, setShowSyncPopover] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
-  // Responsive breakpoint check
+  // Responsive breakpoint check (covers both portrait phones AND short landscape phones!)
   const [isNarrow, setIsNarrow] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth < 680 : false
   );
+  const [isCompact, setIsCompact] = useState(() =>
+    typeof window !== "undefined"
+      ? window.innerWidth < 768 || window.innerHeight < 560
+      : false
+  );
+  const [isShortLandscape, setIsShortLandscape] = useState(() =>
+    typeof window !== "undefined"
+      ? window.innerHeight < 520 && window.innerWidth > window.innerHeight
+      : false
+  );
+
+  // Switch between Drawesome Bar and Concepts-inspired Radial Tool & COPIC Wheel
+  const [toolUiMode, setToolUiMode] = useState<"bar" | "wheel">("bar");
 
   // Canvas camera viewport
   const [viewport, setViewport] = useState<CanvasViewport>(() => {
     const w = typeof window !== "undefined" ? window.innerWidth : 1280;
     const h = typeof window !== "undefined" ? window.innerHeight : 800;
-    const zoom = w < 680 ? 0.48 : 0.75;
+    const zoom = w < 680 ? 0.48 : h < 520 ? 0.52 : 0.75;
     return {
       x: w / 2 - WORLD_CENTER_X * zoom,
       y: h / 2 - WORLD_CENTER_Y * zoom,
@@ -167,7 +181,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
   // UI panels & menus
   const [sidebarOpen, setSidebarOpen] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 1100 : false
+    typeof window !== "undefined" ? window.innerWidth >= 1100 && window.innerHeight >= 560 : false
   );
   const [interactionMode, setInteractionMode] = useState<InteractionMode>("draw");
   const [spacePressed, setSpacePressed] = useState(false);
@@ -266,7 +280,13 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   }, []);
 
   useEffect(() => {
-    const onResize = () => setIsNarrow(window.innerWidth < 680);
+    const onResize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setIsNarrow(w < 680);
+      setIsCompact(w < 768 || h < 560);
+      setIsShortLandscape(h < 520 && w > h);
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -1740,12 +1760,9 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
   return (
     <div
-      className={`sd fixed inset-0 w-screen h-[100dvh] overflow-hidden select-none ${
+      className={`fixed inset-0 w-screen h-[100dvh] overflow-hidden select-none ${
         isDark ? "text-white" : "text-[#1a1a1a]"
       }`}
-      data-theme={workspace.theme}
-      data-depth="regular"
-      data-placement={isNarrow ? "left" : "bottom"}
       style={{ fontFamily: "Inter, sans-serif", backgroundColor: canvasBgColor }}
       onDragOver={(e) => {
         e.preventDefault();
@@ -2983,37 +3000,85 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         })}
       </div>
 
-      {/* MAGNETIC SPRING-DRAGGABLE DRAWESOME DOCK */}
-      <DraggableDrawesomeDock
-        toolState={toolState}
-        inkFor={inkFor}
-        pens={activePens}
-        isNarrow={isNarrow}
-        theme={workspace.theme}
-        shortcuts={interactionMode === "draw"}
-        collapsed={toolbarCollapsed}
-        onCollapse={() => setToolbarCollapsed(true)}
-        onExpand={() => setToolbarCollapsed(false)}
-        onSelect={handleSelectTool}
-        onChange={handleToolChange}
-        canUndo={drawing.canUndo}
-        canRedo={drawing.canRedo}
-        onUndo={drawing.undo}
-        onRedo={drawing.redo}
-        onClear={drawing.clear}
-        hasStrokes={drawing.strokes.length > 0}
-        onNotify={showToast}
-      />
+      {/* TOOL DOCK: AUTO-FITTED DRAWESOME BAR OR CONCEPTS-STYLE RADIAL + COPIC WHEEL */}
+      {toolUiMode === "wheel" ? (
+        <ConceptsWheel
+          toolState={toolState}
+          inkFor={inkFor}
+          isDark={isDark}
+          isCompact={isCompact}
+          canUndo={drawing.canUndo}
+          canRedo={drawing.canRedo}
+          onSelect={handleSelectTool}
+          onChange={handleToolChange}
+          onUndo={drawing.undo}
+          onRedo={drawing.redo}
+          onSwitchToBar={() => setToolUiMode("bar")}
+        />
+      ) : (
+        <DraggableDrawesomeDock
+          toolState={toolState}
+          inkFor={inkFor}
+          pens={activePens}
+          isCompact={isCompact}
+          isShortLandscape={isShortLandscape}
+          theme={workspace.theme}
+          shortcuts={interactionMode === "draw"}
+          collapsed={toolbarCollapsed}
+          onCollapse={() => setToolbarCollapsed(true)}
+          onExpand={() => setToolbarCollapsed(false)}
+          onSelect={handleSelectTool}
+          onChange={handleToolChange}
+          canUndo={drawing.canUndo}
+          canRedo={drawing.canRedo}
+          onUndo={drawing.undo}
+          onRedo={drawing.redo}
+          onClear={drawing.clear}
+          hasStrokes={drawing.strokes.length > 0}
+        />
+      )}
 
-      {/* BOTTOM-RIGHT ZOOM & VIEWPORT HUD */}
+      {/* BOTTOM-RIGHT COMPACT HUD: RADIAL WHEEL TOGGLE + ZOOM CONTROLS */}
       <div
-        className={`fixed bottom-5 right-3 sm:right-4 z-[65] flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
+        className={`fixed bottom-3 right-2.5 sm:bottom-4 sm:right-4 z-[65] flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
       >
+        <button
+          type="button"
+          onClick={() =>
+            setToolUiMode((m) => (m === "bar" ? "wheel" : "bar"))
+          }
+          title={
+            toolUiMode === "bar"
+              ? "Switch to Concepts Radial & COPIC Wheel"
+              : "Switch to Drawesome Bar"
+          }
+          className={`h-7 px-2 rounded-full flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+            toolUiMode === "wheel"
+              ? "bg-[#ff5100] text-white"
+              : pillBtnClass
+          }`}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
+            <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
+            <path
+              d="M12 3v6M12 15v6M3 12h6M15 12h6"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            />
+          </svg>
+          <span className="hidden xs:inline">
+            {toolUiMode === "wheel" ? "Wheel" : "Wheel"}
+          </span>
+        </button>
+
+        <div className={`w-px h-3.5 mx-0.5 ${isDark ? "bg-white/15" : "bg-black/10"}`} />
+
         <button
           type="button"
           onClick={() => zoomBy(0.84)}
           title="Zoom Out"
-          className={`w-7 h-7 rounded-full flex items-center justify-center text-[15px] font-medium cursor-pointer ${pillBtnClass}`}
+          className={`w-6 h-7 sm:w-7 rounded-full flex items-center justify-center text-[14px] font-medium cursor-pointer ${pillBtnClass}`}
         >
           −
         </button>
@@ -3021,7 +3086,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           type="button"
           onClick={() => centerViewportOnItems(activeBoard.items)}
           title="Fit Content to Screen"
-          className={`px-2 h-7 rounded-full text-[11.5px] font-semibold tabular-nums cursor-pointer ${pillBtnClass}`}
+          className={`px-1.5 sm:px-2 h-7 rounded-full text-[11px] font-semibold tabular-nums cursor-pointer ${pillBtnClass}`}
         >
           {Math.round(viewport.zoom * 100)}%
         </button>
@@ -3029,7 +3094,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           type="button"
           onClick={() => zoomBy(1.18)}
           title="Zoom In"
-          className={`w-7 h-7 rounded-full flex items-center justify-center text-[15px] font-medium cursor-pointer ${pillBtnClass}`}
+          className={`w-6 h-7 sm:w-7 rounded-full flex items-center justify-center text-[14px] font-medium cursor-pointer ${pillBtnClass}`}
         >
           +
         </button>

@@ -15,7 +15,8 @@ interface DraggableDrawesomeDockProps {
   toolState: ToolState;
   inkFor: (id: PenId) => string;
   pens: Pen[];
-  isNarrow: boolean;
+  isCompact: boolean;
+  isShortLandscape: boolean;
   theme: "light" | "dark";
   shortcuts: boolean;
   collapsed: boolean;
@@ -29,10 +30,9 @@ interface DraggableDrawesomeDockProps {
   onRedo: () => void;
   onClear: () => void;
   hasStrokes: boolean;
-  onNotify?: (msg: string) => void;
 }
 
-const SNAP_THRESHOLD = 76;
+const SNAP_THRESHOLD = 72;
 const DRAG_INTENT_PX = 9;
 const DOUBLE_TAP_MS = 380;
 
@@ -45,16 +45,18 @@ function haptic(ms = 10) {
 }
 
 /**
- * Pure, directly-draggable Drawesome component with zero extra bolted-on chrome:
- * - Drag directly on the Drawesome bar (or collapsed disc) to move & magnetically snap Left/Right/Bottom or float freely
- * - Double-tap the currently selected tool to collapse ("disexpand") into the floating disc
- * - Tap the collapsed disc to expand back into the full pen tray
+ * Directly-draggable, auto-fitted Drawesome bar:
+ * - Scopes `.sd` CSS tokens strictly here so Tailwind buttons outside are never overridden
+ * - Dynamically scales to fit portrait phones AND short landscape phones without ever clipping off screen
+ * - Drag directly on the bar or collapsed disc to move & magnetically snap Left/Right/Bottom or float freely
+ * - Double-tap the currently selected tool to collapse into the floating disc; tap disc to expand
  */
 export default function DraggableDrawesomeDock({
   toolState,
   inkFor,
   pens,
-  isNarrow,
+  isCompact,
+  isShortLandscape,
   theme,
   shortcuts,
   collapsed,
@@ -69,8 +71,16 @@ export default function DraggableDrawesomeDock({
   onClear,
   hasStrokes,
 }: DraggableDrawesomeDockProps) {
+  const [vw, setVw] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1280
+  );
+  const [vh, setVh] = useState(() =>
+    typeof window !== "undefined" ? window.innerHeight : 800
+  );
+
+  // Landscape phones default to bottom horizontal tray so it never clips top/bottom!
   const [dockEdge, setDockEdge] = useState<DockEdge>(() =>
-    isNarrow ? "left" : "bottom"
+    isCompact && !isShortLandscape ? "left" : "bottom"
   );
   const [freePos, setFreePos] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -93,30 +103,33 @@ export default function DraggableDrawesomeDock({
   } | null>(null);
 
   useEffect(() => {
-    setDockEdge((prev) => {
-      if (prev === "free") return prev;
-      if (isNarrow && prev === "bottom") return "left";
-      if (!isNarrow && prev === "left") return "bottom";
-      return prev;
-    });
-  }, [isNarrow]);
-
-  useEffect(() => {
     const onResize = () => {
+      setVw(window.innerWidth);
+      setVh(window.innerHeight);
       setFreePos((prev) => {
         if (!prev || !wrapRef.current) return prev;
         const rect = wrapRef.current.getBoundingClientRect();
-        const maxX = Math.max(10, window.innerWidth - rect.width - 10);
-        const maxY = Math.max(76, window.innerHeight - rect.height - 12);
+        const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxY = Math.max(60, window.innerHeight - rect.height - 8);
         return {
-          x: Math.min(Math.max(10, prev.x), maxX),
-          y: Math.min(Math.max(76, prev.y), maxY),
+          x: Math.min(Math.max(8, prev.x), maxX),
+          y: Math.min(Math.max(60, prev.y), maxY),
         };
       });
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
+
+  // Automatically pick the safest edge when rotating between portrait & landscape phone
+  useEffect(() => {
+    setDockEdge((prev) => {
+      if (prev === "free") return prev;
+      if (isShortLandscape) return "bottom";
+      if (isCompact) return "left";
+      return "bottom";
+    });
+  }, [isCompact, isShortLandscape]);
 
   const placement: "bottom" | "left" | "right" =
     dockEdge === "left"
@@ -125,16 +138,35 @@ export default function DraggableDrawesomeDock({
       ? "right"
       : dockEdge === "bottom"
       ? "bottom"
-      : isNarrow
+      : isCompact && !isShortLandscape
       ? "left"
       : "bottom";
+
+  const isVertical = placement === "left" || placement === "right";
+
+  // Dynamically compute fitScale so Drawesome NEVER breaks off screen on portrait OR landscape phones!
+  const fitScale = (() => {
+    if (collapsed) return isCompact ? 0.88 : 1;
+    if (isVertical) {
+      // Full vertical rail with 5-7 tools is ~440-540px tall; fit comfortably inside available height
+      const estHeight = pens.length * 46 + 170;
+      const availHeight = Math.max(200, vh - 110);
+      const raw = availHeight / estHeight;
+      return Math.min(isCompact ? 0.82 : 0.96, Math.max(0.56, raw));
+    } else {
+      // Horizontal bottom bar is ~520-640px wide; fit comfortably inside available width
+      const estWidth = pens.length * 50 + 230;
+      const availWidth = Math.max(260, vw - 24);
+      const rawW = availWidth / estWidth;
+      const cap = isShortLandscape ? 0.74 : isCompact ? 0.82 : 0.96;
+      return Math.min(cap, Math.max(0.58, rawW));
+    }
+  })();
 
   const detectSnapZone = (
     cx: number,
     cy: number
   ): "bottom" | "left" | "right" | null => {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
     const distLeft = cx;
     const distRight = vw - cx;
     const distBottom = vh - cy;
@@ -145,13 +177,12 @@ export default function DraggableDrawesomeDock({
     if (distRight < SNAP_THRESHOLD && distRight <= distLeft && distRight <= distBottom) {
       return "right";
     }
-    if (distBottom < SNAP_THRESHOLD + 18) {
+    if (distBottom < SNAP_THRESHOLD + 16) {
       return "bottom";
     }
     return null;
   };
 
-  // Directly drag the Drawesome component itself (ignores sliders/text inputs so size/color sliders work smoothly)
   const handlePointerDownCapture = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
     const target = e.target as HTMLElement;
@@ -236,15 +267,13 @@ export default function DraggableDrawesomeDock({
       animate(dragX, 0, { type: "spring", stiffness: 460, damping: 32 });
       animate(dragY, 0, { type: "spring", stiffness: 460, damping: 32 });
     } else {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
       const nextX = Math.min(
-        Math.max(10, s.startRect.left + dx),
-        Math.max(10, vw - s.startRect.width - 10)
+        Math.max(8, s.startRect.left + dx),
+        Math.max(8, vw - s.startRect.width - 8)
       );
       const nextY = Math.min(
-        Math.max(76, s.startRect.top + dy),
-        Math.max(76, vh - s.startRect.height - 12)
+        Math.max(60, s.startRect.top + dy),
+        Math.max(60, vh - s.startRect.height - 8)
       );
       setDockEdge("free");
       setFreePos({ x: nextX, y: nextY });
@@ -252,13 +281,11 @@ export default function DraggableDrawesomeDock({
       dragY.set(0);
     }
 
-    // Suppress the trailing click event after finishing a drag
     window.setTimeout(() => {
       justDraggedRef.current = false;
     }, 120);
   };
 
-  // Swallow stray click immediately after drag
   const handleClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
     if (justDraggedRef.current) {
       e.preventDefault();
@@ -266,20 +293,23 @@ export default function DraggableDrawesomeDock({
     }
   };
 
-  // Double-tap / re-click on the currently selected tool -> collapse ("disexpand") Drawesome!
   const handleToolSelect = (id: ToolId) => {
     if (justDraggedRef.current) return;
     const now = Date.now();
     const prev = lastToolTapRef.current;
 
-    if (toolState.active === id && prev && prev.id === id && now - prev.time < DOUBLE_TAP_MS) {
+    if (
+      toolState.active === id &&
+      prev &&
+      prev.id === id &&
+      now - prev.time < DOUBLE_TAP_MS
+    ) {
       lastToolTapRef.current = null;
       haptic(10);
       onCollapse();
       return;
     }
 
-    // Also if tapping an already-active tool, record tap time for double-tap collapse
     lastToolTapRef.current = { id, time: now };
     onSelect(id);
   };
@@ -290,17 +320,23 @@ export default function DraggableDrawesomeDock({
     onExpand();
   };
 
-  const isVertical = placement === "left" || placement === "right";
-
-  // Safe dock positions that NEVER collide with the top navbar or bottom zoom HUD
   const positionClass =
     dockEdge === "free"
       ? "fixed z-[70]"
       : dockEdge === "left"
-      ? "fixed z-[70] left-3 top-[54%] -translate-y-1/2"
+      ? "fixed z-[70] left-2.5 top-[55%] -translate-y-1/2"
       : dockEdge === "right"
-      ? "fixed z-[70] right-3 top-[54%] -translate-y-1/2"
-      : "fixed z-[70] bottom-5 left-1/2 -translate-x-1/2";
+      ? "fixed z-[70] right-2.5 top-[55%] -translate-y-1/2"
+      : "fixed z-[70] bottom-3 left-1/2 -translate-x-1/2";
+
+  const transformOrigin =
+    dockEdge === "left"
+      ? "left center"
+      : dockEdge === "right"
+      ? "right center"
+      : dockEdge === "bottom"
+      ? "bottom center"
+      : "top left";
 
   return (
     <>
@@ -313,7 +349,7 @@ export default function DraggableDrawesomeDock({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -16, scale: 0.92 }}
             transition={{ type: "spring", stiffness: 500, damping: 34 }}
-            className="fixed left-3 top-[54%] -translate-y-1/2 w-[68px] h-[300px] rounded-[34px] border-2 border-dashed border-[#ff5100] bg-[#ff5100]/12 backdrop-blur-xs z-[68] pointer-events-none"
+            className="fixed left-2.5 top-[55%] -translate-y-1/2 w-[56px] h-[220px] rounded-[28px] border-2 border-dashed border-[#ff5100] bg-[#ff5100]/12 backdrop-blur-xs z-[68] pointer-events-none"
           />
         )}
         {isDragging && snapPreview === "right" && (
@@ -323,7 +359,7 @@ export default function DraggableDrawesomeDock({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 16, scale: 0.92 }}
             transition={{ type: "spring", stiffness: 500, damping: 34 }}
-            className="fixed right-3 top-[54%] -translate-y-1/2 w-[68px] h-[300px] rounded-[34px] border-2 border-dashed border-[#ff5100] bg-[#ff5100]/12 backdrop-blur-xs z-[68] pointer-events-none"
+            className="fixed right-2.5 top-[55%] -translate-y-1/2 w-[56px] h-[220px] rounded-[28px] border-2 border-dashed border-[#ff5100] bg-[#ff5100]/12 backdrop-blur-xs z-[68] pointer-events-none"
           />
         )}
         {isDragging && snapPreview === "bottom" && (
@@ -333,12 +369,12 @@ export default function DraggableDrawesomeDock({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.92 }}
             transition={{ type: "spring", stiffness: 500, damping: 34 }}
-            className="fixed bottom-5 left-1/2 -translate-x-1/2 w-[320px] sm:w-[460px] max-w-[90vw] h-[84px] rounded-[42px] border-2 border-dashed border-[#ff5100] bg-[#ff5100]/12 backdrop-blur-xs z-[68] pointer-events-none"
+            className="fixed bottom-3 left-1/2 -translate-x-1/2 w-[280px] sm:w-[400px] max-w-[88vw] h-[64px] rounded-[32px] border-2 border-dashed border-[#ff5100] bg-[#ff5100]/12 backdrop-blur-xs z-[68] pointer-events-none"
           />
         )}
       </AnimatePresence>
 
-      {/* PURE DIRECTLY-DRAGGABLE DRAWESOME COMPONENT */}
+      {/* SCOPED `.sd` DRAWESOME COMPONENT — AUTO-FITTED TO NEVER BREAK SCREEN */}
       <motion.div
         ref={wrapRef}
         onPointerDownCapture={handlePointerDownCapture}
@@ -347,22 +383,25 @@ export default function DraggableDrawesomeDock({
         onPointerCancelCapture={handlePointerUpCapture}
         onClickCapture={handleClickCapture}
         animate={{
-          scale: isDragging ? 1.04 : 1,
+          scale: isDragging ? fitScale * 1.04 : fitScale,
         }}
         transition={{ type: "spring", stiffness: 480, damping: 30 }}
         style={{
           x: dragX,
           y: dragY,
+          transformOrigin,
           ...(dockEdge === "free" && freePos
             ? { left: freePos.x, top: freePos.y }
             : {}),
           touchAction: "none",
         }}
-        className={`${positionClass} pointer-events-auto ${
+        className={`sd ${positionClass} pointer-events-auto ${
           isDragging
             ? "cursor-grabbing drop-shadow-[0_18px_36px_rgba(0,0,0,0.25)]"
             : "cursor-grab"
         }`}
+        data-theme={theme}
+        data-depth="regular"
         data-placement={placement}
       >
         <Toolbar
@@ -380,7 +419,7 @@ export default function DraggableDrawesomeDock({
           }
           tool={toolState}
           inkFor={inkFor}
-          tooltips={!isNarrow && !isDragging}
+          tooltips={!isCompact && !isDragging}
           pens={pens}
           eraser={true}
           look="studio"
@@ -388,13 +427,13 @@ export default function DraggableDrawesomeDock({
           theme={theme}
           shortcuts={shortcuts}
           controls={
-            isVertical || isNarrow
+            isVertical || isCompact
               ? {
                   color: true,
                   size: true,
                   opacity: false,
                   undo: true,
-                  clear: true,
+                  clear: !isCompact,
                   custom: false,
                   minimize: true,
                 }
