@@ -40,7 +40,7 @@ export function createStarterBoard(
             width: pageW,
             height: pageH,
             zIndex: 1,
-            pagePattern: "dotted",
+            pagePattern: "blank",
             pageColor: "#ffffff",
           },
         ]

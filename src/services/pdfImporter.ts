@@ -35,7 +35,7 @@ export async function importPdfToCanvasItems(
 
   const GAP = 48;
   const COLS = Math.min(4, maxPages);
-  const RENDER_SCALE = 1.65;
+  const RENDER_SCALE = 2.1;
   const TARGET_MAX_WIDTH = 760;
 
   let cursorX = originX;

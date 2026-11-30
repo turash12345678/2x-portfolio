@@ -69,6 +69,25 @@ export const FOLDER_COLORS = [
   "#1a1a1a",
 ];
 
+export const PAGE_BG_COLORS: Array<{ label: string; value: string; isDark?: boolean }> = [
+  { label: "Pure White", value: "#ffffff" },
+  { label: "Warm Paper", value: "#fdfbf4" },
+  { label: "Soft Gray", value: "#f3f4f6" },
+  { label: "Cream", value: "#fefce8" },
+  { label: "Mint", value: "#f0fdf4" },
+  { label: "Sky", value: "#eff6ff" },
+  { label: "Rose", value: "#fff1f2" },
+  { label: "Charcoal", value: "#18181b", isDark: true },
+  { label: "Midnight", value: "#0f172a", isDark: true },
+];
+
+export const PAGE_PATTERNS: Array<{ id: PagePattern; label: string }> = [
+  { id: "blank", label: "Plain" },
+  { id: "dotted", label: "Dotted" },
+  { id: "lined", label: "Lined" },
+  { id: "grid", label: "Grid" },
+];
+
 export const PAGE_PRESETS: Array<{
   id: string;
   label: string;
@@ -112,7 +131,7 @@ export const PAGE_PRESETS: Array<{
     width: 820,
     height: 1060,
     pattern: "dotted",
-    color: "#fdfcf9",
+    color: "#fdfbf4",
   },
   {
     id: "lined-note",

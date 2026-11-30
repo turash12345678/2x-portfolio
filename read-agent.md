@@ -479,6 +479,16 @@ Whenever you finish working, want to sync progress, or want the AI to update thi
     - **Folder & Board Organization (`src/components/Minecraft/FolderSidebar.tsx`, `src/services/minecraftStore.ts`):** Create/rename/delete color-coded folders, create/duplicate/move/search multiple canvases, persisted reliably in browser IndexedDB (`2x-minecraft-studio-db`).
     - **Routing & Vercel Deployment:** Added `Minecraft` link in `NavbarV2.tsx`, lazy-loaded `/minecraft` (and `/nightcraft` alias) route in `App.tsx` with Lenis gated to home, updated `vercel.json` to preserve `/api/*` while rewriting SPA routes, verified `npm run build` (0 errors), and pushed to `main` for automatic Vercel deployment.
 
+28. **Minecraft Real-Time Cloud Sync, Crisp Vector Zoom, Draggable Drawesome Toolbar & Page Background Customizer (2026-11-29):**
+    - **Real-Time Web Sync (`api/minecraft.ts`, `src/services/minecraftSync.ts`):**
+      - Built Turso-backed serverless API (`/api/minecraft`) with 3 tables (`minecraft_meta`, `minecraft_boards`, `minecraft_assets`) plus optional Vercel Blob CDN offload for uploaded phone captures, images, and PDF pages.
+      - Live bidirectional sync between phone and computer (~1.2s polling with monotonic revision checks + instant push on strokes/pages/images/folders + deferred merge so active strokes are never interrupted).
+      - Added **Live** sync badge in top bar with copy-link popover.
+    - **Crisp Vector Zoom Fix (`src/pages/Minecraft.tsx`, `src/services/pdfImporter.ts`):**
+      - Eliminated GPU texture stretching/blurriness when zooming closely by removing `translate3d(...) scale(...)` and `willChange: "transform"` on the `8000 × 8000` stage, switching to true scaled CSS layout coordinates for pages/images/PDFs and `<DrawSurface>` with `shapeRendering="geometricPrecision"` (up to 450% zoom) and `2.1x` PDF render scale.
+    - **Draggable Drawesome Toolbar:** Added full pointer-drag repositioning (grabbing either the 6-dot handle or empty bar area, clamped to viewport edges, double-click to reset).
+    - **Page Background Customizer (`src/types/minecraft.ts`, `src/pages/Minecraft.tsx`):** Starter page now defaults to clean blank white contrasting with the dotted infinite canvas; added **Page Style** button above every page to switch patterns (`Plain`, `Dotted`, `Lined`, `Grid`), background colors (9 curated swatches + custom color picker), and formats (`A4 Portrait`, `A4 Landscape`, `16:9 Slide`, `Square`).
+
 ### 📌 Current Status:
 - Job tracker verified at **723 applied applications** (SL #1 to SL #723).
 - Direct Gmail Cold Email Outreach at **50/50 verified sent emails** with resume attached.
