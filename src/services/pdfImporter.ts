@@ -67,7 +67,6 @@ export async function importPdfToCanvasItems(
     await page.render({
       canvasContext: ctx,
       viewport: renderViewport,
-      canvas,
     }).promise;
 
     const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
