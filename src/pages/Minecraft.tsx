@@ -171,6 +171,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   const [showMobileSheet, setShowMobileSheet] = useState(false);
   const [showCameraModal, setShowCameraModal] = useState(false);
   const [toolbarCollapsed, setToolbarCollapsed] = useState(false);
+  const [surfaceResetKey, setSurfaceResetKey] = useState(0);
   const [pdfProgress, setPdfProgress] = useState<PdfImportProgress | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
@@ -212,6 +213,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   const pendingRemoteWorkspaceRef = useRef<MinecraftWorkspace | null>(null);
   const workspaceRef = useRef<MinecraftWorkspace>(workspace);
   workspaceRef.current = workspace;
+  const viewportRef = useRef<CanvasViewport>(viewport);
+  viewportRef.current = viewport;
 
   // Panning / dragging / pinching refs
   const panDragRef = useRef<{
@@ -235,7 +238,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     preserveRatio: boolean;
   } | null>(null);
 
-  const touchPointsRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStateRef = useRef<{
     dist: number;
     midX: number;
@@ -1148,30 +1150,87 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     });
   }, []);
 
+  // Ground-truth native multi-touch pinch-to-zoom & pan (never interferes with 1-finger drawing!)
+  useEffect(() => {
+    const el = viewportContainerRef.current;
+    if (!el) return;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        pinchStateRef.current = {
+          dist: Math.max(1, dist),
+          midX: (t0.clientX + t1.clientX) / 2,
+          midY: (t0.clientY + t1.clientY) / 2,
+          origViewport: { ...viewportRef.current },
+        };
+        isPointerDrawingRef.current = false;
+        setIsPinching(true);
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length >= 2 && pinchStateRef.current) {
+        e.preventDefault();
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        const midX = (t0.clientX + t1.clientX) / 2;
+        const midY = (t0.clientY + t1.clientY) / 2;
+        const start = pinchStateRef.current;
+        const rect = el.getBoundingClientRect();
+
+        const nextZoom = clampZoom(start.origViewport.zoom * (dist / start.dist));
+        const worldMidX =
+          (start.midX - rect.left - start.origViewport.x) / start.origViewport.zoom;
+        const worldMidY =
+          (start.midY - rect.top - start.origViewport.y) / start.origViewport.zoom;
+
+        setViewport({
+          zoom: nextZoom,
+          x: midX - rect.left - worldMidX * nextZoom,
+          y: midY - rect.top - worldMidY * nextZoom,
+        });
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2 && pinchStateRef.current) {
+        pinchStateRef.current = null;
+        setIsPinching(false);
+        // Reset DrawSurface activePointer cleanly so next single-finger stroke always starts fresh
+        setSurfaceResetKey((k) => k + 1);
+      }
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+    el.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, []);
+
+  // Reset DrawSurface pointer lock cleanly whenever returning to Draw mode
+  useEffect(() => {
+    if (interactionMode === "draw") {
+      setSurfaceResetKey((k) => k + 1);
+    }
+  }, [interactionMode]);
+
   // Canvas viewport pointer handlers — NEVER interferes with single-finger DrawSurface strokes!
   const handleViewportPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (showPageMenu) setShowPageMenu(false);
     if (showExportMenu) setShowExportMenu(false);
     if (showSyncPopover) setShowSyncPopover(false);
     if (editingPageStyleId) setEditingPageStyleId(null);
-
-    if (e.pointerType === "touch") {
-      touchPointsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (touchPointsRef.current.size === 2) {
-        const pts = Array.from(touchPointsRef.current.values());
-        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-        const midX = (pts[0].x + pts[1].x) / 2;
-        const midY = (pts[0].y + pts[1].y) / 2;
-        pinchStateRef.current = {
-          dist: Math.max(1, dist),
-          midX,
-          midY,
-          origViewport: { ...viewport },
-        };
-        setIsPinching(true);
-        return;
-      }
-    }
 
     const shouldPan = e.button === 1 || spacePressed || interactionMode === "pan";
 
@@ -1196,33 +1255,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   };
 
   const handleViewportPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "touch" && touchPointsRef.current.has(e.pointerId)) {
-      touchPointsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (touchPointsRef.current.size === 2 && pinchStateRef.current) {
-        const pts = Array.from(touchPointsRef.current.values());
-        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-        const midX = (pts[0].x + pts[1].x) / 2;
-        const midY = (pts[0].y + pts[1].y) / 2;
-        const start = pinchStateRef.current;
-        const rect = viewportContainerRef.current?.getBoundingClientRect();
-        const offsetLeft = rect?.left || 0;
-        const offsetTop = rect?.top || 0;
-
-        const nextZoom = clampZoom(start.origViewport.zoom * (dist / start.dist));
-        const worldMidX =
-          (start.midX - offsetLeft - start.origViewport.x) / start.origViewport.zoom;
-        const worldMidY =
-          (start.midY - offsetTop - start.origViewport.y) / start.origViewport.zoom;
-
-        setViewport({
-          zoom: nextZoom,
-          x: midX - offsetLeft - worldMidX * nextZoom,
-          y: midY - offsetTop - worldMidY * nextZoom,
-        });
-        return;
-      }
-    }
-
     if (panDragRef.current && panDragRef.current.pointerId === e.pointerId) {
       const dx = e.clientX - panDragRef.current.startX;
       const dy = e.clientY - panDragRef.current.startY;
@@ -1264,13 +1296,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   };
 
   const handleViewportPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "touch") {
-      touchPointsRef.current.delete(e.pointerId);
-      if (touchPointsRef.current.size < 2) {
-        pinchStateRef.current = null;
-        setIsPinching(false);
-      }
-    }
     if (panDragRef.current?.pointerId === e.pointerId) {
       panDragRef.current = null;
     }
@@ -2559,7 +2584,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           );
         })}
 
-        {/* 2. DRAWESOME VECTOR SVG DRAWING SURFACE (Zero Flicker + 100% Razor-Sharp Vector Zoom!) */}
+        {/* 2. DRAWESOME VECTOR SVG DRAWING SURFACE (Bulletproof Mobile Touch + Razor-Sharp Vector Zoom!) */}
         <div
           onPointerDownCapture={() => {
             if (drawActive) isPointerDrawingRef.current = true;
@@ -2580,12 +2605,14 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             height: WORLD_HEIGHT * viewport.zoom,
             zIndex: 5000,
             pointerEvents: drawActive ? "auto" : "none",
+            touchAction: "none",
           }}
         >
           <DrawSurface
+            key={surfaceResetKey}
             drawing={drawing}
             board={{ w: WORLD_WIDTH, h: WORLD_HEIGHT }}
-            background="transparent"
+            background="rgba(0, 0, 0, 0.001)"
             tool={surfaceTool}
             disabled={!drawActive}
             showBrushCursor={drawActive && !isNarrow}
@@ -2594,6 +2621,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
               height: "100%",
               position: "absolute",
               inset: 0,
+              pointerEvents: drawActive ? "all" : "none",
+              touchAction: "none",
               shapeRendering: "geometricPrecision",
             }}
           />
@@ -2837,6 +2866,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         theme={workspace.theme}
         shortcuts={interactionMode === "draw"}
         collapsed={toolbarCollapsed}
+        onToggleCollapse={() => setToolbarCollapsed((c) => !c)}
         onCollapse={() => setToolbarCollapsed(true)}
         onExpand={() => setToolbarCollapsed(false)}
         onSelect={handleSelectTool}

@@ -19,6 +19,7 @@ interface DraggableDrawesomeDockProps {
   theme: "light" | "dark";
   shortcuts: boolean;
   collapsed: boolean;
+  onToggleCollapse: () => void;
   onCollapse: () => void;
   onExpand: () => void;
   onSelect: (id: ToolId) => void;
@@ -50,6 +51,7 @@ export default function DraggableDrawesomeDock({
   theme,
   shortcuts,
   collapsed,
+  onToggleCollapse,
   onCollapse,
   onExpand,
   onSelect,
@@ -85,7 +87,6 @@ export default function DraggableDrawesomeDock({
     fromHandle: boolean;
   } | null>(null);
 
-  // Sync default dock edge when crossing narrow/desktop breakpoint if still docked
   useEffect(() => {
     setDockEdge((prev) => {
       if (prev === "free") return prev;
@@ -95,7 +96,6 @@ export default function DraggableDrawesomeDock({
     });
   }, [isNarrow]);
 
-  // Clamp free position cleanly on viewport resize
   useEffect(() => {
     const onResize = () => {
       setFreePos((prev) => {
@@ -267,7 +267,6 @@ export default function DraggableDrawesomeDock({
 
   const isVertical = placement === "left" || placement === "right";
 
-  // Position styles based on dockEdge
   const positionClass =
     dockEdge === "free"
       ? "fixed z-[7000]"
@@ -337,39 +336,94 @@ export default function DraggableDrawesomeDock({
         }`}
         data-placement={placement}
       >
-        {/* Ergonomic Micro-Interactional Grip Pill (Large Mobile Touch Target + Spring Lift) */}
-        <motion.div
-          onPointerDown={(e) => handlePointerDown(e, true)}
-          onDoubleClick={resetPosition}
-          whileHover={{ scale: 1.06 }}
-          whileTap={{ scale: 0.95 }}
-          title="Drag to move or snap to edges · Double-tap to reset"
-          className={`group px-3.5 py-1.5 rounded-full border backdrop-blur-xl shadow-md flex items-center gap-1.5 transition-colors cursor-grab active:cursor-grabbing touch-none ${
+        {/* Dual-Action Control Capsule: Tap "Drawesome" to Expand/Collapse + Drag Handle to Move */}
+        <div
+          className={`flex items-center rounded-full border backdrop-blur-xl shadow-md overflow-hidden transition-colors ${
             isDragging
               ? "bg-[#ff5100] border-[#ff5100] text-white shadow-[0_6px_20px_rgba(255,81,0,0.38)]"
               : isDark
-              ? "bg-[#1a1a1f]/90 border-white/15 text-white/65 hover:text-white hover:border-white/30"
-              : "bg-white/92 border-black/[0.09] text-black/45 hover:text-black/80 hover:border-black/20"
+              ? "bg-[#1a1a1f]/92 border-white/15 text-white/85"
+              : "bg-white/94 border-black/[0.09] text-[#222]"
           }`}
         >
-          <svg width="16" height="6" viewBox="0 0 16 6" fill="currentColor">
-            <circle cx="2" cy="1.5" r="1.2" />
-            <circle cx="6" cy="1.5" r="1.2" />
-            <circle cx="10" cy="1.5" r="1.2" />
-            <circle cx="14" cy="1.5" r="1.2" />
-            <circle cx="2" cy="4.5" r="1.2" />
-            <circle cx="6" cy="4.5" r="1.2" />
-            <circle cx="10" cy="4.5" r="1.2" />
-            <circle cx="14" cy="4.5" r="1.2" />
-          </svg>
-          {isDragging && (
-            <span className="text-[10px] font-semibold tracking-wide uppercase">
-              {snapPreview ? `Snap ${snapPreview}` : "Move"}
-            </span>
-          )}
-        </motion.div>
+          {/* Clickable Drawesome Expand / Collapse Toggle */}
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              haptic(8);
+              onToggleCollapse();
+            }}
+            title={collapsed ? "Expand Drawesome tools" : "Collapse Drawesome tools"}
+            className={`px-2.5 py-1.5 text-[11px] font-semibold tracking-[-0.01em] flex items-center gap-1.5 cursor-pointer transition-colors active:scale-95 ${
+              isDragging
+                ? "text-white"
+                : isDark
+                ? "hover:bg-white/10"
+                : "hover:bg-black/[0.04]"
+            }`}
+          >
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{
+                backgroundColor:
+                  toolState.active === "eraser" ? "#9ca3af" : toolState.color,
+              }}
+            />
+            {!isVertical && <span>Drawesome</span>}
+            <motion.svg
+              width="11"
+              height="11"
+              viewBox="0 0 24 24"
+              fill="none"
+              animate={{ rotate: collapsed ? 180 : 0 }}
+              transition={{ type: "spring", stiffness: 450, damping: 28 }}
+            >
+              <path
+                d="M6 9l6 6 6-6"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </motion.svg>
+          </button>
 
-        {/* Drawesome Toolbar */}
+          <div
+            className={`w-px h-3.5 ${
+              isDragging
+                ? "bg-white/30"
+                : isDark
+                ? "bg-white/15"
+                : "bg-black/10"
+            }`}
+          />
+
+          {/* Tactile Drag Grip */}
+          <div
+            onPointerDown={(e) => handlePointerDown(e, true)}
+            onDoubleClick={resetPosition}
+            title="Drag to move or snap to edges · Double-tap to reset"
+            className="px-2.5 py-1.5 flex items-center gap-1 cursor-grab active:cursor-grabbing touch-none"
+          >
+            <svg width="12" height="6" viewBox="0 0 12 6" fill="currentColor">
+              <circle cx="2" cy="1.5" r="1.15" />
+              <circle cx="6" cy="1.5" r="1.15" />
+              <circle cx="10" cy="1.5" r="1.15" />
+              <circle cx="2" cy="4.5" r="1.15" />
+              <circle cx="6" cy="4.5" r="1.15" />
+              <circle cx="10" cy="4.5" r="1.15" />
+            </svg>
+            {isDragging && snapPreview && (
+              <span className="text-[9.5px] font-bold uppercase tracking-wider">
+                {snapPreview}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Drawesome Toolbar (Click collapsed disc to expand; click minimize/toggle to collapse) */}
         <div
           className={`transition-shadow duration-200 rounded-[44px] ${
             isDragging ? "drop-shadow-[0_18px_36px_rgba(0,0,0,0.24)]" : ""
