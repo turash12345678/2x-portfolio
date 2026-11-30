@@ -45,6 +45,7 @@ export function createStarterBoard(
           },
         ]
       : [],
+    shapes: [],
     viewport: {
       x: 0,
       y: 0,

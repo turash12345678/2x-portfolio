@@ -494,6 +494,14 @@ Whenever you finish working, want to sync progress, or want the AI to update thi
     - **Magnetic Micro-Interactional Draggable Drawesome Dock (`src/components/Minecraft/DraggableDrawesomeDock.tsx`):** Replaced static drag wrapper with GPU-accelerated Framer Motion `useMotionValue` spring drag, haptic pulses, glowing magnetic snap ghost zones along Left/Right/Bottom edges with automatic horizontal↔vertical rail morphing, free-floating placement, and double-tap reset.
     - **Mobile-Friendly UX Polish:** Added spring-animated `+ Add` mobile bottom action sheet (Phone Camera, Import Image, Import PDF, Page Templates, Theme, Export PNG/SVG) and `layoutId` spring-animated Draw/Arrange/Pan switcher.
 
+30. **Minecraft Excalidraw-Inspired Full Feature Suite & Concepts Radial/COPIC Wheel (2026-11-30):**
+    - **Concepts-Inspired Radial Tool & COPIC Color Wheel (`src/components/Minecraft/ConceptsWheel.tsx`) + Auto-Fit Mobile Drawesome (`DraggableDrawesomeDock.tsx`):** Added height-aware mobile/landscape `fitScale` auto-scaling, fixed `.sd` button cascade leak, and built a rotatable radial tool wheel + spinnable COPIC color wheel toggleable in 1 tap.
+    - **Excalidraw Vector Diagramming & Rough Sketch Engine (`src/services/roughShape.ts`, `src/components/Minecraft/CanvasShapesLayer.tsx`, `src/components/Minecraft/ExcalidrawToolBar.tsx`, `src/components/Minecraft/ExcalidrawStylePanel.tsx`):**
+      - Deterministic hand-drawn rough SVG renderer (`Clean` / `Artist` / `Sketch` sloppiness) with `Solid`, `Hachure`, and `Cross-hatch` fill styles, sharp/rounded edges, and solid/dashed/dotted strokes.
+      - Complete tool dock: Select (`V`), Hand (`H`), Draw (`D`), Rectangle (`R`), Diamond (`M`), Ellipse (`O`), Arrow (`A`), Line (`L`), Text (`T`), Sticky Note (`N`), Named Frame (`F`), and animated fading Laser Pointer (`K`).
+      - Inline double-click text editing with `Hand` (`Caveat`), `Sans` (`Inter`), and `Code` (`JetBrains Mono`) fonts, 4 corner resize + rotation handles, Shift multi-select, arrow-key nudge, copy/paste/duplicate, unified Undo/Redo, and floating Excalidraw style inspector.
+    - **Power UX & Cloud Sync (`src/components/Minecraft/CommandPaletteModal.tsx`, `api/minecraft.ts`):** Added Snap-to-Grid (`G`), Zen Mode (`Alt+Z`), interactive Minimap, Command Palette (`Cmd/Ctrl+K`), portable `.minecraft.json` scene Save/Load, full-board PNG export including all shapes, and safe Turso `shapes` column migration for real-time cross-device sync.
+
 ### 📌 Current Status:
 - Job tracker verified at **723 applied applications** (SL #1 to SL #723).
 - Direct Gmail Cold Email Outreach at **50/50 verified sent emails** with resume attached.

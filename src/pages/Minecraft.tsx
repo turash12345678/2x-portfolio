@@ -23,18 +23,23 @@ import {
 import "drawesome/styles.css";
 import { motion, AnimatePresence } from "framer-motion";
 import {
+  DEFAULT_SHAPE_STYLE,
   PAGE_BG_COLORS,
   PAGE_PATTERNS,
   PAGE_PRESETS,
+  STICKY_NOTE_COLORS,
   WORLD_CENTER_X,
   WORLD_CENTER_Y,
   WORLD_HEIGHT,
   WORLD_WIDTH,
   type CanvasItem,
+  type CanvasShape,
   type CanvasViewport,
   type MinecraftBoard,
   type MinecraftWorkspace,
   type PagePattern,
+  type ShapeStyleConfig,
+  type ShapeType,
 } from "@/types/minecraft";
 import {
   createDefaultWorkspace,
@@ -58,16 +63,28 @@ import {
   readImageFileForCanvas,
   type PdfImportProgress,
 } from "@/services/pdfImporter";
+import { drawShapeToCanvas2D, getShapeWorldBounds } from "@/services/roughShape";
 import FolderSidebar from "@/components/Minecraft/FolderSidebar";
 import CameraCaptureModal from "@/components/Minecraft/CameraCaptureModal";
 import DraggableDrawesomeDock from "@/components/Minecraft/DraggableDrawesomeDock";
 import ConceptsWheel from "@/components/Minecraft/ConceptsWheel";
+import ExcalidrawToolBar, {
+  type CanvasToolMode,
+} from "@/components/Minecraft/ExcalidrawToolBar";
+import ExcalidrawStylePanel from "@/components/Minecraft/ExcalidrawStylePanel";
+import CanvasShapesLayer, {
+  type LaserPoint,
+} from "@/components/Minecraft/CanvasShapesLayer";
+import {
+  CanvasMinimap,
+  CommandPaletteModal,
+  type CommandItem,
+} from "@/components/Minecraft/CommandPaletteModal";
 
 interface MinecraftProps {
   onBack: () => void;
 }
 
-type InteractionMode = "draw" | "select" | "pan";
 type SyncStatus = "connecting" | "live" | "syncing" | "offline";
 
 const MOBILE_PEN_IDS: PenId[] = ["pencil", "pen", "marker", "highlighter", "brush"];
@@ -76,6 +93,22 @@ const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 4.5;
 const LIVE_POLL_INTERVAL_MS = 380;
 const LIVE_STREAM_THROTTLE_MS = 95;
+const GRID_STEP = 16;
+
+const SHAPE_TOOLS: ShapeType[] = [
+  "rectangle",
+  "diamond",
+  "ellipse",
+  "arrow",
+  "line",
+  "text",
+  "sticky",
+  "frame",
+];
+
+function isShapeTool(mode: CanvasToolMode): mode is ShapeType {
+  return SHAPE_TOOLS.includes(mode as ShapeType);
+}
 
 function clampZoom(z: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
@@ -149,7 +182,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   const [showSyncPopover, setShowSyncPopover] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
-  // Responsive breakpoint check (covers both portrait phones AND short landscape phones!)
+  // Responsive breakpoint check (portrait & landscape phones)
   const [isNarrow, setIsNarrow] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth < 680 : false
   );
@@ -164,10 +197,15 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       : false
   );
 
-  // Switch between Drawesome Bar and Concepts-inspired Radial Tool & COPIC Wheel
+  // Tool & Excalidraw Workspace Modes
+  const [activeTool, setActiveTool] = useState<CanvasToolMode>("draw");
   const [toolUiMode, setToolUiMode] = useState<"bar" | "wheel">("bar");
+  const [snapToGrid, setSnapToGrid] = useState(false);
+  const [showMinimap, setShowMinimap] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
 
-  // Canvas camera viewport
+  // Camera viewport
   const [viewport, setViewport] = useState<CanvasViewport>(() => {
     const w = typeof window !== "undefined" ? window.innerWidth : 1280;
     const h = typeof window !== "undefined" ? window.innerHeight : 800;
@@ -179,13 +217,19 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     };
   });
 
-  // UI panels & menus
+  // Panels, selection & menus
   const [sidebarOpen, setSidebarOpen] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 1100 && window.innerHeight >= 560 : false
+    typeof window !== "undefined"
+      ? window.innerWidth >= 1180 && window.innerHeight >= 560
+      : false
   );
-  const [interactionMode, setInteractionMode] = useState<InteractionMode>("draw");
   const [spacePressed, setSpacePressed] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [selectedShapeIds, setSelectedShapeIds] = useState<string[]>([]);
+  const [editingShapeId, setEditingShapeId] = useState<string | null>(null);
+  const [draftShape, setDraftShape] = useState<CanvasShape | null>(null);
+  const [shapeStyle, setShapeStyle] = useState<ShapeStyleConfig>(DEFAULT_SHAPE_STYLE);
+  const [laserTrail, setLaserTrail] = useState<LaserPoint[]>([]);
   const [editingPageStyleId, setEditingPageStyleId] = useState<string | null>(null);
   const [showPageMenu, setShowPageMenu] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -197,7 +241,12 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   const [toast, setToast] = useState<string | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
-  // Drawesome tool state (comfortable crisp default size)
+  // Shape undo/redo stacks + clipboard
+  const shapeUndoRef = useRef<CanvasShape[][]>([]);
+  const shapeRedoRef = useRef<CanvasShape[][]>([]);
+  const clipboardShapesRef = useRef<CanvasShape[]>([]);
+
+  // Drawesome tool state
   const [sharedInk, setSharedInk] = useState("#1a1a1a");
   const [highlighterInk, setHighlighterInk] = useState(HIGHLIGHTER_DEFAULT);
   const [toolState, setToolState] = useState<ToolState>({
@@ -208,17 +257,18 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     eraserSize: 24,
   });
 
-  // Drawesome drawing controller + stable refs so effects NEVER loop on strokes!
+  // Drawesome drawing controller + stable refs
   const drawing = useDrawing([]);
   const drawingRef = useRef(drawing);
   drawingRef.current = drawing;
-  const resetDrawing = drawing.reset; // Stable useCallback(..., [])
+  const resetDrawing = drawing.reset;
 
-  // Refs
+  // DOM & sync refs
   const viewportContainerRef = useRef<HTMLDivElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const phoneCameraInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const jsonImportRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const localSaveTimerRef = useRef<number | null>(null);
   const cloudPushTimerRef = useRef<number | null>(null);
@@ -237,7 +287,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   const viewportRef = useRef<CanvasViewport>(viewport);
   viewportRef.current = viewport;
 
-  // Panning / dragging / pinching refs
+  // Interactive gesture refs
   const panDragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -259,6 +309,27 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     preserveRatio: boolean;
   } | null>(null);
 
+  const shapeCreateRef = useRef<{
+    pointerId: number;
+    type: ShapeType;
+    startWX: number;
+    startWY: number;
+    shape: CanvasShape;
+  } | null>(null);
+
+  const shapeDragRef = useRef<{
+    pointerId: number;
+    mode: "move" | "nw" | "ne" | "sw" | "se" | "rotate";
+    startClientX: number;
+    startClientY: number;
+    origShapes: CanvasShape[];
+    targetId: string;
+    centerWX: number;
+    centerWY: number;
+  } | null>(null);
+
+  const laserActiveRef = useRef(false);
+
   const pinchStateRef = useRef<{
     dist: number;
     midX: number;
@@ -267,7 +338,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   } | null>(null);
   const [isPinching, setIsPinching] = useState(false);
 
-  // Real-time in-flow remote strokes & local live stroke broadcaster refs
+  // Real-time live strokes
   const [liveRemoteStrokes, setLiveRemoteStrokes] = useState<LiveRemoteStroke[]>([]);
   const activeLiveStrokeRef = useRef<LiveStrokeData | null>(null);
   const lastLivePushAtRef = useRef<number>(0);
@@ -278,6 +349,11 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
   }, []);
+
+  const snapVal = useCallback(
+    (v: number) => (snapToGrid ? Math.round(v / GRID_STEP) * GRID_STEP : Math.round(v)),
+    [snapToGrid]
+  );
 
   useEffect(() => {
     const onResize = () => {
@@ -291,10 +367,28 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Apply remote workspace cleanly — stable identity (NEVER depends on `drawing` object!)
+  // Fading Laser Pointer animation loop
+  useEffect(() => {
+    if (laserTrail.length === 0) return;
+    const timer = window.setInterval(() => {
+      const cutoff = Date.now() - 620;
+      setLaserTrail((prev) => {
+        const next = prev.filter((p) => p.t > cutoff);
+        return next.length === prev.length ? prev : next;
+      });
+    }, 32);
+    return () => window.clearInterval(timer);
+  }, [laserTrail.length]);
+
+  // Apply remote workspace cleanly
   const applyRemoteWorkspace = useCallback(
     (remoteWs: MinecraftWorkspace) => {
-      if (isPointerDrawingRef.current || itemDragRef.current) {
+      if (
+        isPointerDrawingRef.current ||
+        itemDragRef.current ||
+        shapeDragRef.current ||
+        shapeCreateRef.current
+      ) {
         pendingRemoteWorkspaceRef.current = remoteWs;
         return;
       }
@@ -340,12 +434,13 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [resetDrawing]
   );
 
-  // Flush any deferred remote update once user lifts finger/pen
   const flushPendingRemote = useCallback(() => {
     if (
       pendingRemoteWorkspaceRef.current &&
       !isPointerDrawingRef.current &&
-      !itemDragRef.current
+      !itemDragRef.current &&
+      !shapeDragRef.current &&
+      !shapeCreateRef.current
     ) {
       const queued = pendingRemoteWorkspaceRef.current;
       pendingRemoteWorkspaceRef.current = null;
@@ -353,7 +448,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     }
   }, [applyRemoteWorkspace]);
 
-  // Push active board & folders to Turso cloud (uploading any new inline assets first)
+  // Cloud sync push
   const syncActiveBoardToCloud = useCallback(
     async (extra?: {
       deleteBoardId?: string;
@@ -373,17 +468,17 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           snap.boards.find((b) => b.id === snap.activeBoardId) || snap.boards[0];
         if (!active) return;
 
-        // Always attach the freshest strokes from drawingRef so no stroke is ever missed
-        const boardWithLatestStrokes: MinecraftBoard = {
+        const boardWithLatest: MinecraftBoard = {
           ...active,
           strokes:
             lastLoadedBoardIdRef.current === active.id
               ? drawingRef.current.strokes
               : active.strokes,
+          shapes: active.shapes || [],
         };
 
         const { board: cloudBoard, changed } = await ensureBoardAssetsUploaded(
-          boardWithLatestStrokes
+          boardWithLatest
         );
 
         if (changed) {
@@ -430,10 +525,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   );
 
   const scheduleCloudPush = useCallback(
-    (delayMs = 260, extra?: { deleteBoardId?: string; clearFolderId?: string }) => {
-      if (cloudPushTimerRef.current) {
-        window.clearTimeout(cloudPushTimerRef.current);
-      }
+    (delayMs = 240, extra?: { deleteBoardId?: string; clearFolderId?: string }) => {
+      if (cloudPushTimerRef.current) window.clearTimeout(cloudPushTimerRef.current);
       cloudPushTimerRef.current = window.setTimeout(() => {
         cloudPushTimerRef.current = null;
         syncActiveBoardToCloud(extra);
@@ -442,7 +535,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [syncActiveBoardToCloud]
   );
 
-  // STRICTLY ONCE ON MOUNT: Load IndexedDB cache -> immediately connect & sync Turso cloud
+  // Strictly once on mount: IndexedDB -> live Turso cloud
   useEffect(() => {
     if (hasBootstrappedRef.current) return;
     hasBootstrappedRef.current = true;
@@ -466,8 +559,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         isSyncingBoardRef.current = false;
       }, 40);
 
-      // Immediately pull live cloud state
-      const remote = await pullRemoteWorkspace(0);
+      const remote = await pullRemoteWorkspace(0, localActive?.id || "");
       if (!active) return;
 
       if (!remote) {
@@ -509,13 +601,11 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     };
   }, [applyRemoteWorkspace, resetDrawing]);
 
-  // Real-time runtime sync loop (~380ms): streams live in-flow strokes AND committed updates!
+  // Real-time runtime sync loop (~380ms)
   useEffect(() => {
     if (!hydrated) return;
 
     let cancelled = false;
-    let timer: number | null = null;
-
     const pollOnce = async () => {
       if (cancelled || document.hidden || livePollInFlightRef.current) return;
       livePollInFlightRef.current = true;
@@ -532,20 +622,19 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
         setSyncStatus((prev) => (prev === "syncing" ? prev : "live"));
 
-        // Always update live in-flow remote strokes immediately (zero interruption to local drawing!)
         const incomingLive = Array.isArray(remote.liveStrokes) ? remote.liveStrokes : [];
-        setLiveRemoteStrokes((prev) => {
-          if (prev.length === 0 && incomingLive.length === 0) return prev;
-          return incomingLive;
-        });
+        setLiveRemoteStrokes((prev) =>
+          prev.length === 0 && incomingLive.length === 0 ? prev : incomingLive
+        );
 
         if (remote.unchanged) return;
         if (remote.empty || !remote.boards || remote.boards.length === 0) return;
 
-        // Defer committed board merge if user is mid-stroke or local push is in-flight
         if (
           isPointerDrawingRef.current ||
           itemDragRef.current ||
+          shapeDragRef.current ||
+          shapeCreateRef.current ||
           pushInFlightRef.current ||
           pendingPushRef.current ||
           cloudPushTimerRef.current !== null
@@ -556,7 +645,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         if (remote.revision > remoteRevisionRef.current) {
           remoteRevisionRef.current = remote.revision;
           setLastSyncedAt(Date.now());
-
           if (remote.updatedBy === SYNC_CLIENT_ID) return;
 
           const nextWs: MinecraftWorkspace = {
@@ -579,19 +667,17 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       }
     };
 
-    timer = window.setInterval(pollOnce, LIVE_POLL_INTERVAL_MS);
-
+    const timer = window.setInterval(pollOnce, LIVE_POLL_INTERVAL_MS);
     const onWake = () => {
       if (!document.hidden) pollOnce();
     };
-
     window.addEventListener("focus", onWake);
     window.addEventListener("online", onWake);
     document.addEventListener("visibilitychange", onWake);
 
     return () => {
       cancelled = true;
-      if (timer) window.clearInterval(timer);
+      window.clearInterval(timer);
       window.removeEventListener("focus", onWake);
       window.removeEventListener("online", onWake);
       document.removeEventListener("visibilitychange", onWake);
@@ -605,53 +691,73 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     );
   }, [workspace.boards, workspace.activeBoardId]);
 
+  const activeShapes = useMemo(() => activeBoard.shapes || [], [activeBoard.shapes]);
+  const selectedPrimaryShape = useMemo(
+    () =>
+      selectedShapeIds.length > 0
+        ? activeShapes.find((s) => s.id === selectedShapeIds[selectedShapeIds.length - 1]) ||
+          null
+        : null,
+    [activeShapes, selectedShapeIds]
+  );
+
   const isDark = workspace.theme === "dark";
 
-  // Helper to center viewport on content or world center
-  const centerViewportOnItems = useCallback((items: CanvasItem[]) => {
-    const container = viewportContainerRef.current;
-    const vw = container?.clientWidth || window.innerWidth;
-    const vh = container?.clientHeight || window.innerHeight;
+  // Center viewport on content
+  const centerViewportOnContent = useCallback(
+    (items: CanvasItem[], shapes: CanvasShape[] = []) => {
+      const container = viewportContainerRef.current;
+      const vw = container?.clientWidth || window.innerWidth;
+      const vh = container?.clientHeight || window.innerHeight;
 
-    if (items.length === 0) {
-      const zoom = vw < 680 ? 0.55 : 0.8;
+      if (items.length === 0 && shapes.length === 0) {
+        const zoom = vw < 680 ? 0.55 : 0.8;
+        setViewport({
+          x: vw / 2 - WORLD_CENTER_X * zoom,
+          y: vh / 2 - WORLD_CENTER_Y * zoom,
+          zoom,
+        });
+        return;
+      }
+
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const item of items) {
+        minX = Math.min(minX, item.x);
+        minY = Math.min(minY, item.y);
+        maxX = Math.max(maxX, item.x + item.width);
+        maxY = Math.max(maxY, item.y + item.height);
+      }
+      for (const sh of shapes) {
+        const b = getShapeWorldBounds(sh);
+        minX = Math.min(minX, b.minX);
+        minY = Math.min(minY, b.minY);
+        maxX = Math.max(maxX, b.maxX);
+        maxY = Math.max(maxY, b.maxY);
+      }
+
+      const contentW = Math.max(200, maxX - minX);
+      const contentH = Math.max(200, maxY - minY);
+      const padX = vw < 680 ? 48 : 160;
+      const padY = vw < 680 ? 150 : 190;
+      const fitZoom = clampZoom(
+        Math.min((vw - padX) / contentW, (vh - padY) / contentH, 1.05)
+      );
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+
       setViewport({
-        x: vw / 2 - WORLD_CENTER_X * zoom,
-        y: vh / 2 - WORLD_CENTER_Y * zoom,
-        zoom,
+        x: vw / 2 - cx * fitZoom,
+        y: vh / 2 - cy * fitZoom,
+        zoom: fitZoom,
       });
-      return;
-    }
+    },
+    []
+  );
 
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (const item of items) {
-      minX = Math.min(minX, item.x);
-      minY = Math.min(minY, item.y);
-      maxX = Math.max(maxX, item.x + item.width);
-      maxY = Math.max(maxY, item.y + item.height);
-    }
-
-    const contentW = Math.max(200, maxX - minX);
-    const contentH = Math.max(200, maxY - minY);
-    const padX = vw < 680 ? 48 : 160;
-    const padY = vw < 680 ? 150 : 190;
-    const fitZoom = clampZoom(
-      Math.min((vw - padX) / contentW, (vh - padY) / contentH, 1.05)
-    );
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-
-    setViewport({
-      x: vw / 2 - cx * fitZoom,
-      y: vh / 2 - cy * fitZoom,
-      zoom: fitZoom,
-    });
-  }, []);
-
-  // Load strokes & viewport ONLY when switching to a DIFFERENT board id
+  // Sync strokes when switching boards
   useEffect(() => {
     if (!hydrated || !activeBoard) return;
     if (lastLoadedBoardIdRef.current === activeBoard.id) return;
@@ -662,7 +768,11 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     lastCommittedStrokesRef.current = boardStrokes;
     resetDrawing(boardStrokes);
     setSelectedItemId(null);
+    setSelectedShapeIds([]);
+    setEditingShapeId(null);
     setEditingPageStyleId(null);
+    shapeUndoRef.current = [];
+    shapeRedoRef.current = [];
 
     if (
       activeBoard.viewport &&
@@ -670,38 +780,32 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     ) {
       setViewport(activeBoard.viewport);
     } else {
-      centerViewportOnItems(activeBoard.items);
+      centerViewportOnContent(activeBoard.items, activeBoard.shapes || []);
     }
 
     window.setTimeout(() => {
       isSyncingBoardRef.current = false;
     }, 40);
-  }, [hydrated, activeBoard, resetDrawing, centerViewportOnItems]);
+  }, [hydrated, activeBoard, resetDrawing, centerViewportOnContent]);
 
-  // Persist finished Drawesome strokes synchronously & push live to cloud!
+  // Persist finished Drawesome strokes synchronously & push live
   useEffect(() => {
     if (!hydrated || isSyncingBoardRef.current) return;
     const strokes = drawing.strokes;
     if (strokes === lastCommittedStrokesRef.current) return;
 
     lastCommittedStrokesRef.current = strokes;
-
     setWorkspace((prev) => {
       const idx = prev.boards.findIndex((b) => b.id === prev.activeBoardId);
       if (idx === -1) return prev;
       const nextBoards = [...prev.boards];
-      nextBoards[idx] = {
-        ...nextBoards[idx],
-        strokes,
-        updatedAt: Date.now(),
-      };
+      nextBoards[idx] = { ...nextBoards[idx], strokes, updatedAt: Date.now() };
       return { ...prev, boards: nextBoards };
     });
-
-    scheduleCloudPush(240);
+    scheduleCloudPush(220);
   }, [drawing.strokes, hydrated, scheduleCloudPush]);
 
-  // Debounced auto-save to IndexedDB for instant offline cache
+  // Debounced IndexedDB cache
   useEffect(() => {
     if (!hydrated) return;
     if (localSaveTimerRef.current) window.clearTimeout(localSaveTimerRef.current);
@@ -713,7 +817,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     };
   }, [workspace, hydrated]);
 
-  // Keep default ink color readable when toggling dark/light canvas theme
+  // Adapt default stroke/ink on dark/light switch
   useEffect(() => {
     setSharedInk((prev) => {
       if (isDark && prev.toLowerCase() === "#1a1a1a") return "#f5f5f5";
@@ -722,27 +826,29 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     });
     setToolState((prev) => {
       if (prev.active === "highlighter") return prev;
-      if (isDark && prev.color.toLowerCase() === "#1a1a1a") {
-        return { ...prev, color: "#f5f5f5" };
+      if (isDark && prev.color.toLowerCase() === "#1a1a1a") return { ...prev, color: "#f5f5f5" };
+      if (!isDark && prev.color.toLowerCase() === "#f5f5f5") return { ...prev, color: "#1a1a1a" };
+      return prev;
+    });
+    setShapeStyle((prev) => {
+      if (isDark && prev.strokeColor.toLowerCase() === "#1e1e1e") {
+        return { ...prev, strokeColor: "#f5f5f5" };
       }
-      if (!isDark && prev.color.toLowerCase() === "#f5f5f5") {
-        return { ...prev, color: "#1a1a1a" };
+      if (!isDark && prev.strokeColor.toLowerCase() === "#f5f5f5") {
+        return { ...prev, strokeColor: "#1e1e1e" };
       }
       return prev;
     });
   }, [isDark]);
 
-  // Mutate active board helper + trigger live cloud sync
+  // Mutate active board + cloud push
   const updateActiveBoard = useCallback(
     (updater: (board: MinecraftBoard) => MinecraftBoard, syncDelay = 200) => {
       setWorkspace((prev) => {
         const idx = prev.boards.findIndex((b) => b.id === prev.activeBoardId);
         if (idx === -1) return prev;
         const nextBoards = [...prev.boards];
-        nextBoards[idx] = {
-          ...updater(nextBoards[idx]),
-          updatedAt: Date.now(),
-        };
+        nextBoards[idx] = { ...updater(nextBoards[idx]), updatedAt: Date.now() };
         return { ...prev, boards: nextBoards };
       });
       scheduleCloudPush(syncDelay);
@@ -750,7 +856,56 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [scheduleCloudPush]
   );
 
-  // Save local camera viewport lazily (per-device only)
+  // Shape mutation with Undo/Redo snapshot support
+  const mutateShapes = useCallback(
+    (
+      updater: (shapes: CanvasShape[]) => CanvasShape[],
+      recordHistory = true,
+      syncDelay = 160
+    ) => {
+      const curShapes =
+        workspaceRef.current.boards.find(
+          (b) => b.id === workspaceRef.current.activeBoardId
+        )?.shapes || [];
+      if (recordHistory) {
+        shapeUndoRef.current = [...shapeUndoRef.current.slice(-49), curShapes];
+        shapeRedoRef.current = [];
+      }
+      updateActiveBoard(
+        (b) => ({ ...b, shapes: updater(b.shapes || []) }),
+        syncDelay
+      );
+    },
+    [updateActiveBoard]
+  );
+
+  const undoShapes = useCallback(() => {
+    if (shapeUndoRef.current.length === 0) return false;
+    const cur =
+      workspaceRef.current.boards.find(
+        (b) => b.id === workspaceRef.current.activeBoardId
+      )?.shapes || [];
+    const prev = shapeUndoRef.current[shapeUndoRef.current.length - 1];
+    shapeUndoRef.current = shapeUndoRef.current.slice(0, -1);
+    shapeRedoRef.current = [cur, ...shapeRedoRef.current.slice(0, 49)];
+    updateActiveBoard((b) => ({ ...b, shapes: prev }), 120);
+    return true;
+  }, [updateActiveBoard]);
+
+  const redoShapes = useCallback(() => {
+    if (shapeRedoRef.current.length === 0) return false;
+    const cur =
+      workspaceRef.current.boards.find(
+        (b) => b.id === workspaceRef.current.activeBoardId
+      )?.shapes || [];
+    const next = shapeRedoRef.current[0];
+    shapeRedoRef.current = shapeRedoRef.current.slice(1);
+    shapeUndoRef.current = [...shapeUndoRef.current.slice(-49), cur];
+    updateActiveBoard((b) => ({ ...b, shapes: next }), 120);
+    return true;
+  }, [updateActiveBoard]);
+
+  // Save camera locally
   useEffect(() => {
     if (!hydrated || isSyncingBoardRef.current) return;
     const t = window.setTimeout(() => {
@@ -773,7 +928,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     return () => window.clearTimeout(t);
   }, [viewport, hydrated]);
 
-  // Compute current center of viewport in world coordinates
   const getViewportWorldCenter = useCallback(() => {
     const el = viewportContainerRef.current;
     const vw = el?.clientWidth || window.innerWidth;
@@ -784,7 +938,18 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     };
   }, [viewport]);
 
-  // Smart non-overlapping placement for new pages/images
+  const clientToWorld = useCallback((clientX: number, clientY: number) => {
+    const rect = viewportContainerRef.current?.getBoundingClientRect();
+    const ox = rect?.left || 0;
+    const oy = rect?.top || 0;
+    const vp = viewportRef.current;
+    return {
+      x: (clientX - ox - vp.x) / vp.zoom,
+      y: (clientY - oy - vp.y) / vp.zoom,
+    };
+  }, []);
+
+  // Smart placement for pages
   const findNextPlacement = useCallback(
     (width: number, height: number, existing: CanvasItem[]) => {
       const center = getViewportWorldCenter();
@@ -812,7 +977,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [getViewportWorldCenter]
   );
 
-  // Add a blank/dotted/lined/grid page
+  // Page, Image & PDF actions
   const handleAddPage = useCallback(
     (presetId: string) => {
       const preset = PAGE_PRESETS.find((p) => p.id === presetId) || PAGE_PRESETS[0];
@@ -850,7 +1015,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [activeBoard.items, findNextPlacement, updateActiveBoard, showToast]
   );
 
-  // Change an existing page's background pattern, color, or dimensions
   const handleUpdatePageStyle = useCallback(
     (
       itemId: string,
@@ -867,7 +1031,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [updateActiveBoard]
   );
 
-  // Add image(s) from device, drop, paste, or phone camera -> immediately synced to cloud!
   const handleInsertImageData = useCallback(
     (data: { src: string; width: number; height: number; name: string }) => {
       const maxZ = activeBoard.items.reduce((m, it) => Math.max(m, it.zIndex), 0);
@@ -957,7 +1120,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [activeBoard.items, getViewportWorldCenter, updateActiveBoard, showToast]
   );
 
-  // Import PDF file
   const handlePdfFile = useCallback(
     async (file: File) => {
       if (!file) return;
@@ -978,7 +1140,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
         if (pdfItems.length > 0) {
           updateActiveBoard((b) => ({ ...b, items: [...b.items, ...pdfItems] }), 80);
-          centerViewportOnItems(pdfItems);
+          centerViewportOnContent(pdfItems, []);
           showToast(
             `Imported & syncing ${pdfItems.length} PDF page${pdfItems.length > 1 ? "s" : ""}`
           );
@@ -993,35 +1155,161 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       activeBoard.items,
       getViewportWorldCenter,
       updateActiveBoard,
-      centerViewportOnItems,
+      centerViewportOnContent,
       showToast,
     ]
   );
 
-  // Paste images directly from clipboard
+  // Portable Scene JSON Export / Import (like .excalidraw!)
+  const handleExportSceneJson = () => {
+    const payload = {
+      type: "minecraft-excalidraw-scene",
+      version: 1,
+      title: activeBoard.title,
+      exportedAt: Date.now(),
+      items: activeBoard.items,
+      shapes: activeBoard.shapes || [],
+      strokes: drawing.strokes,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${activeBoard.title.replace(/[^a-z0-9-_]+/gi, "_")}.minecraft.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setShowExportMenu(false);
+    showToast("Saved portable .minecraft.json scene");
+  };
+
+  const handleImportSceneJson = async (file: File) => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const importedItems: CanvasItem[] = Array.isArray(parsed.items) ? parsed.items : [];
+      const importedShapes: CanvasShape[] = Array.isArray(parsed.shapes)
+        ? parsed.shapes
+        : [];
+      const importedStrokes: Stroke[] = Array.isArray(parsed.strokes)
+        ? parsed.strokes
+        : [];
+
+      isSyncingBoardRef.current = true;
+      lastCommittedStrokesRef.current = importedStrokes;
+      resetDrawing(importedStrokes);
+      updateActiveBoard(
+        (b) => ({
+          ...b,
+          title: typeof parsed.title === "string" ? parsed.title : b.title,
+          items: importedItems,
+          shapes: importedShapes,
+          strokes: importedStrokes,
+        }),
+        80
+      );
+      window.setTimeout(() => {
+        isSyncingBoardRef.current = false;
+      }, 40);
+      centerViewportOnContent(importedItems, importedShapes);
+      showToast(`Loaded "${file.name}"`);
+    } catch {
+      showToast("Invalid scene JSON file");
+    }
+  };
+
+  // Shape layer ordering & actions
+  const handleShapeLayerAction = (action: "front" | "forward" | "backward" | "back") => {
+    if (selectedShapeIds.length === 0) return;
+    const targetId = selectedShapeIds[selectedShapeIds.length - 1];
+    mutateShapes((list) => {
+      const sorted = [...list].sort((a, b) => a.zIndex - b.zIndex);
+      const idx = sorted.findIndex((s) => s.id === targetId);
+      if (idx === -1) return list;
+      const [item] = sorted.splice(idx, 1);
+      if (action === "front") sorted.push(item);
+      else if (action === "back") sorted.unshift(item);
+      else if (action === "forward") sorted.splice(Math.min(sorted.length, idx + 1), 0, item);
+      else if (action === "backward") sorted.splice(Math.max(0, idx - 1), 0, item);
+      return sorted.map((s, i) => ({ ...s, zIndex: i + 1 }));
+    });
+  };
+
+  const handleDuplicateSelectedShapes = useCallback(() => {
+    if (selectedShapeIds.length === 0) return;
+    const maxZ = activeShapes.reduce((m, s) => Math.max(m, s.zIndex), 0);
+    const copies: CanvasShape[] = [];
+    selectedShapeIds.forEach((id, idx) => {
+      const src = activeShapes.find((s) => s.id === id);
+      if (!src) return;
+      copies.push({
+        ...src,
+        id: uid("shape"),
+        x: src.x + 28,
+        y: src.y + 28,
+        zIndex: maxZ + idx + 1,
+        seed: Math.floor(Math.random() * 100000),
+        locked: false,
+      });
+    });
+    if (copies.length === 0) return;
+    mutateShapes((list) => [...list, ...copies]);
+    setSelectedShapeIds(copies.map((c) => c.id));
+    showToast(`Duplicated ${copies.length} shape${copies.length > 1 ? "s" : ""}`);
+  }, [activeShapes, selectedShapeIds, mutateShapes, showToast]);
+
+  const handleDeleteSelectedShapes = useCallback(() => {
+    if (selectedShapeIds.length === 0) return;
+    const delSet = new Set(selectedShapeIds);
+    mutateShapes((list) => list.filter((s) => !delSet.has(s.id)));
+    setSelectedShapeIds([]);
+    setEditingShapeId(null);
+  }, [selectedShapeIds, mutateShapes]);
+
+  // Paste images or copied shapes
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+
       const items = e.clipboardData?.items;
-      if (!items) return;
-      const imageFiles: File[] = [];
-      for (const item of Array.from(items)) {
-        if (item.type.startsWith("image/")) {
-          const f = item.getAsFile();
-          if (f) imageFiles.push(f);
+      if (items) {
+        const imageFiles: File[] = [];
+        for (const item of Array.from(items)) {
+          if (item.type.startsWith("image/")) {
+            const f = item.getAsFile();
+            if (f) imageFiles.push(f);
+          }
+        }
+        if (imageFiles.length > 0) {
+          e.preventDefault();
+          handleImageFiles(imageFiles);
+          return;
         }
       }
-      if (imageFiles.length > 0) {
+
+      if (clipboardShapesRef.current.length > 0) {
         e.preventDefault();
-        handleImageFiles(imageFiles);
+        const maxZ = activeShapes.reduce((m, s) => Math.max(m, s.zIndex), 0);
+        const pasted = clipboardShapesRef.current.map((src, i) => ({
+          ...src,
+          id: uid("shape"),
+          x: src.x + 32,
+          y: src.y + 32,
+          zIndex: maxZ + i + 1,
+          seed: Math.floor(Math.random() * 100000),
+        }));
+        mutateShapes((list) => [...list, ...pasted]);
+        setSelectedShapeIds(pasted.map((p) => p.id));
+        showToast("Pasted shapes");
       }
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [handleImageFiles]);
+  }, [handleImageFiles, activeShapes, mutateShapes, showToast]);
 
-  // Keyboard shortcuts
+  // Excalidraw-grade Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -1034,60 +1322,173 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         return;
       }
 
+      // Command Palette (Cmd/Ctrl+K)
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setShowCommandPalette((v) => !v);
+        return;
+      }
+
+      // Zen Mode (Alt+Z)
+      if (e.altKey && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        setZenMode((v) => !v);
+        return;
+      }
+
       if (e.code === "Space" && !e.repeat) {
         e.preventDefault();
         setSpacePressed(true);
         return;
       }
 
+      // Unified Undo / Redo
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
-        if (e.shiftKey) drawingRef.current.redo();
-        else drawingRef.current.undo();
+        if (e.shiftKey) {
+          if (activeTool === "draw") drawingRef.current.redo();
+          else if (!redoShapes()) drawingRef.current.redo();
+        } else {
+          if (activeTool === "draw") drawingRef.current.undo();
+          else if (!undoShapes()) drawingRef.current.undo();
+        }
+        return;
+      }
+
+      // Copy & Duplicate shapes
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "c" && selectedShapeIds.length > 0) {
+        clipboardShapesRef.current = activeShapes.filter((s) =>
+          selectedShapeIds.includes(s.id)
+        );
+        showToast("Copied shapes");
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d" && selectedShapeIds.length > 0) {
+        e.preventDefault();
+        handleDuplicateSelectedShapes();
         return;
       }
 
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const key = e.key.toLowerCase();
+      if (key === "?") {
+        setShowCommandPalette((v) => !v);
+        return;
+      }
       if (key === "v") {
-        setInteractionMode("select");
+        setActiveTool("select");
         return;
       }
       if (key === "h") {
-        setInteractionMode("pan");
+        setActiveTool("pan");
         return;
       }
       if (key === "d") {
-        setInteractionMode("draw");
+        setActiveTool("draw");
+        return;
+      }
+      if (key === "r") {
+        setActiveTool("rectangle");
+        return;
+      }
+      if (key === "m") {
+        setActiveTool("diamond");
+        return;
+      }
+      if (key === "o") {
+        setActiveTool("ellipse");
+        return;
+      }
+      if (key === "a") {
+        setActiveTool("arrow");
+        return;
+      }
+      if (key === "l") {
+        setActiveTool("line");
+        return;
+      }
+      if (key === "t") {
+        setActiveTool("text");
+        return;
+      }
+      if (key === "n") {
+        setActiveTool("sticky");
+        return;
+      }
+      if (key === "f") {
+        setActiveTool("frame");
+        return;
+      }
+      if (key === "k") {
+        setActiveTool("laser");
+        return;
+      }
+      if (key === "g") {
+        setSnapToGrid((v) => {
+          showToast(!v ? "Snap to Grid ON (16px)" : "Snap to Grid OFF");
+          return !v;
+        });
         return;
       }
       if (key === "escape") {
+        setZenMode(false);
+        setShowCommandPalette(false);
+        setEditingShapeId(null);
         setEditingPageStyleId(null);
         setShowPageMenu(false);
         setShowExportMenu(false);
         setShowSyncPopover(false);
         setShowMobileSheet(false);
-        return;
-      }
-      if (
-        (key === "backspace" || key === "delete") &&
-        selectedItemId &&
-        interactionMode === "select"
-      ) {
-        e.preventDefault();
-        updateActiveBoard(
-          (b) => ({
-            ...b,
-            items: b.items.filter((it) => it.id !== selectedItemId),
-          }),
-          80
-        );
+        setSelectedShapeIds([]);
         setSelectedItemId(null);
         return;
       }
 
-      if (interactionMode === "draw") {
+      // Arrow keys nudge selected shapes
+      if (
+        selectedShapeIds.length > 0 &&
+        ["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)
+      ) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        const dx = key === "arrowleft" ? -step : key === "arrowright" ? step : 0;
+        const dy = key === "arrowup" ? -step : key === "arrowdown" ? step : 0;
+        const sel = new Set(selectedShapeIds);
+        mutateShapes(
+          (list) =>
+            list.map((s) =>
+              sel.has(s.id) && !s.locked ? { ...s, x: s.x + dx, y: s.y + dy } : s
+            ),
+          false,
+          240
+        );
+        return;
+      }
+
+      // Delete selected shapes or items
+      if (key === "backspace" || key === "delete") {
+        if (selectedShapeIds.length > 0) {
+          e.preventDefault();
+          handleDeleteSelectedShapes();
+          return;
+        }
+        if (selectedItemId && activeTool === "select") {
+          e.preventDefault();
+          updateActiveBoard(
+            (b) => ({
+              ...b,
+              items: b.items.filter((it) => it.id !== selectedItemId),
+            }),
+            80
+          );
+          setSelectedItemId(null);
+          return;
+        }
+      }
+
+      // Drawesome shortcuts in draw mode
+      if (activeTool === "draw") {
         if (key === "e") {
           setToolState((t) => ({ ...t, active: "eraser" }));
           return;
@@ -1132,9 +1533,23 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [interactionMode, selectedItemId, updateActiveBoard, highlighterInk, sharedInk]);
+  }, [
+    activeTool,
+    activeShapes,
+    selectedShapeIds,
+    selectedItemId,
+    updateActiveBoard,
+    mutateShapes,
+    undoShapes,
+    redoShapes,
+    handleDuplicateSelectedShapes,
+    handleDeleteSelectedShapes,
+    highlighterInk,
+    sharedInk,
+    showToast,
+  ]);
 
-  // Native non-passive wheel listener for silky zoom & pan
+  // Native non-passive wheel zoom & pan
   useEffect(() => {
     const el = viewportContainerRef.current;
     if (!el) return;
@@ -1186,7 +1601,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     });
   }, []);
 
-  // Ground-truth native multi-touch pinch-to-zoom & pan (never interferes with 1-finger drawing!)
+  // Ground-truth native multi-touch pinch-to-zoom & pan
   useEffect(() => {
     const el = viewportContainerRef.current;
     if (!el) return;
@@ -1237,7 +1652,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       if (e.touches.length < 2 && pinchStateRef.current) {
         pinchStateRef.current = null;
         setIsPinching(false);
-        // Reset DrawSurface activePointer cleanly so next single-finger stroke always starts fresh
         setSurfaceResetKey((k) => k + 1);
       }
     };
@@ -1254,22 +1668,20 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     };
   }, []);
 
-  // Reset DrawSurface pointer lock cleanly whenever returning to Draw mode
   useEffect(() => {
-    if (interactionMode === "draw") {
+    if (activeTool === "draw") {
       setSurfaceResetKey((k) => k + 1);
     }
-  }, [interactionMode]);
+  }, [activeTool]);
 
-  // Canvas viewport pointer handlers — NEVER interferes with single-finger DrawSurface strokes!
+  // Viewport pointer handlers: Pan, Laser Pointer, Shape Creation, Item/Shape Drag & Resize
   const handleViewportPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (showPageMenu) setShowPageMenu(false);
     if (showExportMenu) setShowExportMenu(false);
     if (showSyncPopover) setShowSyncPopover(false);
     if (editingPageStyleId) setEditingPageStyleId(null);
 
-    const shouldPan = e.button === 1 || spacePressed || interactionMode === "pan";
-
+    const shouldPan = e.button === 1 || spacePressed || activeTool === "pan";
     if (shouldPan) {
       e.preventDefault();
       try {
@@ -1285,8 +1697,102 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       return;
     }
 
-    if (interactionMode === "select" && e.target === e.currentTarget) {
+    // Laser Pointer mode
+    if (activeTool === "laser") {
+      e.preventDefault();
+      laserActiveRef.current = true;
+      const w = clientToWorld(e.clientX, e.clientY);
+      setLaserTrail([{ x: w.x, y: w.y, t: Date.now() }]);
+      return;
+    }
+
+    // Excalidraw Shape / Text / Sticky / Frame Creation
+    if (isShapeTool(activeTool)) {
+      e.preventDefault();
+      const w = clientToWorld(e.clientX, e.clientY);
+      const sx = snapVal(w.x);
+      const sy = snapVal(w.y);
+      const maxZ = activeShapes.reduce((m, s) => Math.max(m, s.zIndex), 0);
+
+      // Single-click tools: Text & Sticky Note drop immediately & focus inline editor!
+      if (activeTool === "text" || activeTool === "sticky") {
+        const isSticky = activeTool === "sticky";
+        const newShape: CanvasShape = {
+          id: uid("shape"),
+          type: activeTool,
+          x: sx,
+          y: sy,
+          width: isSticky ? 220 : 260,
+          height: isSticky ? 200 : 80,
+          zIndex: maxZ + 1,
+          seed: Math.floor(Math.random() * 100000),
+          strokeColor: shapeStyle.strokeColor,
+          fillColor: isSticky
+            ? STICKY_NOTE_COLORS[activeShapes.length % STICKY_NOTE_COLORS.length]
+            : "transparent",
+          fillStyle: "solid",
+          strokeWidth: shapeStyle.strokeWidth,
+          strokeStyle: "solid",
+          roughness: shapeStyle.roughness,
+          roundness: "round",
+          opacity: shapeStyle.opacity,
+          text: "",
+          fontFamily: shapeStyle.fontFamily,
+          fontSize: isSticky ? 22 : shapeStyle.fontSize,
+          textAlign: shapeStyle.textAlign,
+        };
+        mutateShapes((list) => [...list, newShape]);
+        setSelectedShapeIds([newShape.id]);
+        setEditingShapeId(newShape.id);
+        setActiveTool("select");
+        return;
+      }
+
+      // Drag-to-draw shapes: Rectangle, Diamond, Ellipse, Arrow, Line, Frame
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
+      const frameCount = activeShapes.filter((s) => s.type === "frame").length;
+      const initial: CanvasShape = {
+        id: uid("shape"),
+        type: activeTool,
+        x: sx,
+        y: sy,
+        width: 4,
+        height: 4,
+        x2: 4,
+        y2: 4,
+        arrowEnd: activeTool === "arrow",
+        zIndex: maxZ + 1,
+        seed: Math.floor(Math.random() * 100000),
+        strokeColor: shapeStyle.strokeColor,
+        fillColor: activeTool === "frame" ? "transparent" : shapeStyle.fillColor,
+        fillStyle: shapeStyle.fillStyle,
+        strokeWidth: shapeStyle.strokeWidth,
+        strokeStyle: shapeStyle.strokeStyle,
+        roughness: shapeStyle.roughness,
+        roundness: shapeStyle.roundness,
+        opacity: shapeStyle.opacity,
+        text: activeTool === "frame" ? `Frame ${frameCount + 1}` : "",
+        fontFamily: shapeStyle.fontFamily,
+        fontSize: shapeStyle.fontSize,
+        textAlign: "center",
+      };
+      shapeCreateRef.current = {
+        pointerId: e.pointerId,
+        type: activeTool,
+        startWX: sx,
+        startWY: sy,
+        shape: initial,
+      };
+      setDraftShape(initial);
+      return;
+    }
+
+    if (activeTool === "select" && e.target === e.currentTarget) {
       setSelectedItemId(null);
+      setSelectedShapeIds([]);
+      setEditingShapeId(null);
     }
   };
 
@@ -1302,6 +1808,131 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       return;
     }
 
+    if (laserActiveRef.current && activeTool === "laser") {
+      const w = clientToWorld(e.clientX, e.clientY);
+      setLaserTrail((prev) => [...prev.slice(-36), { x: w.x, y: w.y, t: Date.now() }]);
+      return;
+    }
+
+    if (shapeCreateRef.current && shapeCreateRef.current.pointerId === e.pointerId) {
+      const cur = clientToWorld(e.clientX, e.clientY);
+      const cx = snapVal(cur.x);
+      const cy = snapVal(cur.y);
+      const create = shapeCreateRef.current;
+      let dx = cx - create.startWX;
+      let dy = cy - create.startWY;
+
+      if (create.type === "line" || create.type === "arrow") {
+        if (e.shiftKey) {
+          const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+          const dist = Math.hypot(dx, dy);
+          dx = Math.round(Math.cos(angle) * dist);
+          dy = Math.round(Math.sin(angle) * dist);
+        }
+        const updated: CanvasShape = {
+          ...create.shape,
+          x2: dx,
+          y2: dy,
+          width: Math.abs(dx),
+          height: Math.abs(dy),
+        };
+        create.shape = updated;
+        setDraftShape(updated);
+      } else {
+        if (e.shiftKey) {
+          const side = Math.max(Math.abs(dx), Math.abs(dy));
+          dx = Math.sign(dx || 1) * side;
+          dy = Math.sign(dy || 1) * side;
+        }
+        const x = dx < 0 ? create.startWX + dx : create.startWX;
+        const y = dy < 0 ? create.startWY + dy : create.startWY;
+        const updated: CanvasShape = {
+          ...create.shape,
+          x,
+          y,
+          width: Math.max(6, Math.abs(dx)),
+          height: Math.max(6, Math.abs(dy)),
+        };
+        create.shape = updated;
+        setDraftShape(updated);
+      }
+      return;
+    }
+
+    if (shapeDragRef.current && shapeDragRef.current.pointerId === e.pointerId) {
+      const drag = shapeDragRef.current;
+      const dx = (e.clientX - drag.startClientX) / viewport.zoom;
+      const dy = (e.clientY - drag.startClientY) / viewport.zoom;
+
+      if (drag.mode === "move") {
+        const origMap = new Map(drag.origShapes.map((s) => [s.id, s]));
+        mutateShapes(
+          (list) =>
+            list.map((s) => {
+              const orig = origMap.get(s.id);
+              if (!orig || orig.locked) return s;
+              return { ...s, x: snapVal(orig.x + dx), y: snapVal(orig.y + dy) };
+            }),
+          false,
+          260
+        );
+      } else if (drag.mode === "rotate") {
+        const w = clientToWorld(e.clientX, e.clientY);
+        const angleDeg =
+          (Math.atan2(w.y - drag.centerWY, w.x - drag.centerWX) * 180) / Math.PI + 90;
+        const snappedDeg = e.shiftKey ? Math.round(angleDeg / 15) * 15 : Math.round(angleDeg);
+        mutateShapes(
+          (list) =>
+            list.map((s) => (s.id === drag.targetId ? { ...s, rotation: snappedDeg } : s)),
+          false,
+          260
+        );
+      } else {
+        const orig = drag.origShapes[0];
+        if (!orig) return;
+        let nx = orig.x;
+        let ny = orig.y;
+        let nw = orig.width;
+        let nh = orig.height;
+
+        if (drag.mode === "se") {
+          nw = Math.max(24, orig.width + dx);
+          nh = Math.max(24, orig.height + dy);
+        } else if (drag.mode === "sw") {
+          nw = Math.max(24, orig.width - dx);
+          nx = orig.x + (orig.width - nw);
+          nh = Math.max(24, orig.height + dy);
+        } else if (drag.mode === "ne") {
+          nw = Math.max(24, orig.width + dx);
+          nh = Math.max(24, orig.height - dy);
+          ny = orig.y + (orig.height - nh);
+        } else if (drag.mode === "nw") {
+          nw = Math.max(24, orig.width - dx);
+          nh = Math.max(24, orig.height - dy);
+          nx = orig.x + (orig.width - nw);
+          ny = orig.y + (orig.height - nh);
+        }
+
+        mutateShapes(
+          (list) =>
+            list.map((s) =>
+              s.id === orig.id
+                ? {
+                    ...s,
+                    x: snapVal(nx),
+                    y: snapVal(ny),
+                    width: snapVal(nw),
+                    height: snapVal(nh),
+                  }
+                : s
+            ),
+          false,
+          260
+        );
+      }
+      return;
+    }
+
     if (itemDragRef.current && itemDragRef.current.pointerId === e.pointerId) {
       const drag = itemDragRef.current;
       const dx = (e.clientX - drag.startClientX) / viewport.zoom;
@@ -1313,11 +1944,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           items: board.items.map((it) => {
             if (it.id !== drag.itemId) return it;
             if (drag.mode === "move") {
-              return {
-                ...it,
-                x: Math.round(drag.origX + dx),
-                y: Math.round(drag.origY + dy),
-              };
+              return { ...it, x: snapVal(drag.origX + dx), y: snapVal(drag.origY + dy) };
             }
             const nextW = Math.max(160, Math.round(drag.origW + dx));
             const nextH = drag.preserveRatio
@@ -1326,15 +1953,50 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             return { ...it, width: nextW, height: nextH };
           }),
         }),
-        320
+        300
       );
     }
   };
 
   const handleViewportPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (laserActiveRef.current) laserActiveRef.current = false;
+
     if (panDragRef.current?.pointerId === e.pointerId) {
       panDragRef.current = null;
     }
+
+    if (shapeCreateRef.current?.pointerId === e.pointerId) {
+      const created = shapeCreateRef.current.shape;
+      shapeCreateRef.current = null;
+      setDraftShape(null);
+
+      const isTiny =
+        created.type === "line" || created.type === "arrow"
+          ? Math.hypot(created.x2 || 0, created.y2 || 0) < 10
+          : created.width < 12 && created.height < 12;
+
+      const finalShape: CanvasShape = isTiny
+        ? created.type === "line" || created.type === "arrow"
+          ? { ...created, x2: 180, y2: 0, width: 180, height: 10 }
+          : {
+              ...created,
+              width: created.type === "frame" ? 420 : 180,
+              height: created.type === "frame" ? 280 : 120,
+            }
+        : created;
+
+      mutateShapes((list) => [...list, finalShape], true, 60);
+      setSelectedShapeIds([finalShape.id]);
+      setActiveTool("select");
+      flushPendingRemote();
+    }
+
+    if (shapeDragRef.current?.pointerId === e.pointerId) {
+      shapeDragRef.current = null;
+      scheduleCloudPush(80);
+      flushPendingRemote();
+    }
+
     if (itemDragRef.current?.pointerId === e.pointerId) {
       itemDragRef.current = null;
       scheduleCloudPush(80);
@@ -1347,9 +2009,10 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     item: CanvasItem,
     mode: "move" | "resize"
   ) => {
-    if (interactionMode !== "select" || spacePressed || item.locked) return;
+    if (activeTool !== "select" || spacePressed || item.locked) return;
     e.stopPropagation();
     setSelectedItemId(item.id);
+    setSelectedShapeIds([]);
     try {
       viewportContainerRef.current?.setPointerCapture(e.pointerId);
     } catch {}
@@ -1367,18 +2030,80 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     };
   };
 
-  // Drag & drop images or PDFs directly onto the infinite canvas
+  const handlePointerDownShape = (e: React.PointerEvent, shape: CanvasShape) => {
+    if (activeTool !== "select" || spacePressed) return;
+    e.stopPropagation();
+    setSelectedItemId(null);
+
+    let nextSelection: string[];
+    if (e.shiftKey) {
+      nextSelection = selectedShapeIds.includes(shape.id)
+        ? selectedShapeIds.filter((id) => id !== shape.id)
+        : [...selectedShapeIds, shape.id];
+    } else if (selectedShapeIds.includes(shape.id)) {
+      nextSelection = selectedShapeIds;
+    } else {
+      nextSelection = [shape.id];
+    }
+    setSelectedShapeIds(nextSelection);
+
+    if (shape.locked) return;
+    // Snapshot for undo before move begins
+    shapeUndoRef.current = [...shapeUndoRef.current.slice(-49), activeShapes];
+    shapeRedoRef.current = [];
+    try {
+      viewportContainerRef.current?.setPointerCapture(e.pointerId);
+    } catch {}
+    shapeDragRef.current = {
+      pointerId: e.pointerId,
+      mode: "move",
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origShapes: activeShapes.filter((s) => nextSelection.includes(s.id)),
+      targetId: shape.id,
+      centerWX: shape.x + shape.width / 2,
+      centerWY: shape.y + shape.height / 2,
+    };
+  };
+
+  const handleStartResizeShape = (
+    e: React.PointerEvent,
+    shape: CanvasShape,
+    handle: "nw" | "ne" | "sw" | "se" | "rotate"
+  ) => {
+    if (shape.locked) return;
+    e.stopPropagation();
+    shapeUndoRef.current = [...shapeUndoRef.current.slice(-49), activeShapes];
+    shapeRedoRef.current = [];
+    try {
+      viewportContainerRef.current?.setPointerCapture(e.pointerId);
+    } catch {}
+    shapeDragRef.current = {
+      pointerId: e.pointerId,
+      mode: handle,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origShapes: [shape],
+      targetId: shape.id,
+      centerWX: shape.x + shape.width / 2,
+      centerWY: shape.y + shape.height / 2,
+    };
+  };
+
+  // Drag & drop images, PDFs, or .json scenes
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDraggingFiles(false);
     const files = Array.from(e.dataTransfer.files);
     if (files.length === 0) return;
 
+    const jsons = files.filter((f) => f.name.toLowerCase().endsWith(".json"));
     const pdfs = files.filter(
       (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
     );
     const images = files.filter((f) => f.type.startsWith("image/"));
 
+    if (jsons[0]) await handleImportSceneJson(jsons[0]);
     if (images.length > 0) await handleImageFiles(images);
     for (const pdf of pdfs) await handlePdfFile(pdf);
   };
@@ -1389,9 +2114,9 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [highlighterInk, sharedInk]
   );
 
-  const handleSelectTool = useCallback(
+  const handleSelectDrawesomeTool = useCallback(
     (id: ToolId) => {
-      setInteractionMode("draw");
+      setActiveTool("draw");
       setToolState((prev) => {
         if (id === "eraser") return { ...prev, active: "eraser" };
         const pen = PEN_BY_ID[id];
@@ -1436,7 +2161,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     return PENS.filter((p) => MOBILE_PEN_IDS.includes(p.id));
   }, [isNarrow]);
 
-  // Export Drawesome strokes SVG
+  // Export SVG & Full Board PNG (including all Excalidraw shapes, pages, images, PDFs & Drawesome strokes!)
   const handleExportSvg = () => {
     const svg = toSvg(drawing.strokes, WORLD_WIDTH, WORLD_HEIGHT, null);
     const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
@@ -1451,7 +2176,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     showToast("Exported Drawesome SVG");
   };
 
-  // Export Full Composite Board PNG
   const handleExportFullPng = async () => {
     setShowExportMenu(false);
     setShowMobileSheet(false);
@@ -1468,7 +2192,13 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         maxX = Math.max(maxX, item.x + item.width);
         maxY = Math.max(maxY, item.y + item.height);
       }
-
+      for (const sh of activeShapes) {
+        const b = getShapeWorldBounds(sh);
+        minX = Math.min(minX, b.minX);
+        minY = Math.min(minY, b.minY);
+        maxX = Math.max(maxX, b.maxX);
+        maxY = Math.max(maxY, b.maxY);
+      }
       for (const s of drawing.strokes) {
         if (Array.isArray(s.points)) {
           for (const p of s.points) {
@@ -1517,8 +2247,9 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         }
       }
 
-      const sorted = [...activeBoard.items].sort((a, b) => a.zIndex - b.zIndex);
-      for (const item of sorted) {
+      // 1. Items (Pages, Images, PDFs)
+      const sortedItems = [...activeBoard.items].sort((a, b) => a.zIndex - b.zIndex);
+      for (const item of sortedItems) {
         const ix = item.x - minX;
         const iy = item.y - minY;
         if (item.type === "page") {
@@ -1543,6 +2274,13 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         }
       }
 
+      // 2. Excalidraw Shapes, Arrows, Sticky Notes, Frames & Text
+      const sortedShapes = [...activeShapes].sort((a, b) => a.zIndex - b.zIndex);
+      for (const sh of sortedShapes) {
+        drawShapeToCanvas2D(ctx, sh, minX, minY);
+      }
+
+      // 3. Drawesome Freehand Strokes
       if (drawing.strokes.length > 0) {
         const rawSvg = toSvg(drawing.strokes, WORLD_WIDTH, WORLD_HEIGHT, null);
         const croppedSvg = rawSvg.replace(
@@ -1574,7 +2312,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         a.download = `${activeBoard.title.replace(/[^a-z0-9-_]+/gi, "_")}.png`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast("Board PNG downloaded");
+        showToast("Full Board PNG downloaded");
       }, "image/png");
     } catch (err) {
       console.error("Export error:", err);
@@ -1582,7 +2320,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     }
   };
 
-  // Folder & Board CRUD handlers (all immediately cloud-synced!)
+  // Folder & Board CRUD
   const handleCreateFolder = (name: string, color: string) => {
     const newFolder = { id: uid("folder"), name, color, createdAt: Date.now() };
     setWorkspace((prev) => ({
@@ -1657,6 +2395,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       id: uid("board"),
       title: `${src.title} (Copy)`,
       items: src.items.map((it) => ({ ...it, id: uid(it.type) })),
+      shapes: (src.shapes || []).map((sh) => ({ ...sh, id: uid("shape") })),
       strokes: [...src.strokes],
       createdAt: now,
       updatedAt: now,
@@ -1676,11 +2415,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       const remaining = prev.boards.filter((b) => b.id !== boardId);
       const nextActive =
         prev.activeBoardId === boardId ? remaining[0].id : prev.activeBoardId;
-      return {
-        ...prev,
-        boards: remaining,
-        activeBoardId: nextActive,
-      };
+      return { ...prev, boards: remaining, activeBoardId: nextActive };
     });
     scheduleCloudPush(80, { deleteBoardId: boardId });
     showToast("Canvas deleted");
@@ -1689,10 +2424,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   // Item actions
   const handleDeleteItem = (itemId: string) => {
     updateActiveBoard(
-      (b) => ({
-        ...b,
-        items: b.items.filter((it) => it.id !== itemId),
-      }),
+      (b) => ({ ...b, items: b.items.filter((it) => it.id !== itemId) }),
       80
     );
     if (selectedItemId === itemId) setSelectedItemId(null);
@@ -1726,7 +2458,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     );
   };
 
-  const handleBringToFront = (itemId: string) => {
+  const handleBringToFrontItem = (itemId: string) => {
     const maxZ = activeBoard.items.reduce((m, it) => Math.max(m, it.zIndex), 0);
     updateActiveBoard(
       (b) => ({
@@ -1737,17 +2469,62 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     );
   };
 
-  // Infinite dotted canvas background style synced with pan & zoom
-  const dotSpacing = Math.max(10, 24 * viewport.zoom);
+  // Command Palette actions list
+  const commandItems: CommandItem[] = useMemo(
+    () => [
+      { id: "tool-select", label: "Select & Arrange Tool", shortcut: "V", category: "Tools", onRun: () => setActiveTool("select") },
+      { id: "tool-draw", label: "Drawesome Pen Tool", shortcut: "D", category: "Tools", onRun: () => setActiveTool("draw") },
+      { id: "tool-rect", label: "Rectangle Shape", shortcut: "R", category: "Shapes", onRun: () => setActiveTool("rectangle") },
+      { id: "tool-diamond", label: "Diamond Shape", shortcut: "M", category: "Shapes", onRun: () => setActiveTool("diamond") },
+      { id: "tool-ellipse", label: "Ellipse / Circle", shortcut: "O", category: "Shapes", onRun: () => setActiveTool("ellipse") },
+      { id: "tool-arrow", label: "Arrow Connector", shortcut: "A", category: "Shapes", onRun: () => setActiveTool("arrow") },
+      { id: "tool-line", label: "Straight Line", shortcut: "L", category: "Shapes", onRun: () => setActiveTool("line") },
+      { id: "tool-text", label: "Text Box (Hand / Sans / Code)", shortcut: "T", category: "Shapes", onRun: () => setActiveTool("text") },
+      { id: "tool-sticky", label: "Add Sticky Note", shortcut: "N", category: "Shapes", onRun: () => setActiveTool("sticky") },
+      { id: "tool-frame", label: "Add Named Frame", shortcut: "F", category: "Shapes", onRun: () => setActiveTool("frame") },
+      { id: "tool-laser", label: "Laser Pointer (Presentation)", shortcut: "K", category: "Tools", onRun: () => setActiveTool("laser") },
+      { id: "toggle-wheel", label: toolUiMode === "wheel" ? "Switch to Drawesome Bar" : "Switch to Concepts Radial & COPIC Wheel", category: "View", onRun: () => setToolUiMode((m) => (m === "bar" ? "wheel" : "bar")) },
+      { id: "toggle-grid", label: snapToGrid ? "Disable Snap to Grid" : "Enable Snap to Grid (16px)", shortcut: "G", category: "Canvas", onRun: () => setSnapToGrid((v) => !v) },
+      { id: "toggle-minimap", label: showMinimap ? "Hide Minimap" : "Show Canvas Minimap", category: "View", onRun: () => setShowMinimap((v) => !v) },
+      { id: "toggle-zen", label: zenMode ? "Exit Zen Mode" : "Enter Zen Mode (Distraction-Free)", shortcut: "Alt+Z", category: "View", onRun: () => setZenMode((v) => !v) },
+      { id: "fit-view", label: "Zoom to Fit All Content", category: "View", onRun: () => centerViewportOnContent(activeBoard.items, activeShapes) },
+      { id: "add-page", label: "Insert Blank A4 Page", category: "Insert", onRun: () => handleAddPage("a4-portrait") },
+      { id: "import-img", label: "Import Image from Device", category: "Insert", onRun: () => imageInputRef.current?.click() },
+      { id: "import-pdf", label: "Import Multi-Page PDF", category: "Insert", onRun: () => pdfInputRef.current?.click() },
+      { id: "export-png", label: "Export Full Board as PNG", category: "Export", onRun: handleExportFullPng },
+      { id: "export-svg", label: "Export Strokes as SVG", category: "Export", onRun: handleExportSvg },
+      { id: "export-json", label: "Save Scene (.minecraft.json)", category: "File", onRun: handleExportSceneJson },
+      { id: "import-json", label: "Load Scene (.minecraft.json)", category: "File", onRun: () => jsonImportRef.current?.click() },
+    ],
+    [
+      toolUiMode,
+      snapToGrid,
+      showMinimap,
+      zenMode,
+      activeBoard.items,
+      activeShapes,
+      centerViewportOnContent,
+      handleAddPage,
+    ]
+  );
+
+  // Canvas background style
+  const dotSpacing = Math.max(10, (snapToGrid ? GRID_STEP : 24) * viewport.zoom);
   const dotRadius = Math.max(0.85, Math.min(2.2, 1.25 * viewport.zoom));
   const dotColor = isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(0, 0, 0, 0.16)";
   const canvasBgColor = isDark ? "#0e0e11" : "#f6f6f8";
 
-  const drawActive = interactionMode === "draw" && !spacePressed && !isPinching;
+  const drawActive = activeTool === "draw" && !spacePressed && !isPinching;
+  const showInspector =
+    !zenMode &&
+    !sidebarOpen &&
+    !isShortLandscape &&
+    (isShapeTool(activeTool) || selectedPrimaryShape !== null);
+
   const cursorClass =
-    spacePressed || interactionMode === "pan"
+    spacePressed || activeTool === "pan"
       ? "cursor-grab active:cursor-grabbing"
-      : interactionMode === "select"
+      : activeTool === "select"
       ? "cursor-default"
       : "cursor-crosshair";
 
@@ -1773,7 +2550,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       }}
       onDrop={handleDrop}
     >
-      {/* Hidden native file inputs */}
+      {/* Hidden native inputs */}
       <input
         ref={imageInputRef}
         type="file"
@@ -1807,583 +2584,479 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           e.target.value = "";
         }}
       />
+      <input
+        ref={jsonImportRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) handleImportSceneJson(f);
+          e.target.value = "";
+        }}
+      />
+
+      {/* ZEN MODE EXIT PILL */}
+      {zenMode && (
+        <button
+          type="button"
+          onClick={() => setZenMode(false)}
+          className={`fixed top-3 right-3 z-[80] px-3 py-1.5 rounded-full border text-[12px] font-semibold backdrop-blur-xl shadow-lg cursor-pointer ${topBarClass}`}
+        >
+          Exit Zen (Esc)
+        </button>
+      )}
 
       {/* TOP FLOATING HEADER BAR */}
-      <header className="fixed top-3 left-3 right-3 z-50 flex items-center justify-between gap-2 pointer-events-none">
-        {/* Left Cluster: Back + Folders + Board Name + Live Cloud Sync Status */}
-        <div
-          className={`pointer-events-auto flex items-center gap-1 sm:gap-1.5 px-2 py-1.5 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
-        >
-          <button
-            type="button"
-            onClick={onBack}
-            title="Back to Portfolio"
-            className={`h-8 px-2.5 rounded-full flex items-center gap-1 text-[12.5px] font-semibold transition-colors cursor-pointer shrink-0 ${pillBtnClass}`}
+      {!zenMode && (
+        <header className="fixed top-2.5 left-2.5 right-2.5 z-[50] flex items-center justify-between gap-2 pointer-events-none">
+          {/* Left Cluster: Back + Folders + Live Sync */}
+          <div
+            className={`pointer-events-auto flex items-center gap-1 px-1.5 py-1 rounded-full border backdrop-blur-xl shadow-lg shrink-0 ${topBarClass}`}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M15 18l-6-6 6-6"
-                stroke="currentColor"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span
-              style={{ fontFamily: "'Inclusive Sans', sans-serif" }}
-              className="text-[15px] font-bold tracking-tight"
-            >
-              2x<span className="text-[#ff5100]">.</span>
-            </span>
-          </button>
-
-          <div className={`w-px h-4 ${isDark ? "bg-white/15" : "bg-black/10"}`} />
-
-          <button
-            type="button"
-            onClick={() => setSidebarOpen((v) => !v)}
-            title="Folders & Canvases"
-            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer shrink-0 ${
-              sidebarOpen ? "bg-[#ff5100] text-white" : pillBtnClass
-            }`}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"
-                stroke="currentColor"
-                strokeWidth="1.9"
-              />
-            </svg>
-            <span className="hidden sm:inline">Folders</span>
-          </button>
-
-          <div className="hidden lg:flex items-center gap-1.5 px-1.5 min-w-0">
-            <span className="text-[11px] uppercase tracking-wider font-semibold text-[#ff5100]">
-              Minecraft
-            </span>
-            <span className="opacity-30">/</span>
-            <input
-              type="text"
-              value={activeBoard.title}
-              onChange={(e) => handleRenameBoard(activeBoard.id, e.target.value)}
-              aria-label="Canvas title"
-              className="bg-transparent text-[13px] font-semibold outline-none w-[120px] xl:w-[155px] truncate focus:underline"
-            />
-          </div>
-
-          {/* Live Web Sync Indicator */}
-          <div className="relative">
             <button
               type="button"
-              onClick={() => setShowSyncPopover((v) => !v)}
-              title="Real-time Web Sync Status"
-              className={`h-7 px-2 rounded-full flex items-center gap-1.5 text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
-                syncStatus === "live"
-                  ? isDark
-                    ? "bg-emerald-500/15 text-emerald-400"
-                    : "bg-emerald-50 text-emerald-700"
-                  : syncStatus === "syncing" || syncStatus === "connecting"
-                  ? isDark
-                    ? "bg-amber-500/15 text-amber-300"
-                    : "bg-amber-50 text-amber-700"
-                  : isDark
-                  ? "bg-white/10 text-white/60"
-                  : "bg-black/5 text-black/50"
-              }`}
+              onClick={onBack}
+              title="Back to Portfolio"
+              className={`h-8 px-2 rounded-full flex items-center gap-1 text-[12.5px] font-semibold transition-colors cursor-pointer shrink-0 ${pillBtnClass}`}
             >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M15 18l-6-6 6-6"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
               <span
-                className={`w-2 h-2 rounded-full ${
-                  syncStatus === "live"
-                    ? "bg-emerald-500 animate-pulse"
-                    : syncStatus === "syncing" || syncStatus === "connecting"
-                    ? "bg-amber-500 animate-ping"
-                    : "bg-gray-400"
-                }`}
-              />
-              <span>
-                {syncStatus === "live"
-                  ? "Live"
-                  : syncStatus === "syncing"
-                  ? "Sync"
-                  : syncStatus === "connecting"
-                  ? "..."
-                  : "Offline"}
+                style={{ fontFamily: "'Inclusive Sans', sans-serif" }}
+                className="text-[14.5px] font-bold tracking-tight"
+              >
+                2x<span className="text-[#ff5100]">.</span>
               </span>
             </button>
 
-            <AnimatePresence>
-              {showSyncPopover && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                  transition={{ duration: 0.14 }}
-                  className={`absolute left-0 top-[calc(100%+10px)] w-[250px] rounded-2xl border p-3 shadow-2xl backdrop-blur-xl z-50 ${
-                    isDark
-                      ? "bg-[#1a1a1e]/95 border-white/10 text-white"
-                      : "bg-white/95 border-black/10 text-[#1a1a1a]"
-                  }`}
-                >
-                  <p className="text-[12.5px] font-semibold flex items-center gap-1.5">
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        syncStatus === "live"
-                          ? "bg-emerald-500"
-                          : syncStatus === "syncing"
-                          ? "bg-amber-500"
-                          : "bg-gray-400"
-                      }`}
-                    />
-                    Real-Time Cloud Sync
-                  </p>
-                  <p className="text-[11.5px] opacity-65 mt-1 leading-relaxed">
-                    Drawings, pages, phone captures, and PDFs sync automatically between your
-                    phone and computer.
-                  </p>
-                  {lastSyncedAt && (
-                    <p className="text-[10.5px] opacity-50 mt-1.5">
-                      Last synced:{" "}
-                      {new Date(lastSyncedAt).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        second: "2-digit",
-                      })}
-                    </p>
-                  )}
-                  <div className="flex items-center gap-1.5 mt-2.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(window.location.href);
-                        showToast("Copied link — open on your phone or computer!");
-                        setShowSyncPopover(false);
-                      }}
-                      className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#ff5100] hover:bg-[#e54800] text-white text-[11.5px] font-semibold cursor-pointer"
-                    >
-                      Copy Link
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        syncActiveBoardToCloud();
-                        setShowSyncPopover(false);
-                      }}
-                      className={`py-1.5 px-2.5 rounded-xl text-[11.5px] font-medium cursor-pointer ${
-                        isDark ? "bg-white/10 hover:bg-white/15" : "bg-black/5 hover:bg-black/10"
-                      }`}
-                    >
-                      Sync Now
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
+            <div className={`w-px h-4 ${isDark ? "bg-white/15" : "bg-black/10"}`} />
 
-        {/* Center Cluster (Desktop): Mode Switcher with Spring Active Pill */}
-        <div
-          className={`pointer-events-auto hidden sm:flex items-center gap-0.5 p-1 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
-        >
-          {(
-            [
-              {
-                id: "draw" as const,
-                label: "Draw",
-                hint: "D",
-                icon: (
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M12 19l7-7 3 3-7 7-3-3z"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                ),
-              },
-              {
-                id: "select" as const,
-                label: "Arrange",
-                hint: "V",
-                icon: (
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M4 4l7.07 17 2.51-7.39L21 11.07z"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                ),
-              },
-              {
-                id: "pan" as const,
-                label: "Pan",
-                hint: "H",
-                icon: (
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V6a2 2 0 0 0-4 0v8l-1.5-1.5a2 2 0 0 0-2.8 2.8l5.6 5.6A6 6 0 0 0 11.5 22H14a6 6 0 0 0 6-6v-5a2 2 0 0 0-2-2z"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                ),
-              },
-            ]
-          ).map((m) => {
-            const active = interactionMode === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setInteractionMode(m.id)}
-                title={`${m.label} (${m.hint})`}
-                className={`relative h-8 px-3 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${
-                  active
-                    ? isDark
-                      ? "text-[#141416]"
-                      : "text-white"
-                    : pillBtnClass
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="desktop-mode-pill"
-                    transition={{ type: "spring", stiffness: 520, damping: 36 }}
-                    className={`absolute inset-0 rounded-full z-0 ${
-                      isDark ? "bg-white" : "bg-[#1a1a1a]"
-                    }`}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  {m.icon}
-                  <span>{m.label}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Right Cluster (Mobile): Clean + Add & Camera Pill */}
-        <div
-          className={`pointer-events-auto flex sm:hidden items-center gap-1 px-1.5 py-1.5 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
-        >
-          <button
-            type="button"
-            onClick={() => phoneCameraInputRef.current?.click()}
-            title="Phone Camera Capture"
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${pillBtnClass}`}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
-                stroke="currentColor"
-                strokeWidth="1.9"
-              />
-              <circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="1.9" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowMobileSheet(true)}
-            className="h-8 px-3 rounded-full bg-[#ff5100] text-white text-[12.5px] font-semibold flex items-center gap-1 cursor-pointer active:scale-95 transition-transform"
-          >
-            <span>+ Add</span>
-          </button>
-        </div>
-
-        {/* Right Cluster (Desktop): +Page, Camera, Image, PDF, Theme, Export */}
-        <div
-          className={`pointer-events-auto hidden sm:flex items-center gap-1 px-1.5 py-1.5 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
-        >
-          {/* + Page Dropdown */}
-          <div className="relative">
             <button
               type="button"
-              onClick={() => {
-                setShowPageMenu((v) => !v);
-                setShowExportMenu(false);
-                setShowSyncPopover(false);
-              }}
-              className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${
-                showPageMenu ? "bg-[#ff5100] text-white" : pillBtnClass
+              onClick={() => setSidebarOpen((v) => !v)}
+              title="Folders & Canvases"
+              className={`h-8 px-2 rounded-full flex items-center gap-1.5 text-[12px] font-medium transition-colors cursor-pointer shrink-0 ${
+                sidebarOpen ? "bg-[#ff5100] text-white" : pillBtnClass
               }`}
-              title="Add Page to Canvas"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                 <path
-                  d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                  d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"
                   stroke="currentColor"
                   strokeWidth="1.9"
-                />
-                <path
-                  d="M14 2v6h6M12 18v-6M9 15h6"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
                 />
               </svg>
-              <span className="hidden lg:inline">Page</span>
+              <span className="hidden xl:inline">Folders</span>
             </button>
 
-            <AnimatePresence>
-              {showPageMenu && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                  transition={{ duration: 0.14 }}
-                  className={`absolute right-0 top-[calc(100%+10px)] w-[228px] rounded-2xl border p-1.5 shadow-2xl backdrop-blur-xl z-50 ${
-                    isDark
-                      ? "bg-[#1a1a1e]/95 border-white/10 text-white"
-                      : "bg-white/95 border-black/10 text-[#1a1a1a]"
+            {/* Live Cloud Sync Badge */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowSyncPopover((v) => !v)}
+                title="Real-time Web Sync Status"
+                className={`h-7 px-2 rounded-full flex items-center gap-1.5 text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
+                  syncStatus === "live"
+                    ? isDark
+                      ? "bg-emerald-500/15 text-emerald-400"
+                      : "bg-emerald-50 text-emerald-700"
+                    : syncStatus === "syncing" || syncStatus === "connecting"
+                    ? isDark
+                      ? "bg-amber-500/15 text-amber-300"
+                      : "bg-amber-50 text-amber-700"
+                    : isDark
+                    ? "bg-white/10 text-white/60"
+                    : "bg-black/5 text-black/50"
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    syncStatus === "live"
+                      ? "bg-emerald-500 animate-pulse"
+                      : syncStatus === "syncing" || syncStatus === "connecting"
+                      ? "bg-amber-500 animate-ping"
+                      : "bg-gray-400"
                   }`}
-                >
-                  <p className="px-2.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider opacity-50">
-                    Insert Page
-                  </p>
-                  {PAGE_PRESETS.map((preset) => (
+                />
+                <span className="hidden sm:inline">
+                  {syncStatus === "live"
+                    ? "Live"
+                    : syncStatus === "syncing"
+                    ? "Sync"
+                    : syncStatus === "connecting"
+                    ? "..."
+                    : "Offline"}
+                </span>
+              </button>
+
+              <AnimatePresence>
+                {showSyncPopover && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                    transition={{ duration: 0.14 }}
+                    className={`absolute left-0 top-[calc(100%+10px)] w-[250px] rounded-2xl border p-3 shadow-2xl backdrop-blur-xl z-50 ${
+                      isDark
+                        ? "bg-[#1a1a1e]/95 border-white/10 text-white"
+                        : "bg-white/95 border-black/10 text-[#1a1a1a]"
+                    }`}
+                  >
+                    <p className="text-[12.5px] font-semibold">Real-Time Cloud Sync</p>
+                    <p className="text-[11.5px] opacity-65 mt-1 leading-relaxed">
+                      Drawings, Excalidraw shapes, pages, phone captures, and PDFs sync live between
+                      phone & computer.
+                    </p>
+                    {lastSyncedAt && (
+                      <p className="text-[10.5px] opacity-50 mt-1.5">
+                        Synced: {new Date(lastSyncedAt).toLocaleTimeString()}
+                      </p>
+                    )}
+                    <div className="flex items-center gap-1.5 mt-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(window.location.href);
+                          showToast("Copied link!");
+                          setShowSyncPopover(false);
+                        }}
+                        className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#ff5100] hover:bg-[#e54800] text-white text-[11.5px] font-semibold cursor-pointer"
+                      >
+                        Copy Link
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          syncActiveBoardToCloud();
+                          setShowSyncPopover(false);
+                        }}
+                        className={`py-1.5 px-2.5 rounded-xl text-[11.5px] font-medium cursor-pointer ${
+                          isDark ? "bg-white/10" : "bg-black/5"
+                        }`}
+                      >
+                        Sync
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {/* Center Cluster (Desktop): Full Excalidraw Tool Dock */}
+          <div className="hidden md:flex justify-center min-w-0">
+            <ExcalidrawToolBar
+              activeTool={activeTool}
+              isDark={isDark}
+              snapToGrid={snapToGrid}
+              showMinimap={showMinimap}
+              onSelectTool={(t) => {
+                setActiveTool(t);
+                setEditingShapeId(null);
+              }}
+              onToggleGrid={() => {
+                setSnapToGrid((v) => {
+                  showToast(!v ? "Snap to Grid ON (16px)" : "Snap to Grid OFF");
+                  return !v;
+                });
+              }}
+              onToggleMinimap={() => setShowMinimap((v) => !v)}
+              onToggleZen={() => setZenMode(true)}
+              onOpenCommandPalette={() => setShowCommandPalette(true)}
+            />
+          </div>
+
+          {/* Right Cluster (Mobile): Quick Camera + Add Sheet */}
+          <div
+            className={`pointer-events-auto flex md:hidden items-center gap-1 px-1.5 py-1 rounded-full border backdrop-blur-xl shadow-lg shrink-0 ${topBarClass}`}
+          >
+            <button
+              type="button"
+              onClick={() => phoneCameraInputRef.current?.click()}
+              title="Phone Camera Capture"
+              className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer ${pillBtnClass}`}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                />
+                <circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="1.9" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowMobileSheet(true)}
+              className="h-8 px-3 rounded-full bg-[#ff5100] text-white text-[12px] font-semibold cursor-pointer active:scale-95 transition-transform"
+            >
+              + Add
+            </button>
+          </div>
+
+          {/* Right Cluster (Desktop): Page, Camera, Image, PDF, Theme, Export */}
+          <div
+            className={`pointer-events-auto hidden md:flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl shadow-lg shrink-0 ${topBarClass}`}
+          >
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPageMenu((v) => !v);
+                  setShowExportMenu(false);
+                }}
+                className={`h-8 px-2 rounded-full flex items-center gap-1 text-[12px] font-medium cursor-pointer ${
+                  showPageMenu ? "bg-[#ff5100] text-white" : pillBtnClass
+                }`}
+                title="Add Page"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                  />
+                  <path
+                    d="M14 2v6h6M12 18v-6M9 15h6"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span className="hidden xl:inline">Page</span>
+              </button>
+
+              <AnimatePresence>
+                {showPageMenu && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                    className={`absolute right-0 top-[calc(100%+10px)] w-[224px] rounded-2xl border p-1.5 shadow-2xl backdrop-blur-xl z-50 ${
+                      isDark
+                        ? "bg-[#1a1a1e]/95 border-white/10 text-white"
+                        : "bg-white/95 border-black/10 text-[#1a1a1a]"
+                    }`}
+                  >
+                    <p className="px-2.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider opacity-50">
+                      Insert Page
+                    </p>
+                    {PAGE_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleAddPage(preset.id)}
+                        className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between text-left cursor-pointer ${
+                          isDark ? "hover:bg-white/10" : "hover:bg-black/[0.04]"
+                        }`}
+                      >
+                        <span className="text-[12.5px] font-medium">{preset.label}</span>
+                        <span className="text-[11px] opacity-50">{preset.sublabel}</span>
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowCameraModal(true)}
+              title="Camera Capture"
+              className={`h-8 w-8 rounded-full flex items-center justify-center cursor-pointer ${pillBtnClass}`}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                />
+                <circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="1.9" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              title="Import Image"
+              className={`h-8 w-8 rounded-full flex items-center justify-center cursor-pointer ${pillBtnClass}`}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="1.9" />
+                <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" />
+                <path d="M21 15l-5-5L5 21" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => pdfInputRef.current?.click()}
+              title="Import PDF"
+              className={`h-8 px-2 rounded-full flex items-center gap-1 text-[12px] font-medium cursor-pointer ${pillBtnClass}`}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="1.9" />
+                <path d="M14 2v6h6M8 15h8M8 11h3" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+              </svg>
+              <span className="hidden xl:inline">PDF</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setWorkspace((prev) => ({
+                  ...prev,
+                  theme: prev.theme === "dark" ? "light" : "dark",
+                }))
+              }
+              title="Toggle Light / Dark Canvas"
+              className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer ${pillBtnClass}`}
+            >
+              {isDark ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.9" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowExportMenu((v) => !v);
+                  setShowPageMenu(false);
+                }}
+                className="h-8 px-2.5 rounded-full bg-[#1a1a1a] hover:bg-[#333] text-white text-[12px] font-medium flex items-center gap-1 cursor-pointer"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="hidden lg:inline">Export</span>
+              </button>
+
+              <AnimatePresence>
+                {showExportMenu && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                    className={`absolute right-0 top-[calc(100%+10px)] w-[224px] rounded-2xl border p-1.5 shadow-2xl backdrop-blur-xl z-50 ${
+                      isDark
+                        ? "bg-[#1a1a1e]/95 border-white/10 text-white"
+                        : "bg-white/95 border-black/10 text-[#1a1a1a]"
+                    }`}
+                  >
                     <button
-                      key={preset.id}
                       type="button"
-                      onClick={() => handleAddPage(preset.id)}
-                      className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between text-left transition-colors cursor-pointer ${
+                      onClick={handleExportFullPng}
+                      className={`w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium cursor-pointer ${
                         isDark ? "hover:bg-white/10" : "hover:bg-black/[0.04]"
                       }`}
                     >
-                      <span className="text-[12.5px] font-medium">{preset.label}</span>
-                      <span className="text-[11px] opacity-50">{preset.sublabel}</span>
+                      Export Full Board (PNG)
+                      <span className="block text-[10.5px] opacity-55">
+                        Pages, shapes, PDFs & strokes
+                      </span>
                     </button>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowCameraModal(true)}
-            title="Capture photo with Phone / Camera"
-            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${pillBtnClass}`}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
-                stroke="currentColor"
-                strokeWidth="1.9"
-              />
-              <circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="1.9" />
-            </svg>
-            <span className="hidden lg:inline">Camera</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => imageInputRef.current?.click()}
-            title="Import Image from Device"
-            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${pillBtnClass}`}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <rect
-                x="3"
-                y="3"
-                width="18"
-                height="18"
-                rx="3"
-                stroke="currentColor"
-                strokeWidth="1.9"
-              />
-              <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" />
-              <path
-                d="M21 15l-5-5L5 21"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="hidden lg:inline">Image</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => pdfInputRef.current?.click()}
-            title="Import PDF Pages"
-            className={`h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12.5px] font-medium transition-colors cursor-pointer ${pillBtnClass}`}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
-                stroke="currentColor"
-                strokeWidth="1.9"
-              />
-              <path d="M14 2v6h6" stroke="currentColor" strokeWidth="1.9" />
-              <path
-                d="M8 15h8M8 11h3"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className="hidden md:inline">PDF</span>
-          </button>
-
-          <div className={`w-px h-4 ${isDark ? "bg-white/15" : "bg-black/10"}`} />
-
-          <button
-            type="button"
-            onClick={() =>
-              setWorkspace((prev) => ({
-                ...prev,
-                theme: prev.theme === "dark" ? "light" : "dark",
-              }))
-            }
-            title={isDark ? "Switch to Light Canvas" : "Switch to Dark Canvas"}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${pillBtnClass}`}
-          >
-            {isDark ? (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.9" />
-                <path
-                  d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                />
-              </svg>
-            ) : (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            )}
-          </button>
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setShowExportMenu((v) => !v);
-                setShowPageMenu(false);
-                setShowSyncPopover(false);
-              }}
-              title="Export Canvas"
-              className="h-8 px-3 rounded-full bg-[#1a1a1a] hover:bg-[#333] text-white text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span>Export</span>
-            </button>
-
-            <AnimatePresence>
-              {showExportMenu && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                  transition={{ duration: 0.14 }}
-                  className={`absolute right-0 top-[calc(100%+10px)] w-[210px] rounded-2xl border p-1.5 shadow-2xl backdrop-blur-xl z-50 ${
-                    isDark
-                      ? "bg-[#1a1a1e]/95 border-white/10 text-white"
-                      : "bg-white/95 border-black/10 text-[#1a1a1a]"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={handleExportFullPng}
-                    className={`w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium transition-colors cursor-pointer ${
-                      isDark ? "hover:bg-white/10" : "hover:bg-black/[0.04]"
-                    }`}
-                  >
-                    Export Full Board (PNG)
-                    <span className="block text-[10.5px] opacity-55">
-                      Pages, images, PDFs & strokes
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportSvg}
-                    className={`w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium transition-colors cursor-pointer ${
-                      isDark ? "hover:bg-white/10" : "hover:bg-black/[0.04]"
-                    }`}
-                  >
-                    Export Strokes (SVG)
-                    <span className="block text-[10.5px] opacity-55">
-                      Vector output via Drawesome
-                    </span>
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile Ergonomic Mode Switcher Pill */}
-      <div className="sm:hidden fixed top-[62px] left-1/2 -translate-x-1/2 z-[50]">
-        <div
-          className={`flex items-center gap-0.5 p-1 rounded-full border backdrop-blur-xl shadow-md ${topBarClass}`}
-        >
-          {(
-            [
-              { id: "draw" as const, label: "Draw" },
-              { id: "select" as const, label: "Arrange" },
-              { id: "pan" as const, label: "Pan" },
-            ]
-          ).map((m) => {
-            const active = interactionMode === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setInteractionMode(m.id)}
-                className={`relative px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? isDark
-                      ? "text-[#141416]"
-                      : "text-white"
-                    : pillBtnClass
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="mobile-mode-pill"
-                    transition={{ type: "spring", stiffness: 520, damping: 36 }}
-                    className={`absolute inset-0 rounded-full z-0 ${
-                      isDark ? "bg-white" : "bg-[#1a1a1a]"
-                    }`}
-                  />
+                    <button
+                      type="button"
+                      onClick={handleExportSvg}
+                      className={`w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium cursor-pointer ${
+                        isDark ? "hover:bg-white/10" : "hover:bg-black/[0.04]"
+                      }`}
+                    >
+                      Export Strokes (SVG)
+                      <span className="block text-[10.5px] opacity-55">Vector strokes</span>
+                    </button>
+                    <div className="my-1 border-t border-current/10" />
+                    <button
+                      type="button"
+                      onClick={handleExportSceneJson}
+                      className={`w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium cursor-pointer ${
+                        isDark ? "hover:bg-white/10" : "hover:bg-black/[0.04]"
+                      }`}
+                    >
+                      Save Scene (.json)
+                      <span className="block text-[10.5px] opacity-55">Portable backup file</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        jsonImportRef.current?.click();
+                      }}
+                      className={`w-full px-3 py-2 rounded-xl text-left text-[12.5px] font-medium cursor-pointer ${
+                        isDark ? "hover:bg-white/10" : "hover:bg-black/[0.04]"
+                      }`}
+                    >
+                      Load Scene (.json)
+                    </button>
+                  </motion.div>
                 )}
-                <span className="relative z-10">{m.label}</span>
-              </button>
-            );
-          })}
+              </AnimatePresence>
+            </div>
+          </div>
+        </header>
+      )}
+
+      {/* Mobile Scrollable Excalidraw Tool Bar (directly below header on < md screens) */}
+      {!zenMode && (
+        <div className="md:hidden fixed top-[56px] left-1/2 -translate-x-1/2 z-[50] max-w-[96vw]">
+          <ExcalidrawToolBar
+            activeTool={activeTool}
+            isDark={isDark}
+            snapToGrid={snapToGrid}
+            showMinimap={showMinimap}
+            onSelectTool={(t) => {
+              setActiveTool(t);
+              setEditingShapeId(null);
+            }}
+            onToggleGrid={() => setSnapToGrid((v) => !v)}
+            onToggleMinimap={() => setShowMinimap((v) => !v)}
+            onToggleZen={() => setZenMode(true)}
+            onOpenCommandPalette={() => setShowCommandPalette(true)}
+          />
         </div>
-      </div>
+      )}
+
+      {/* EXCALIDRAW STYLE INSPECTOR PANEL (Left Floating Card) */}
+      <ExcalidrawStylePanel
+        visible={showInspector}
+        isDark={isDark}
+        selectedShape={selectedPrimaryShape}
+        styleConfig={shapeStyle}
+        onChangeStyle={(patch) => setShapeStyle((prev) => ({ ...prev, ...patch }))}
+        onUpdateShape={(patch) => {
+          if (selectedShapeIds.length === 0) return;
+          const sel = new Set(selectedShapeIds);
+          mutateShapes((list) =>
+            list.map((s) => (sel.has(s.id) ? { ...s, ...patch } : s))
+          );
+        }}
+        onLayerAction={handleShapeLayerAction}
+        onDuplicate={handleDuplicateSelectedShapes}
+        onToggleLock={() => {
+          if (selectedShapeIds.length === 0) return;
+          const sel = new Set(selectedShapeIds);
+          mutateShapes((list) =>
+            list.map((s) => (sel.has(s.id) ? { ...s, locked: !s.locked } : s))
+          );
+        }}
+        onDelete={handleDeleteSelectedShapes}
+      />
 
       {/* MOBILE BOTTOM ACTION SHEET (+ Add) */}
       <AnimatePresence>
@@ -2394,22 +3067,21 @@ export default function Minecraft({ onBack }: MinecraftProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowMobileSheet(false)}
-              className="fixed inset-0 z-[8000] bg-black/40 backdrop-blur-xs sm:hidden"
+              className="fixed inset-0 z-[95] bg-black/40 backdrop-blur-xs md:hidden"
             />
             <motion.div
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", stiffness: 420, damping: 36 }}
-              className={`fixed bottom-0 left-0 right-0 z-[8100] rounded-t-[28px] border-t p-5 pb-8 shadow-2xl sm:hidden ${
+              className={`fixed bottom-0 left-0 right-0 z-[100] rounded-t-[28px] border-t p-5 pb-8 shadow-2xl md:hidden ${
                 isDark
                   ? "bg-[#16161a] border-white/10 text-white"
                   : "bg-white border-black/10 text-[#1a1a1a]"
               }`}
             >
               <div className="w-10 h-1 rounded-full bg-current/20 mx-auto mb-4" />
-              <p className="text-[14px] font-bold mb-3">Add to Canvas</p>
-
+              <p className="text-[14px] font-bold mb-3">Insert & File</p>
               <div className="grid grid-cols-2 gap-2.5 mb-4">
                 <button
                   type="button"
@@ -2417,10 +3089,10 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                     setShowMobileSheet(false);
                     phoneCameraInputRef.current?.click();
                   }}
-                  className="p-3.5 rounded-2xl bg-[#ff5100]/10 text-[#ff5100] font-semibold text-[13px] flex flex-col items-start gap-1 active:scale-97 transition-transform cursor-pointer"
+                  className="p-3 rounded-2xl bg-[#ff5100]/10 text-[#ff5100] font-semibold text-[13px] text-left cursor-pointer"
                 >
-                  <span>Phone Camera</span>
-                  <span className="text-[11px] font-normal opacity-75">Snap & sync live</span>
+                  Phone Camera
+                  <span className="block text-[11px] font-normal opacity-75">Snap & sync live</span>
                 </button>
                 <button
                   type="button"
@@ -2428,12 +3100,12 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                     setShowMobileSheet(false);
                     imageInputRef.current?.click();
                   }}
-                  className={`p-3.5 rounded-2xl font-semibold text-[13px] flex flex-col items-start gap-1 active:scale-97 transition-transform cursor-pointer ${
+                  className={`p-3 rounded-2xl font-semibold text-[13px] text-left cursor-pointer ${
                     isDark ? "bg-white/8" : "bg-[#f4f4f6]"
                   }`}
                 >
-                  <span>Import Image</span>
-                  <span className="text-[11px] font-normal opacity-60">From gallery/files</span>
+                  Import Image
+                  <span className="block text-[11px] font-normal opacity-60">From device</span>
                 </button>
                 <button
                   type="button"
@@ -2441,28 +3113,25 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                     setShowMobileSheet(false);
                     pdfInputRef.current?.click();
                   }}
-                  className={`p-3.5 rounded-2xl font-semibold text-[13px] flex flex-col items-start gap-1 active:scale-97 transition-transform cursor-pointer ${
+                  className={`p-3 rounded-2xl font-semibold text-[13px] text-left cursor-pointer ${
                     isDark ? "bg-white/8" : "bg-[#f4f4f6]"
                   }`}
                 >
-                  <span>Import PDF</span>
-                  <span className="text-[11px] font-normal opacity-60">Unpack all pages</span>
+                  Import PDF
+                  <span className="block text-[11px] font-normal opacity-60">Unpack pages</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleAddPage("a4-portrait")}
-                  className={`p-3.5 rounded-2xl font-semibold text-[13px] flex flex-col items-start gap-1 active:scale-97 transition-transform cursor-pointer ${
+                  className={`p-3 rounded-2xl font-semibold text-[13px] text-left cursor-pointer ${
                     isDark ? "bg-white/8" : "bg-[#f4f4f6]"
                   }`}
                 >
-                  <span>Add Blank Page</span>
-                  <span className="text-[11px] font-normal opacity-60">A4 Portrait sheet</span>
+                  Add Page
+                  <span className="block text-[11px] font-normal opacity-60">A4 Portrait</span>
                 </button>
               </div>
 
-              <p className="text-[11px] font-semibold uppercase tracking-wider opacity-50 mb-2">
-                More Page Templates
-              </p>
               <div className="flex flex-wrap gap-1.5 mb-4">
                 {PAGE_PRESETS.slice(1).map((preset) => (
                   <button
@@ -2478,7 +3147,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 ))}
               </div>
 
-              <div className="flex items-center gap-2 pt-3 border-t border-current/10">
+              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-current/10">
                 <button
                   type="button"
                   onClick={() => {
@@ -2488,27 +3157,27 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                     }));
                     setShowMobileSheet(false);
                   }}
-                  className={`flex-1 py-2.5 rounded-xl text-[12.5px] font-medium cursor-pointer ${
+                  className={`py-2.5 rounded-xl text-[12px] font-medium cursor-pointer ${
                     isDark ? "bg-white/10" : "bg-[#f4f4f6]"
                   }`}
                 >
-                  {isDark ? "Light Mode" : "Dark Mode"}
+                  {isDark ? "Light" : "Dark"}
                 </button>
                 <button
                   type="button"
                   onClick={handleExportFullPng}
-                  className="flex-1 py-2.5 rounded-xl bg-[#1a1a1a] text-white text-[12.5px] font-medium cursor-pointer"
+                  className="py-2.5 rounded-xl bg-[#1a1a1a] text-white text-[12px] font-medium cursor-pointer"
                 >
                   Export PNG
                 </button>
                 <button
                   type="button"
-                  onClick={handleExportSvg}
-                  className={`py-2.5 px-3.5 rounded-xl text-[12.5px] font-medium cursor-pointer ${
+                  onClick={handleExportSceneJson}
+                  className={`py-2.5 rounded-xl text-[12px] font-medium cursor-pointer ${
                     isDark ? "bg-white/10" : "bg-[#f4f4f6]"
                   }`}
                 >
-                  SVG
+                  Save JSON
                 </button>
               </div>
             </motion.div>
@@ -2516,32 +3185,34 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         )}
       </AnimatePresence>
 
-      {/* FOLDER & BOARD SIDEBAR */}
-      <FolderSidebar
-        isOpen={sidebarOpen}
-        isDark={isDark}
-        folders={workspace.folders}
-        boards={workspace.boards}
-        activeFolderId={workspace.activeFolderId}
-        activeBoardId={activeBoard.id}
-        onClose={() => setSidebarOpen(false)}
-        onSelectFolder={(folderId) =>
-          setWorkspace((prev) => ({ ...prev, activeFolderId: folderId }))
-        }
-        onCreateFolder={handleCreateFolder}
-        onRenameFolder={handleRenameFolder}
-        onDeleteFolder={handleDeleteFolder}
-        onSelectBoard={(boardId) =>
-          setWorkspace((prev) => ({ ...prev, activeBoardId: boardId }))
-        }
-        onCreateBoard={handleCreateBoard}
-        onRenameBoard={handleRenameBoard}
-        onMoveBoard={handleMoveBoard}
-        onDuplicateBoard={handleDuplicateBoard}
-        onDeleteBoard={handleDeleteBoard}
-      />
+      {/* FOLDERS & CANVASES SIDEBAR */}
+      {!zenMode && (
+        <FolderSidebar
+          isOpen={sidebarOpen}
+          isDark={isDark}
+          folders={workspace.folders}
+          boards={workspace.boards}
+          activeFolderId={workspace.activeFolderId}
+          activeBoardId={activeBoard.id}
+          onClose={() => setSidebarOpen(false)}
+          onSelectFolder={(folderId) =>
+            setWorkspace((prev) => ({ ...prev, activeFolderId: folderId }))
+          }
+          onCreateFolder={handleCreateFolder}
+          onRenameFolder={handleRenameFolder}
+          onDeleteFolder={handleDeleteFolder}
+          onSelectBoard={(boardId) =>
+            setWorkspace((prev) => ({ ...prev, activeBoardId: boardId }))
+          }
+          onCreateBoard={handleCreateBoard}
+          onRenameBoard={handleRenameBoard}
+          onMoveBoard={handleMoveBoard}
+          onDuplicateBoard={handleDuplicateBoard}
+          onDeleteBoard={handleDeleteBoard}
+        />
+      )}
 
-      {/* INFINITE DOTTED CANVAS VIEWPORT — ISOLATED STACKING CONTEXT (NEVER COVERS HEADER/SIDEBAR!) */}
+      {/* INFINITE DOTTED CANVAS VIEWPORT — ISOLATED STACKING CONTEXT */}
       <div
         ref={viewportContainerRef}
         onPointerDown={handleViewportPointerDown}
@@ -2558,9 +3229,9 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           backgroundPosition: `${viewport.x}px ${viewport.y}px`,
         }}
       >
-        {/* 1. CANVAS ITEMS LAYER (Pages, Images, Camera Captures, PDF Pages) */}
+        {/* 1. CANVAS ITEMS LAYER (Pages, Images, Camera Captures, PDFs) */}
         {activeBoard.items.map((item) => {
-          const isSelected = selectedItemId === item.id && interactionMode === "select";
+          const isSelected = selectedItemId === item.id && activeTool === "select";
           const screenX = item.x * viewport.zoom + viewport.x;
           const screenY = item.y * viewport.zoom + viewport.y;
           const screenW = item.width * viewport.zoom;
@@ -2576,9 +3247,9 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 top: screenY,
                 width: screenW,
                 height: screenH,
-                zIndex: Math.min(250, Math.max(1, item.zIndex)),
+                zIndex: Math.min(170, Math.max(1, item.zIndex)),
                 pointerEvents:
-                  interactionMode === "select" && !spacePressed ? "auto" : "none",
+                  activeTool === "select" && !spacePressed ? "auto" : "none",
               }}
               className={`group rounded-[10px] transition-shadow ${
                 item.type === "page"
@@ -2587,7 +3258,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
               } ${
                 isSelected
                   ? "ring-2 ring-[#ff5100] ring-offset-2 ring-offset-transparent"
-                  : interactionMode === "select"
+                  : activeTool === "select"
                   ? "hover:ring-2 hover:ring-[#ff5100]/45 cursor-move"
                   : ""
               }`}
@@ -2621,16 +3292,45 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           );
         })}
 
-        {/* 2. DRAWESOME VECTOR SVG DRAWING SURFACE + RUNTIME LIVE STROKE BROADCASTER */}
+        {/* 1B. EXCALIDRAW VECTOR SHAPES, STICKY NOTES, FRAMES, TEXT & LASER POINTER */}
+        <CanvasShapesLayer
+          shapes={activeShapes}
+          draftShape={draftShape}
+          viewport={viewport}
+          isDark={isDark}
+          interactive={activeTool === "select" && !spacePressed}
+          selectedShapeIds={selectedShapeIds}
+          editingShapeId={editingShapeId}
+          laserTrail={laserTrail}
+          onPointerDownShape={handlePointerDownShape}
+          onStartResizeShape={handleStartResizeShape}
+          onDoubleClickShape={(shape) => {
+            if (shape.type === "line" || shape.type === "arrow") return;
+            setActiveTool("select");
+            setSelectedShapeIds([shape.id]);
+            setEditingShapeId(shape.id);
+          }}
+          onChangeShapeText={(shapeId, text) => {
+            mutateShapes(
+              (list) => list.map((s) => (s.id === shapeId ? { ...s, text } : s)),
+              false,
+              280
+            );
+          }}
+          onFinishEditingText={() => {
+            setEditingShapeId(null);
+            scheduleCloudPush(80);
+          }}
+        />
+
+        {/* 2. DRAWESOME FREEHAND VECTOR SVG SURFACE + LIVE STROKE STREAMING */}
         <div
+          className="sd"
           onPointerDownCapture={(e) => {
             if (!drawActive) return;
             isPointerDrawingRef.current = true;
-            const rect = viewportContainerRef.current?.getBoundingClientRect();
-            if (!rect) return;
-            const wx = (e.clientX - rect.left - viewport.x) / viewport.zoom;
-            const wy = (e.clientY - rect.top - viewport.y) / viewport.zoom;
-            const pt: Point = [wx, wy, e.pressure || 0.5];
+            const w = clientToWorld(e.clientX, e.clientY);
+            const pt: Point = [w.x, w.y, e.pressure || 0.5];
             const isEraser = toolState.active === "eraser";
             const penId: PenId = toolState.active === "eraser" ? "pen" : toolState.active;
             activeLiveStrokeRef.current = {
@@ -2646,14 +3346,11 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           }}
           onPointerMoveCapture={(e) => {
             if (!isPointerDrawingRef.current || !activeLiveStrokeRef.current) return;
-            const rect = viewportContainerRef.current?.getBoundingClientRect();
-            if (!rect) return;
-            const wx = (e.clientX - rect.left - viewport.x) / viewport.zoom;
-            const wy = (e.clientY - rect.top - viewport.y) / viewport.zoom;
+            const w = clientToWorld(e.clientX, e.clientY);
             const pts = activeLiveStrokeRef.current.points;
             const last = pts[pts.length - 1];
-            if (last && Math.hypot(wx - last[0], wy - last[1]) < 1.5) return;
-            pts.push([wx, wy, e.pressure || 0.5]);
+            if (last && Math.hypot(w.x - last[0], w.y - last[1]) < 1.5) return;
+            pts.push([w.x, w.y, e.pressure || 0.5]);
 
             const now = Date.now();
             if (now - lastLivePushAtRef.current >= LIVE_STREAM_THROTTLE_MS) {
@@ -2708,7 +3405,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           />
         </div>
 
-        {/* 2B. RUNTIME LIVE REMOTE STROKES OVERLAY (Shows partner device ink flowing live!) */}
+        {/* 2B. RUNTIME LIVE REMOTE STROKES OVERLAY */}
         {liveRemoteStrokes.length > 0 && (
           <svg
             viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`}
@@ -2750,19 +3447,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                   )}
                   {tip && (
                     <g>
-                      <circle
-                        cx={tip[0]}
-                        cy={tip[1]}
-                        r={Math.max(6, (st.size || 4) * 1.4)}
-                        fill="#ff5100"
-                        fillOpacity={0.22}
-                      />
-                      <circle
-                        cx={tip[0]}
-                        cy={tip[1]}
-                        r={Math.max(3, (st.size || 4) * 0.65)}
-                        fill="#ff5100"
-                      />
+                      <circle cx={tip[0]} cy={tip[1]} r={Math.max(6, (st.size || 4) * 1.4)} fill="#ff5100" fillOpacity={0.22} />
+                      <circle cx={tip[0]} cy={tip[1]} r={Math.max(3, (st.size || 4) * 0.65)} fill="#ff5100" />
                     </g>
                   )}
                 </g>
@@ -2776,7 +3462,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           const screenX = item.x * viewport.zoom + viewport.x;
           const screenY = item.y * viewport.zoom + viewport.y;
           const screenW = item.width * viewport.zoom;
-          const isSelected = selectedItemId === item.id && interactionMode === "select";
+          const isSelected = selectedItemId === item.id && activeTool === "select";
           const isEditingBg = editingPageStyleId === item.id;
 
           if (screenX + screenW < -100 || screenY < -100) return null;
@@ -2876,7 +3562,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                             <p className="text-[10px] font-semibold uppercase tracking-wider opacity-50">
                               Page Background
                             </p>
-                            <label className="text-[10.5px] font-medium text-[#ff5100] cursor-pointer hover:underline flex items-center gap-1">
+                            <label className="text-[10.5px] font-medium text-[#ff5100] cursor-pointer hover:underline">
                               Custom
                               <input
                                 type="color"
@@ -2935,7 +3621,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                                     height: sz.h,
                                   })
                                 }
-                                className={`py-1 px-2 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                                className={`py-1 px-2 rounded-lg text-[11px] font-medium cursor-pointer ${
                                   item.width === sz.w && item.height === sz.h
                                     ? "bg-[#1a1a1a] text-white"
                                     : isDark
@@ -2952,12 +3638,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                     </AnimatePresence>
                   </div>
                 )}
-
-                {item.locked && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/10">
-                    Locked
-                  </span>
-                )}
               </div>
 
               {isSelected && (
@@ -2967,7 +3647,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 >
                   <button
                     type="button"
-                    onClick={() => handleBringToFront(item.id)}
+                    onClick={() => handleBringToFrontItem(item.id)}
                     className="px-2 py-0.5 rounded-full text-[11px] hover:bg-white/15 cursor-pointer"
                   >
                     Front
@@ -3000,105 +3680,125 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         })}
       </div>
 
-      {/* TOOL DOCK: AUTO-FITTED DRAWESOME BAR OR CONCEPTS-STYLE RADIAL + COPIC WHEEL */}
-      {toolUiMode === "wheel" ? (
-        <ConceptsWheel
-          toolState={toolState}
-          inkFor={inkFor}
+      {/* DRAWESOME BAR OR CONCEPTS RADIAL + COPIC WHEEL (Visible in Draw mode or whenever not in Zen) */}
+      {!zenMode &&
+        (toolUiMode === "wheel" ? (
+          <ConceptsWheel
+            toolState={toolState}
+            inkFor={inkFor}
+            isDark={isDark}
+            isCompact={isCompact}
+            canUndo={drawing.canUndo}
+            canRedo={drawing.canRedo}
+            onSelect={handleSelectDrawesomeTool}
+            onChange={handleToolChange}
+            onUndo={drawing.undo}
+            onRedo={drawing.redo}
+            onSwitchToBar={() => setToolUiMode("bar")}
+          />
+        ) : (
+          <DraggableDrawesomeDock
+            toolState={toolState}
+            inkFor={inkFor}
+            pens={activePens}
+            isCompact={isCompact}
+            isShortLandscape={isShortLandscape}
+            theme={workspace.theme}
+            shortcuts={activeTool === "draw"}
+            collapsed={toolbarCollapsed}
+            onCollapse={() => setToolbarCollapsed(true)}
+            onExpand={() => setToolbarCollapsed(false)}
+            onSelect={handleSelectDrawesomeTool}
+            onChange={handleToolChange}
+            canUndo={drawing.canUndo}
+            canRedo={drawing.canRedo}
+            onUndo={drawing.undo}
+            onRedo={drawing.redo}
+            onClear={drawing.clear}
+            hasStrokes={drawing.strokes.length > 0}
+          />
+        ))}
+
+      {/* INTERACTIVE CANVAS MINIMAP */}
+      {!zenMode && showMinimap && (
+        <CanvasMinimap
+          items={activeBoard.items}
+          shapes={activeShapes}
+          viewport={viewport}
           isDark={isDark}
-          isCompact={isCompact}
-          canUndo={drawing.canUndo}
-          canRedo={drawing.canRedo}
-          onSelect={handleSelectTool}
-          onChange={handleToolChange}
-          onUndo={drawing.undo}
-          onRedo={drawing.redo}
-          onSwitchToBar={() => setToolUiMode("bar")}
-        />
-      ) : (
-        <DraggableDrawesomeDock
-          toolState={toolState}
-          inkFor={inkFor}
-          pens={activePens}
-          isCompact={isCompact}
-          isShortLandscape={isShortLandscape}
-          theme={workspace.theme}
-          shortcuts={interactionMode === "draw"}
-          collapsed={toolbarCollapsed}
-          onCollapse={() => setToolbarCollapsed(true)}
-          onExpand={() => setToolbarCollapsed(false)}
-          onSelect={handleSelectTool}
-          onChange={handleToolChange}
-          canUndo={drawing.canUndo}
-          canRedo={drawing.canRedo}
-          onUndo={drawing.undo}
-          onRedo={drawing.redo}
-          onClear={drawing.clear}
-          hasStrokes={drawing.strokes.length > 0}
+          onJumpToWorld={(wx, wy) => {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            setViewport((v) => ({
+              ...v,
+              x: vw / 2 - wx * v.zoom,
+              y: vh / 2 - wy * v.zoom,
+            }));
+          }}
         />
       )}
 
-      {/* BOTTOM-RIGHT COMPACT HUD: RADIAL WHEEL TOGGLE + ZOOM CONTROLS */}
-      <div
-        className={`fixed bottom-3 right-2.5 sm:bottom-4 sm:right-4 z-[65] flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
-      >
-        <button
-          type="button"
-          onClick={() =>
-            setToolUiMode((m) => (m === "bar" ? "wheel" : "bar"))
-          }
-          title={
-            toolUiMode === "bar"
-              ? "Switch to Concepts Radial & COPIC Wheel"
-              : "Switch to Drawesome Bar"
-          }
-          className={`h-7 px-2 rounded-full flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-            toolUiMode === "wheel"
-              ? "bg-[#ff5100] text-white"
-              : pillBtnClass
-          }`}
+      {/* BOTTOM-RIGHT COMPACT HUD: WHEEL TOGGLE + ZOOM */}
+      {!zenMode && (
+        <div
+          className={`fixed bottom-3 right-2.5 sm:bottom-4 sm:right-4 z-[65] flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
-            <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
-            <path
-              d="M12 3v6M12 15v6M3 12h6M15 12h6"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            />
-          </svg>
-          <span className="hidden xs:inline">
-            {toolUiMode === "wheel" ? "Wheel" : "Wheel"}
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setToolUiMode((m) => (m === "bar" ? "wheel" : "bar"))}
+            title={
+              toolUiMode === "bar"
+                ? "Switch to Concepts Radial & COPIC Wheel"
+                : "Switch to Drawesome Bar"
+            }
+            className={`h-7 px-2 rounded-full flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+              toolUiMode === "wheel" ? "bg-[#ff5100] text-white" : pillBtnClass
+            }`}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
+              <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
+              <path d="M12 3v6M12 15v6M3 12h6M15 12h6" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+            <span className="hidden xs:inline">Wheel</span>
+          </button>
 
-        <div className={`w-px h-3.5 mx-0.5 ${isDark ? "bg-white/15" : "bg-black/10"}`} />
+          <div className={`w-px h-3.5 mx-0.5 ${isDark ? "bg-white/15" : "bg-black/10"}`} />
 
-        <button
-          type="button"
-          onClick={() => zoomBy(0.84)}
-          title="Zoom Out"
-          className={`w-6 h-7 sm:w-7 rounded-full flex items-center justify-center text-[14px] font-medium cursor-pointer ${pillBtnClass}`}
-        >
-          −
-        </button>
-        <button
-          type="button"
-          onClick={() => centerViewportOnItems(activeBoard.items)}
-          title="Fit Content to Screen"
-          className={`px-1.5 sm:px-2 h-7 rounded-full text-[11px] font-semibold tabular-nums cursor-pointer ${pillBtnClass}`}
-        >
-          {Math.round(viewport.zoom * 100)}%
-        </button>
-        <button
-          type="button"
-          onClick={() => zoomBy(1.18)}
-          title="Zoom In"
-          className={`w-6 h-7 sm:w-7 rounded-full flex items-center justify-center text-[14px] font-medium cursor-pointer ${pillBtnClass}`}
-        >
-          +
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => zoomBy(0.84)}
+            title="Zoom Out"
+            className={`w-6 h-7 sm:w-7 rounded-full flex items-center justify-center text-[14px] font-medium cursor-pointer ${pillBtnClass}`}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            onClick={() => centerViewportOnContent(activeBoard.items, activeShapes)}
+            title="Fit Content to Screen"
+            className={`px-1.5 sm:px-2 h-7 rounded-full text-[11px] font-semibold tabular-nums cursor-pointer ${pillBtnClass}`}
+          >
+            {Math.round(viewport.zoom * 100)}%
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomBy(1.18)}
+            title="Zoom In"
+            className={`w-6 h-7 sm:w-7 rounded-full flex items-center justify-center text-[14px] font-medium cursor-pointer ${pillBtnClass}`}
+          >
+            +
+          </button>
+        </div>
+      )}
+
+      {/* EXCALIDRAW COMMAND PALETTE & SHORTCUTS MODAL (Cmd/Ctrl+K) */}
+      <CommandPaletteModal
+        isOpen={showCommandPalette}
+        isDark={isDark}
+        commands={commandItems}
+        onClose={() => setShowCommandPalette(false)}
+      />
 
       {/* DRAG & DROP OVERLAY */}
       <AnimatePresence>
@@ -3107,10 +3807,10 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[9000] bg-[#ff5100]/12 backdrop-blur-xs border-2 border-dashed border-[#ff5100] m-3 rounded-[28px] flex items-center justify-center pointer-events-none"
+            className="fixed inset-0 z-[110] bg-[#ff5100]/12 backdrop-blur-xs border-2 border-dashed border-[#ff5100] m-3 rounded-[28px] flex items-center justify-center pointer-events-none"
           >
             <div className="px-6 py-4 rounded-2xl bg-[#141416] text-white shadow-2xl text-center">
-              <p className="text-[15px] font-semibold">Drop Images or PDFs onto Canvas</p>
+              <p className="text-[15px] font-semibold">Drop Images, PDFs or .json Scenes</p>
               <p className="text-[12px] text-white/65 mt-0.5">
                 Auto-syncs live across your phone & computer
               </p>
@@ -3126,7 +3826,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className="fixed top-[72px] left-1/2 -translate-x-1/2 z-[9500] px-4 py-2.5 rounded-full bg-[#141416] text-white shadow-2xl border border-white/10 flex items-center gap-3 text-[12.5px] font-medium"
+            className="fixed top-[72px] left-1/2 -translate-x-1/2 z-[115] px-4 py-2.5 rounded-full bg-[#141416] text-white shadow-2xl border border-white/10 flex items-center gap-3 text-[12.5px] font-medium"
           >
             <span className="w-3.5 h-3.5 rounded-full border-2 border-[#ff5100] border-t-transparent animate-spin" />
             <span>
@@ -3144,7 +3844,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             initial={{ opacity: 0, y: -10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.96 }}
-            className="fixed top-[72px] left-1/2 -translate-x-1/2 z-[9500] px-4 py-2 rounded-full bg-[#1a1a1a] text-white text-[12.5px] font-medium shadow-xl border border-white/10 pointer-events-none whitespace-nowrap"
+            className="fixed top-[72px] left-1/2 -translate-x-1/2 z-[115] px-4 py-2 rounded-full bg-[#1a1a1a] text-white text-[12.5px] font-medium shadow-xl border border-white/10 pointer-events-none whitespace-nowrap"
           >
             {toast}
           </motion.div>

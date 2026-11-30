@@ -50,6 +50,14 @@ async function ensureSchema(client: ReturnType<typeof createClient>) {
       updated_at INTEGER NOT NULL
     )`,
   ]);
+  // Safely add shapes column for existing Turso databases
+  try {
+    await client.execute(
+      "ALTER TABLE minecraft_boards ADD COLUMN shapes TEXT NOT NULL DEFAULT '[]'"
+    );
+  } catch {
+    // Column already exists
+  }
   schemaInitialized = true;
 }
 
@@ -143,7 +151,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const boardsRes = await client.execute({
-        sql: "SELECT id, folder_id, title, strokes, items, viewport, created_at, updated_at FROM minecraft_boards WHERE deleted = 0 ORDER BY updated_at DESC",
+        sql: "SELECT id, folder_id, title, strokes, items, shapes, viewport, created_at, updated_at FROM minecraft_boards WHERE deleted = 0 ORDER BY updated_at DESC",
         args: [],
       });
 
@@ -153,6 +161,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         title: String(row.title || "Untitled Canvas"),
         strokes: safeJsonParse(String(row.strokes || "[]"), []),
         items: safeJsonParse(String(row.items || "[]"), []),
+        shapes: safeJsonParse(String(row.shapes || "[]"), []),
         viewport: safeJsonParse(String(row.viewport || '{"x":0,"y":0,"zoom":0.72}'), {
           x: 0,
           y: 0,
@@ -305,13 +314,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       for (const b of boardsToSave) {
         if (!b || !b.id) continue;
         statements.push({
-          sql: `INSERT INTO minecraft_boards (id, folder_id, title, strokes, items, viewport, created_at, updated_at, deleted)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+          sql: `INSERT INTO minecraft_boards (id, folder_id, title, strokes, items, shapes, viewport, created_at, updated_at, deleted)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
                 ON CONFLICT(id) DO UPDATE SET
                   folder_id = excluded.folder_id,
                   title = excluded.title,
                   strokes = excluded.strokes,
                   items = excluded.items,
+                  shapes = excluded.shapes,
                   viewport = excluded.viewport,
                   updated_at = excluded.updated_at,
                   deleted = 0`,
@@ -321,6 +331,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             String(b.title || "Untitled Canvas"),
             JSON.stringify(Array.isArray(b.strokes) ? b.strokes : []),
             JSON.stringify(Array.isArray(b.items) ? b.items : []),
+            JSON.stringify(Array.isArray(b.shapes) ? b.shapes : []),
             JSON.stringify(b.viewport || { x: 0, y: 0, zoom: 0.72 }),
             Number(b.createdAt || now),
             Number(b.updatedAt || now),
