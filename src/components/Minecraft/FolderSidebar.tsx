@@ -91,7 +91,7 @@ export default function FolderSidebar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[2px] md:hidden"
+            className="fixed inset-0 z-[55] bg-black/25 backdrop-blur-[2px] md:hidden"
           />
 
           <motion.aside
@@ -99,7 +99,7 @@ export default function FolderSidebar({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: -300, opacity: 0.5 }}
             transition={{ type: "spring", stiffness: 360, damping: 32 }}
-            className={`fixed top-[68px] bottom-4 left-3 z-50 w-[276px] max-w-[85vw] rounded-[22px] border backdrop-blur-xl shadow-2xl flex flex-col overflow-hidden ${panelBg}`}
+            className={`fixed top-[68px] bottom-4 left-3 z-[60] w-[276px] max-w-[85vw] rounded-[22px] border backdrop-blur-xl shadow-2xl flex flex-col overflow-hidden ${panelBg}`}
           >
             {/* Header */}
             <div className={`px-4 py-3.5 border-b ${borderCol} flex items-center justify-between`}>

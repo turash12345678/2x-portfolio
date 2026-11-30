@@ -43,6 +43,12 @@ async function ensureSchema(client: ReturnType<typeof createClient>) {
       data TEXT NOT NULL,
       created_at INTEGER NOT NULL
     )`,
+    `CREATE TABLE IF NOT EXISTS minecraft_live_strokes (
+      client_id TEXT PRIMARY KEY,
+      board_id TEXT NOT NULL,
+      stroke TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`,
   ]);
   schemaInitialized = true;
 }
@@ -85,20 +91,42 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).send(buffer);
     }
 
-    // 2. POLL / FETCH WORKSPACE STATE (GET /api/minecraft?since=<rev>)
+    // 2. POLL / FETCH WORKSPACE STATE + LIVE IN-PROGRESS STROKES
     if (req.method === "GET") {
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
       const since = Number(req.query.since || 0);
+      const boardId = typeof req.query.boardId === "string" ? req.query.boardId : "";
+      const clientId = typeof req.query.clientId === "string" ? req.query.clientId : "";
+      const freshCutoff = Date.now() - 4500;
 
-      const metaRes = await client.execute({
-        sql: "SELECT folders, active_board_id, theme, revision, updated_by, updated_at FROM minecraft_meta WHERE id = 'main'",
-        args: [],
-      });
+      // Fetch meta + active live strokes in parallel
+      const [metaRes, liveRes] = await Promise.all([
+        client.execute({
+          sql: "SELECT folders, active_board_id, theme, revision, updated_by, updated_at FROM minecraft_meta WHERE id = 'main'",
+          args: [],
+        }),
+        boardId
+          ? client.execute({
+              sql: "SELECT client_id, board_id, stroke, updated_at FROM minecraft_live_strokes WHERE board_id = ? AND client_id != ? AND updated_at > ?",
+              args: [boardId, clientId, freshCutoff],
+            })
+          : Promise.resolve({ rows: [] as any[] }),
+      ]);
+
+      const liveStrokes = liveRes.rows
+        .map((r) => ({
+          clientId: String(r.client_id),
+          boardId: String(r.board_id),
+          stroke: safeJsonParse(String(r.stroke || "null"), null),
+          updatedAt: Number(r.updated_at || 0),
+        }))
+        .filter((item) => item.stroke !== null);
 
       if (metaRes.rows.length === 0) {
         return res.status(200).json({
           empty: true,
           revision: 0,
+          liveStrokes,
         });
       }
 
@@ -110,6 +138,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           unchanged: true,
           revision,
           updatedBy: metaRow.updated_by ? String(metaRow.updated_by) : null,
+          liveStrokes,
         });
       }
 
@@ -139,13 +168,48 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         updatedBy: metaRow.updated_by ? String(metaRow.updated_by) : null,
         updatedAt: Number(metaRow.updated_at || Date.now()),
         folders: safeJsonParse(String(metaRow.folders || "[]"), []),
-        activeBoardId: metaRow.active_board_id ? String(metaRow.active_board_id) : boards[0]?.id || null,
+        activeBoardId: metaRow.active_board_id
+          ? String(metaRow.active_board_id)
+          : boards[0]?.id || null,
         theme: String(metaRow.theme) === "dark" ? "dark" : "light",
         boards,
+        liveStrokes,
       });
     }
 
-    // 3. UPLOAD IMAGE / PDF-PAGE ASSET (POST /api/minecraft?action=uploadAsset)
+    // 3. LIVE IN-FLOW STROKE STREAMING (POST /api/minecraft?action=liveStroke)
+    if (req.method === "POST" && req.query.action === "liveStroke") {
+      res.setHeader("Cache-Control", "no-store");
+      const body = req.body;
+      if (!body || typeof body.clientId !== "string") {
+        return res.status(400).json({ error: "Missing clientId" });
+      }
+
+      const clientId = body.clientId;
+      if (!body.stroke || body.active === false) {
+        await client.execute({
+          sql: "DELETE FROM minecraft_live_strokes WHERE client_id = ?",
+          args: [clientId],
+        });
+        return res.status(200).json({ ok: true, cleared: true });
+      }
+
+      const boardId = String(body.boardId || "");
+      const now = Date.now();
+      await client.execute({
+        sql: `INSERT INTO minecraft_live_strokes (client_id, board_id, stroke, updated_at)
+              VALUES (?, ?, ?, ?)
+              ON CONFLICT(client_id) DO UPDATE SET
+                board_id = excluded.board_id,
+                stroke = excluded.stroke,
+                updated_at = excluded.updated_at`,
+        args: [clientId, boardId, JSON.stringify(body.stroke), now],
+      });
+
+      return res.status(200).json({ ok: true, timestamp: now });
+    }
+
+    // 4. UPLOAD IMAGE / PDF-PAGE ASSET (POST /api/minecraft?action=uploadAsset)
     if (req.method === "POST" && req.query.action === "uploadAsset") {
       res.setHeader("Cache-Control", "no-store");
       const body = req.body;
@@ -162,7 +226,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ? body.id.replace(/[^a-zA-Z0-9_-]/g, "")
           : `asset_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
-      // Try Vercel Blob first if token is configured (fastest global CDN delivery)
       const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
       if (blobToken) {
         try {
@@ -180,7 +243,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
 
-      // Fallback: persist directly in Turso minecraft_assets table
       await client.execute({
         sql: "INSERT INTO minecraft_assets (id, mime, data, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET mime = excluded.mime, data = excluded.data",
         args: [assetId, mime, dataUrl, Date.now()],
@@ -193,7 +255,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    // 4. SAVE WORKSPACE / BOARD / FOLDERS (POST /api/minecraft)
+    // 5. SAVE COMMITTED WORKSPACE / BOARD / FOLDERS (POST /api/minecraft)
     if (req.method === "POST") {
       res.setHeader("Cache-Control", "no-store");
       const body = req.body;
@@ -204,7 +266,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const now = Date.now();
       const clientId = typeof body.clientId === "string" ? body.clientId : "unknown";
 
-      // Read current revision so revision is strictly monotonic
       const curMeta = await client.execute({
         sql: "SELECT folders, active_board_id, theme, revision FROM minecraft_meta WHERE id = 'main'",
         args: [],
@@ -213,12 +274,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const prevRev = curMeta.rows.length > 0 ? Number(curMeta.rows[0].revision || 0) : 0;
       const nextRev = Math.max(prevRev + 1, now);
 
-      const foldersJson =
-        Array.isArray(body.folders)
-          ? JSON.stringify(body.folders)
-          : curMeta.rows.length > 0
-          ? String(curMeta.rows[0].folders)
-          : "[]";
+      const foldersJson = Array.isArray(body.folders)
+        ? JSON.stringify(body.folders)
+        : curMeta.rows.length > 0
+        ? String(curMeta.rows[0].folders)
+        : "[]";
 
       const theme =
         body.theme === "dark" || body.theme === "light"
@@ -236,7 +296,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       const statements: Array<{ sql: string; args: any[] }> = [];
 
-      // Upsert single board or array of boards
       const boardsToSave = Array.isArray(body.boards)
         ? body.boards
         : body.board
@@ -269,7 +328,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      // Optional soft-delete board
       if (typeof body.deleteBoardId === "string" && body.deleteBoardId) {
         statements.push({
           sql: "UPDATE minecraft_boards SET deleted = 1, updated_at = ? WHERE id = ?",
@@ -277,7 +335,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      // Optional unassign folder from boards when folder deleted
       if (typeof body.clearFolderId === "string" && body.clearFolderId) {
         statements.push({
           sql: "UPDATE minecraft_boards SET folder_id = NULL, updated_at = ? WHERE folder_id = ?",
@@ -285,7 +342,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      // Always bump global meta revision
+      // Clear sender's ephemeral live stroke atomically upon board commit
+      statements.push({
+        sql: "DELETE FROM minecraft_live_strokes WHERE client_id = ?",
+        args: [clientId],
+      });
+
       statements.push({
         sql: `INSERT INTO minecraft_meta (id, folders, active_board_id, theme, revision, updated_by, updated_at)
               VALUES ('main', ?, ?, ?, ?, ?, ?)

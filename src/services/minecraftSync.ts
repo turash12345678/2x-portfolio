@@ -1,3 +1,4 @@
+import type { PenId, Point } from "drawesome";
 import type {
   MinecraftBoard,
   MinecraftFolder,
@@ -6,10 +7,25 @@ import type {
 
 const API_URL = "/api/minecraft";
 
-// Unique per-browser-tab identifier so we don't overwrite our own in-flight gestures
 export const SYNC_CLIENT_ID = `cli_${Date.now().toString(36)}_${Math.random()
   .toString(36)
   .slice(2, 8)}`;
+
+export interface LiveStrokeData {
+  pen: PenId;
+  color: string;
+  size: number;
+  opacity: number;
+  erase?: boolean;
+  points: Point[];
+}
+
+export interface LiveRemoteStroke {
+  clientId: string;
+  boardId: string;
+  stroke: LiveStrokeData;
+  updatedAt: number;
+}
 
 export interface RemoteWorkspacePayload {
   empty?: boolean;
@@ -21,17 +37,13 @@ export interface RemoteWorkspacePayload {
   boards?: MinecraftBoard[];
   activeBoardId?: string | null;
   theme?: "light" | "dark";
+  liveStrokes?: LiveRemoteStroke[];
 }
 
-/**
- * Uploads an image or rendered PDF page to cloud storage (/api/minecraft?action=uploadAsset)
- * so boards only sync lightweight URLs across phone & computer in real time.
- */
 export async function uploadCanvasAsset(
   dataUrl: string,
   assetId?: string
 ): Promise<string> {
-  // Already a remote/cloud URL
   if (!dataUrl.startsWith("data:")) return dataUrl;
 
   try {
@@ -56,13 +68,41 @@ export async function uploadCanvasAsset(
 }
 
 /**
- * Polls the server for any revision newer than `sinceRevision`.
+ * Streams the active in-progress stroke to other devices in real time while drawing.
+ */
+export async function pushLiveStroke(
+  boardId: string,
+  stroke: LiveStrokeData | null
+): Promise<void> {
+  try {
+    await fetch(`${API_URL}?action=liveStroke`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        clientId: SYNC_CLIENT_ID,
+        boardId,
+        active: stroke !== null,
+        stroke,
+      }),
+    });
+  } catch {}
+}
+
+/**
+ * Polls the server for any new revision AND any live in-progress strokes from other devices.
  */
 export async function pullRemoteWorkspace(
-  sinceRevision = 0
+  sinceRevision = 0,
+  boardId = ""
 ): Promise<RemoteWorkspacePayload | null> {
   try {
-    const res = await fetch(`${API_URL}?since=${sinceRevision}&t=${Date.now()}`, {
+    const params = new URLSearchParams({
+      since: String(sinceRevision),
+      boardId,
+      clientId: SYNC_CLIENT_ID,
+      t: String(Date.now()),
+    });
+    const res = await fetch(`${API_URL}?${params.toString()}`, {
       method: "GET",
       cache: "no-store",
     });
@@ -73,10 +113,6 @@ export async function pullRemoteWorkspace(
   }
 }
 
-/**
- * Pushes a board and/or metadata update to the cloud database.
- * Returns the new monotonic server revision if succeeded.
- */
 export async function pushRemoteUpdate(payload: {
   board?: MinecraftBoard;
   boards?: MinecraftBoard[];
@@ -106,10 +142,6 @@ export async function pushRemoteUpdate(payload: {
   return null;
 }
 
-/**
- * Uploads any remaining inline `data:` image URLs inside a board's items so that
- * phone photos and PDFs immediately become lightweight cloud URLs synced to all devices.
- */
 export async function ensureBoardAssetsUploaded(
   board: MinecraftBoard
 ): Promise<{ board: MinecraftBoard; changed: boolean }> {
@@ -132,9 +164,6 @@ export async function ensureBoardAssetsUploaded(
   };
 }
 
-/**
- * Seeds the cloud database when it is completely empty on first connect.
- */
 export async function seedRemoteWorkspace(
   workspace: MinecraftWorkspace
 ): Promise<number | null> {

@@ -10,8 +10,11 @@ import {
   useDrawing,
   PENS,
   PEN_BY_ID,
+  strokePath,
+  dotRadius as strokeDotRadius,
   toSvg,
   type PenId,
+  type Point,
   type Stroke,
   type Tool,
   type ToolId,
@@ -44,8 +47,11 @@ import {
   SYNC_CLIENT_ID,
   ensureBoardAssetsUploaded,
   pullRemoteWorkspace,
+  pushLiveStroke,
   pushRemoteUpdate,
   seedRemoteWorkspace,
+  type LiveRemoteStroke,
+  type LiveStrokeData,
 } from "@/services/minecraftSync";
 import {
   importPdfToCanvasItems,
@@ -67,7 +73,8 @@ const MOBILE_PEN_IDS: PenId[] = ["pencil", "pen", "marker", "highlighter", "brus
 const HIGHLIGHTER_DEFAULT = "#ffe047";
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 4.5;
-const LIVE_POLL_INTERVAL_MS = 1400;
+const LIVE_POLL_INTERVAL_MS = 380;
+const LIVE_STREAM_THROTTLE_MS = 95;
 
 function clampZoom(z: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
@@ -245,6 +252,12 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     origViewport: CanvasViewport;
   } | null>(null);
   const [isPinching, setIsPinching] = useState(false);
+
+  // Real-time in-flow remote strokes & local live stroke broadcaster refs
+  const [liveRemoteStrokes, setLiveRemoteStrokes] = useState<LiveRemoteStroke[]>([]);
+  const activeLiveStrokeRef = useRef<LiveStrokeData | null>(null);
+  const lastLivePushAtRef = useRef<number>(0);
+  const livePollInFlightRef = useRef<boolean>(false);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -476,7 +489,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     };
   }, [applyRemoteWorkspace, resetDrawing]);
 
-  // Real-time live polling loop (syncs Phone <-> Computer seamlessly with zero race/flicker!)
+  // Real-time runtime sync loop (~380ms): streams live in-flow strokes AND committed updates!
   useEffect(() => {
     if (!hydrated) return;
 
@@ -484,62 +497,65 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     let timer: number | null = null;
 
     const pollOnce = async () => {
-      // Never poll while hidden, mid-stroke, dragging, or while a local push is pending/in-flight
-      if (
-        cancelled ||
-        document.hidden ||
-        isPointerDrawingRef.current ||
-        itemDragRef.current ||
-        pushInFlightRef.current ||
-        pendingPushRef.current ||
-        cloudPushTimerRef.current !== null
-      ) {
-        return;
-      }
+      if (cancelled || document.hidden || livePollInFlightRef.current) return;
+      livePollInFlightRef.current = true;
 
-      const remote = await pullRemoteWorkspace(remoteRevisionRef.current);
-      if (cancelled) return;
+      try {
+        const boardId = workspaceRef.current.activeBoardId;
+        const remote = await pullRemoteWorkspace(remoteRevisionRef.current, boardId);
+        if (cancelled) return;
 
-      if (!remote) {
-        setSyncStatus("offline");
-        return;
-      }
+        if (!remote) {
+          setSyncStatus("offline");
+          return;
+        }
 
-      setSyncStatus((prev) => (prev === "syncing" ? prev : "live"));
+        setSyncStatus((prev) => (prev === "syncing" ? prev : "live"));
 
-      if (remote.unchanged) return;
-      if (remote.empty || !remote.boards || remote.boards.length === 0) return;
+        // Always update live in-flow remote strokes immediately (zero interruption to local drawing!)
+        const incomingLive = Array.isArray(remote.liveStrokes) ? remote.liveStrokes : [];
+        setLiveRemoteStrokes((prev) => {
+          if (prev.length === 0 && incomingLive.length === 0) return prev;
+          return incomingLive;
+        });
 
-      // Double-check user didn't start drawing while the request was in flight
-      if (
-        isPointerDrawingRef.current ||
-        pushInFlightRef.current ||
-        pendingPushRef.current ||
-        cloudPushTimerRef.current !== null
-      ) {
-        return;
-      }
+        if (remote.unchanged) return;
+        if (remote.empty || !remote.boards || remote.boards.length === 0) return;
 
-      if (remote.revision > remoteRevisionRef.current) {
-        remoteRevisionRef.current = remote.revision;
-        setLastSyncedAt(Date.now());
+        // Defer committed board merge if user is mid-stroke or local push is in-flight
+        if (
+          isPointerDrawingRef.current ||
+          itemDragRef.current ||
+          pushInFlightRef.current ||
+          pendingPushRef.current ||
+          cloudPushTimerRef.current !== null
+        ) {
+          return;
+        }
 
-        if (remote.updatedBy === SYNC_CLIENT_ID) return;
+        if (remote.revision > remoteRevisionRef.current) {
+          remoteRevisionRef.current = remote.revision;
+          setLastSyncedAt(Date.now());
 
-        const nextWs: MinecraftWorkspace = {
-          folders: Array.isArray(remote.folders)
-            ? remote.folders
-            : workspaceRef.current.folders,
-          boards: remote.boards,
-          activeBoardId:
-            remote.activeBoardId &&
-            remote.boards.some((b) => b.id === remote.activeBoardId)
-              ? remote.activeBoardId
-              : remote.boards[0].id,
-          activeFolderId: workspaceRef.current.activeFolderId,
-          theme: workspaceRef.current.theme,
-        };
-        applyRemoteWorkspace(nextWs);
+          if (remote.updatedBy === SYNC_CLIENT_ID) return;
+
+          const nextWs: MinecraftWorkspace = {
+            folders: Array.isArray(remote.folders)
+              ? remote.folders
+              : workspaceRef.current.folders,
+            boards: remote.boards,
+            activeBoardId:
+              remote.activeBoardId &&
+              remote.boards.some((b) => b.id === remote.activeBoardId)
+                ? remote.activeBoardId
+                : remote.boards[0].id,
+            activeFolderId: workspaceRef.current.activeFolderId,
+            theme: workspaceRef.current.theme,
+          };
+          applyRemoteWorkspace(nextWs);
+        }
+      } finally {
+        livePollInFlightRef.current = false;
       }
     };
 
@@ -2029,13 +2045,15 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                   <motion.span
                     layoutId="desktop-mode-pill"
                     transition={{ type: "spring", stiffness: 520, damping: 36 }}
-                    className={`absolute inset-0 rounded-full -z-10 ${
+                    className={`absolute inset-0 rounded-full z-0 ${
                       isDark ? "bg-white" : "bg-[#1a1a1a]"
                     }`}
                   />
                 )}
-                {m.icon}
-                <span>{m.label}</span>
+                <span className="relative z-10 flex items-center gap-1.5">
+                  {m.icon}
+                  <span>{m.label}</span>
+                </span>
               </button>
             );
           })}
@@ -2309,7 +2327,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       </header>
 
       {/* Mobile Ergonomic Mode Switcher Pill */}
-      <div className="sm:hidden fixed top-[62px] left-1/2 -translate-x-1/2 z-40">
+      <div className="sm:hidden fixed top-[62px] left-1/2 -translate-x-1/2 z-[50]">
         <div
           className={`flex items-center gap-0.5 p-1 rounded-full border backdrop-blur-xl shadow-md ${topBarClass}`}
         >
@@ -2338,12 +2356,12 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                   <motion.span
                     layoutId="mobile-mode-pill"
                     transition={{ type: "spring", stiffness: 520, damping: 36 }}
-                    className={`absolute inset-0 rounded-full -z-10 ${
+                    className={`absolute inset-0 rounded-full z-0 ${
                       isDark ? "bg-white" : "bg-[#1a1a1a]"
                     }`}
                   />
                 )}
-                {m.label}
+                <span className="relative z-10">{m.label}</span>
               </button>
             );
           })}
@@ -2506,7 +2524,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         onDeleteBoard={handleDeleteBoard}
       />
 
-      {/* INFINITE DOTTED CANVAS VIEWPORT — TRUE LAYOUT SCALING (ZERO CSS SCALE BLUR!) */}
+      {/* INFINITE DOTTED CANVAS VIEWPORT — ISOLATED STACKING CONTEXT (NEVER COVERS HEADER/SIDEBAR!) */}
       <div
         ref={viewportContainerRef}
         onPointerDown={handleViewportPointerDown}
@@ -2515,6 +2533,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         onPointerCancel={handleViewportPointerUp}
         className={`relative w-full h-full overflow-hidden touch-none ${cursorClass}`}
         style={{
+          zIndex: 1,
+          isolation: "isolate",
           backgroundColor: canvasBgColor,
           backgroundImage: `radial-gradient(${dotColor} ${dotRadius}px, transparent ${dotRadius}px)`,
           backgroundSize: `${dotSpacing}px ${dotSpacing}px`,
@@ -2539,7 +2559,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 top: screenY,
                 width: screenW,
                 height: screenH,
-                zIndex: item.zIndex,
+                zIndex: Math.min(250, Math.max(1, item.zIndex)),
                 pointerEvents:
                   interactionMode === "select" && !spacePressed ? "auto" : "none",
               }}
@@ -2584,17 +2604,60 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           );
         })}
 
-        {/* 2. DRAWESOME VECTOR SVG DRAWING SURFACE (Bulletproof Mobile Touch + Razor-Sharp Vector Zoom!) */}
+        {/* 2. DRAWESOME VECTOR SVG DRAWING SURFACE + RUNTIME LIVE STROKE BROADCASTER */}
         <div
-          onPointerDownCapture={() => {
-            if (drawActive) isPointerDrawingRef.current = true;
+          onPointerDownCapture={(e) => {
+            if (!drawActive) return;
+            isPointerDrawingRef.current = true;
+            const rect = viewportContainerRef.current?.getBoundingClientRect();
+            if (!rect) return;
+            const wx = (e.clientX - rect.left - viewport.x) / viewport.zoom;
+            const wy = (e.clientY - rect.top - viewport.y) / viewport.zoom;
+            const pt: Point = [wx, wy, e.pressure || 0.5];
+            const isEraser = toolState.active === "eraser";
+            const penId: PenId = toolState.active === "eraser" ? "pen" : toolState.active;
+            activeLiveStrokeRef.current = {
+              pen: penId,
+              color: isEraser ? "#ffffff" : toolState.color,
+              size: isEraser ? toolState.eraserSize : toolState.size,
+              opacity: isEraser ? 0.65 : toolState.opacity,
+              erase: isEraser,
+              points: [pt],
+            };
+            lastLivePushAtRef.current = Date.now();
+            pushLiveStroke(activeBoard.id, activeLiveStrokeRef.current);
+          }}
+          onPointerMoveCapture={(e) => {
+            if (!isPointerDrawingRef.current || !activeLiveStrokeRef.current) return;
+            const rect = viewportContainerRef.current?.getBoundingClientRect();
+            if (!rect) return;
+            const wx = (e.clientX - rect.left - viewport.x) / viewport.zoom;
+            const wy = (e.clientY - rect.top - viewport.y) / viewport.zoom;
+            const pts = activeLiveStrokeRef.current.points;
+            const last = pts[pts.length - 1];
+            if (last && Math.hypot(wx - last[0], wy - last[1]) < 1.5) return;
+            pts.push([wx, wy, e.pressure || 0.5]);
+
+            const now = Date.now();
+            if (now - lastLivePushAtRef.current >= LIVE_STREAM_THROTTLE_MS) {
+              lastLivePushAtRef.current = now;
+              pushLiveStroke(activeBoard.id, activeLiveStrokeRef.current);
+            }
           }}
           onPointerUpCapture={() => {
             isPointerDrawingRef.current = false;
+            if (activeLiveStrokeRef.current) {
+              activeLiveStrokeRef.current = null;
+              pushLiveStroke(activeBoard.id, null);
+            }
             flushPendingRemote();
           }}
           onPointerCancelCapture={() => {
             isPointerDrawingRef.current = false;
+            if (activeLiveStrokeRef.current) {
+              activeLiveStrokeRef.current = null;
+              pushLiveStroke(activeBoard.id, null);
+            }
             flushPendingRemote();
           }}
           style={{
@@ -2603,7 +2666,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             top: viewport.y,
             width: WORLD_WIDTH * viewport.zoom,
             height: WORLD_HEIGHT * viewport.zoom,
-            zIndex: 5000,
+            zIndex: 300,
             pointerEvents: drawActive ? "auto" : "none",
             touchAction: "none",
           }}
@@ -2628,6 +2691,69 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           />
         </div>
 
+        {/* 2B. RUNTIME LIVE REMOTE STROKES OVERLAY (Shows partner device ink flowing live!) */}
+        {liveRemoteStrokes.length > 0 && (
+          <svg
+            viewBox={`0 0 ${WORLD_WIDTH} ${WORLD_HEIGHT}`}
+            style={{
+              position: "absolute",
+              left: viewport.x,
+              top: viewport.y,
+              width: WORLD_WIDTH * viewport.zoom,
+              height: WORLD_HEIGHT * viewport.zoom,
+              zIndex: 310,
+              pointerEvents: "none",
+              shapeRendering: "geometricPrecision",
+            }}
+          >
+            {liveRemoteStrokes.map((item) => {
+              const st = item.stroke;
+              if (!st || !Array.isArray(st.points) || st.points.length === 0) return null;
+              const penId: PenId = PEN_BY_ID[st.pen] ? st.pen : "pen";
+              const d = strokePath(penId, st.size || 4, st.points, false);
+              const tip = st.points[st.points.length - 1];
+              const isMultiply = !st.erase && PEN_BY_ID[penId]?.blend === "multiply";
+              return (
+                <g key={item.clientId}>
+                  {d ? (
+                    <path
+                      d={d}
+                      fill={st.erase ? (isDark ? "#0e0e11" : "#ffffff") : st.color}
+                      fillOpacity={st.erase ? 0.7 : st.opacity}
+                      style={isMultiply ? { mixBlendMode: "multiply" } : undefined}
+                    />
+                  ) : (
+                    <circle
+                      cx={st.points[0][0]}
+                      cy={st.points[0][1]}
+                      r={strokeDotRadius(st.size || 4)}
+                      fill={st.color}
+                      fillOpacity={st.opacity}
+                    />
+                  )}
+                  {tip && (
+                    <g>
+                      <circle
+                        cx={tip[0]}
+                        cy={tip[1]}
+                        r={Math.max(6, (st.size || 4) * 1.4)}
+                        fill="#ff5100"
+                        fillOpacity={0.22}
+                      />
+                      <circle
+                        cx={tip[0]}
+                        cy={tip[1]}
+                        r={Math.max(3, (st.size || 4) * 0.65)}
+                        fill="#ff5100"
+                      />
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        )}
+
         {/* 3. FLOATING PAGE HEADERS, BACKGROUND CUSTOMIZER & ARRANGE CONTROLS */}
         {activeBoard.items.map((item) => {
           const screenX = item.x * viewport.zoom + viewport.x;
@@ -2646,7 +2772,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 left: screenX,
                 top: screenY - 32,
                 width: Math.max(screenW, 180),
-                zIndex: isEditingBg ? 6500 : 6000,
+                zIndex: isEditingBg ? 450 : 400,
                 pointerEvents: "none",
               }}
               className="flex items-center justify-between gap-2"
@@ -2866,7 +2992,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         theme={workspace.theme}
         shortcuts={interactionMode === "draw"}
         collapsed={toolbarCollapsed}
-        onToggleCollapse={() => setToolbarCollapsed((c) => !c)}
         onCollapse={() => setToolbarCollapsed(true)}
         onExpand={() => setToolbarCollapsed(false)}
         onSelect={handleSelectTool}
@@ -2882,7 +3007,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
       {/* BOTTOM-RIGHT ZOOM & VIEWPORT HUD */}
       <div
-        className={`fixed bottom-5 right-3 sm:right-4 z-[6800] flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
+        className={`fixed bottom-5 right-3 sm:right-4 z-[65] flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl shadow-lg ${topBarClass}`}
       >
         <button
           type="button"
