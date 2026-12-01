@@ -2,6 +2,7 @@ import type { Stroke } from "drawesome";
 
 export type CanvasItemType = "page" | "image" | "pdf-page";
 export type PagePattern = "blank" | "dotted" | "lined" | "grid";
+export type CanvasStyle = "horizontal" | "vertical" | "infinite";
 
 export interface CanvasItem {
   id: string;
@@ -145,6 +146,8 @@ export interface MinecraftBoard {
   id: string;
   folderId: string | null;
   title: string;
+  canvasStyle?: CanvasStyle;
+  canvasStyleItemId?: string;
   strokes: Stroke[];
   items: CanvasItem[];
   shapes?: CanvasShape[];

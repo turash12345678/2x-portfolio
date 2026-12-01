@@ -28,6 +28,7 @@ export function createStarterBoard(
     id: uid("board"),
     folderId,
     title,
+    canvasStyle: "infinite",
     strokes: [],
     items: withStarterPage
       ? [

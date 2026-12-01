@@ -34,6 +34,7 @@ import {
   WORLD_WIDTH,
   type CanvasItem,
   type CanvasShape,
+  type CanvasStyle,
   type CanvasViewport,
   type MinecraftBoard,
   type MinecraftWorkspace,
@@ -94,6 +95,24 @@ const MAX_ZOOM = 4.5;
 const LIVE_POLL_INTERVAL_MS = 380;
 const LIVE_STREAM_THROTTLE_MS = 95;
 const GRID_STEP = 16;
+
+const CANVAS_STYLE_OPTIONS: Array<{
+  id: CanvasStyle;
+  label: string;
+  description: string;
+}> = [
+  { id: "horizontal", label: "Horizontal", description: "Landscape · 4:3" },
+  { id: "vertical", label: "Vertical", description: "Portrait · 3:4" },
+  { id: "infinite", label: "Infinite Canvas", description: "Open workspace" },
+];
+
+const CANVAS_STYLE_SIZES: Record<
+  Exclude<CanvasStyle, "infinite">,
+  { width: number; height: number }
+> = {
+  horizontal: { width: 1600, height: 1200 },
+  vertical: { width: 1200, height: 1600 },
+};
 
 const SHAPE_TOOLS: ShapeType[] = [
   "rectangle",
@@ -692,6 +711,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
   }, [workspace.boards, workspace.activeBoardId]);
 
   const activeShapes = useMemo(() => activeBoard.shapes || [], [activeBoard.shapes]);
+  const activeCanvasStyle = activeBoard.canvasStyle ?? "infinite";
   const selectedPrimaryShape = useMemo(
     () =>
       selectedShapeIds.length > 0
@@ -1013,6 +1033,96 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       showToast(`Added ${preset.label}`);
     },
     [activeBoard.items, findNextPlacement, updateActiveBoard, showToast]
+  );
+
+  const handleCanvasStyleChange = useCallback(
+    (style: CanvasStyle) => {
+      if (style === activeCanvasStyle) {
+        setShowPageMenu(false);
+        setShowMobileSheet(false);
+        return;
+      }
+
+      if (style === "infinite") {
+        const canvasStyleItemId = activeBoard.canvasStyleItemId;
+        updateActiveBoard(
+          (board) => ({
+            ...board,
+            canvasStyle: style,
+            canvasStyleItemId: undefined,
+            items: canvasStyleItemId
+              ? board.items.filter((item) => item.id !== canvasStyleItemId)
+              : board.items,
+          }),
+          80
+        );
+
+        const container = viewportContainerRef.current;
+        const vw = container?.clientWidth || window.innerWidth;
+        const vh = container?.clientHeight || window.innerHeight;
+        setViewport((current) => ({
+          ...current,
+          x: vw / 2 - WORLD_CENTER_X * current.zoom,
+          y: vh / 2 - WORLD_CENTER_Y * current.zoom,
+        }));
+        showToast("Infinite canvas selected");
+      } else {
+        const { width, height } = CANVAS_STYLE_SIZES[style];
+        const existingPage = activeBoard.items.find(
+          (item) => item.id === activeBoard.canvasStyleItemId && item.type === "page"
+        );
+        const pageId = existingPage?.id ?? uid("canvas");
+        const canvasPage: CanvasItem = {
+          id: pageId,
+          type: "page",
+          title: `${style === "horizontal" ? "Horizontal" : "Vertical"} Canvas`,
+          x: WORLD_CENTER_X - width / 2,
+          y: WORLD_CENTER_Y - height / 2,
+          width,
+          height,
+          zIndex: existingPage?.zIndex ?? 1,
+          locked: true,
+          pagePattern: "blank",
+          pageColor: "#ffffff",
+        };
+
+        updateActiveBoard(
+          (board) => ({
+            ...board,
+            canvasStyle: style,
+            canvasStyleItemId: pageId,
+            items: existingPage
+              ? board.items.map((item) => (item.id === pageId ? canvasPage : item))
+              : [...board.items, canvasPage],
+          }),
+          80
+        );
+
+        const container = viewportContainerRef.current;
+        const vw = container?.clientWidth || window.innerWidth;
+        const vh = container?.clientHeight || window.innerHeight;
+        const zoom = clampZoom(
+          Math.min(viewport.zoom, (vw - 120) / width, (vh - 180) / height)
+        );
+        setViewport({
+          x: vw / 2 - WORLD_CENTER_X * zoom,
+          y: vh / 2 - WORLD_CENTER_Y * zoom,
+          zoom,
+        });
+        showToast(`${style === "horizontal" ? "Horizontal" : "Vertical"} canvas selected`);
+      }
+
+      setSelectedItemId(null);
+      setShowPageMenu(false);
+      setShowMobileSheet(false);
+    },
+    [
+      activeBoard,
+      activeCanvasStyle,
+      showToast,
+      updateActiveBoard,
+      viewport.zoom,
+    ]
   );
 
   const handleUpdatePageStyle = useCallback(
@@ -2390,11 +2500,20 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     const src = workspace.boards.find((b) => b.id === boardId);
     if (!src) return;
     const now = Date.now();
+    const duplicatedItemIds = new Map<string, string>();
+    const items = src.items.map((item) => {
+      const id = uid(item.type);
+      duplicatedItemIds.set(item.id, id);
+      return { ...item, id };
+    });
     const copy: MinecraftBoard = {
       ...src,
       id: uid("board"),
       title: `${src.title} (Copy)`,
-      items: src.items.map((it) => ({ ...it, id: uid(it.type) })),
+      items,
+      canvasStyleItemId: src.canvasStyleItemId
+        ? duplicatedItemIds.get(src.canvasStyleItemId)
+        : undefined,
       shapes: (src.shapes || []).map((sh) => ({ ...sh, id: uid("shape") })),
       strokes: [...src.strokes],
       createdAt: now,
@@ -2423,10 +2542,17 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
   // Item actions
   const handleDeleteItem = (itemId: string) => {
-    updateActiveBoard(
-      (b) => ({ ...b, items: b.items.filter((it) => it.id !== itemId) }),
-      80
-    );
+    updateActiveBoard((board) => {
+      const nextBoard = {
+        ...board,
+        items: board.items.filter((item) => item.id !== itemId),
+      };
+      if (board.canvasStyleItemId === itemId) {
+        nextBoard.canvasStyle = "infinite";
+        nextBoard.canvasStyleItemId = undefined;
+      }
+      return nextBoard;
+    }, 80);
     if (selectedItemId === itemId) setSelectedItemId(null);
     if (editingPageStyleId === itemId) setEditingPageStyleId(null);
   };
@@ -2802,7 +2928,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             </button>
           </div>
 
-          {/* Right Cluster (Desktop): Page, Camera, Image, PDF, Theme, Export */}
+          {/* Right Cluster (Desktop): Canvas, Camera, Image, PDF, Theme, Export */}
           <div
             className={`pointer-events-auto hidden md:flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl shadow-lg shrink-0 ${topBarClass}`}
           >
@@ -2816,7 +2942,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                 className={`h-8 px-2 rounded-full flex items-center gap-1 text-[12px] font-medium cursor-pointer ${
                   showPageMenu ? "bg-[#ff5100] text-white" : pillBtnClass
                 }`}
-                title="Add Page"
+                title="Canvas Style and Pages"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                   <path
@@ -2831,7 +2957,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                     strokeLinecap="round"
                   />
                 </svg>
-                <span className="hidden xl:inline">Page</span>
+                <span className="hidden xl:inline">Canvas</span>
               </button>
 
               <AnimatePresence>
@@ -2840,12 +2966,34 @@ export default function Minecraft({ onBack }: MinecraftProps) {
                     initial={{ opacity: 0, y: 6, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                    className={`absolute right-0 top-[calc(100%+10px)] w-[224px] rounded-2xl border p-1.5 shadow-2xl backdrop-blur-xl z-50 ${
+                    className={`absolute right-0 top-[calc(100%+10px)] w-[252px] rounded-2xl border p-1.5 shadow-2xl backdrop-blur-xl z-50 ${
                       isDark
                         ? "bg-[#1a1a1e]/95 border-white/10 text-white"
                         : "bg-white/95 border-black/10 text-[#1a1a1a]"
                     }`}
                   >
+                    <p className="px-2.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider opacity-50">
+                      Canvas Style
+                    </p>
+                    {CANVAS_STYLE_OPTIONS.map((style) => (
+                      <button
+                        key={style.id}
+                        type="button"
+                        aria-pressed={activeCanvasStyle === style.id}
+                        onClick={() => handleCanvasStyleChange(style.id)}
+                        className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between text-left cursor-pointer ${
+                          activeCanvasStyle === style.id
+                            ? "bg-[#ff5100]/10 text-[#ff5100]"
+                            : isDark
+                            ? "hover:bg-white/10"
+                            : "hover:bg-black/[0.04]"
+                        }`}
+                      >
+                        <span className="text-[12.5px] font-medium">{style.label}</span>
+                        <span className="text-[11px] opacity-55">{style.description}</span>
+                      </button>
+                    ))}
+                    <div className="my-1 border-t border-current/10" />
                     <p className="px-2.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider opacity-50">
                       Insert Page
                     </p>
@@ -3074,7 +3222,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", stiffness: 420, damping: 36 }}
-              className={`fixed bottom-0 left-0 right-0 z-[100] rounded-t-[28px] border-t p-5 pb-8 shadow-2xl md:hidden ${
+              className={`fixed bottom-0 left-0 right-0 z-[100] max-h-[85vh] overflow-y-auto rounded-t-[28px] border-t p-5 pb-8 shadow-2xl md:hidden ${
                 isDark
                   ? "bg-[#16161a] border-white/10 text-white"
                   : "bg-white border-black/10 text-[#1a1a1a]"
@@ -3082,6 +3230,33 @@ export default function Minecraft({ onBack }: MinecraftProps) {
             >
               <div className="w-10 h-1 rounded-full bg-current/20 mx-auto mb-4" />
               <p className="text-[14px] font-bold mb-3">Insert & File</p>
+              <p className="text-[10.5px] font-semibold uppercase tracking-wider opacity-50 mb-2">
+                Canvas Style
+              </p>
+              <div className="grid grid-cols-3 gap-1.5 mb-4">
+                {CANVAS_STYLE_OPTIONS.map((style) => (
+                  <button
+                    key={style.id}
+                    type="button"
+                    aria-pressed={activeCanvasStyle === style.id}
+                    onClick={() => handleCanvasStyleChange(style.id)}
+                    className={`min-w-0 px-2 py-2 rounded-xl text-left cursor-pointer ${
+                      activeCanvasStyle === style.id
+                        ? "bg-[#ff5100]/10 text-[#ff5100]"
+                        : isDark
+                        ? "bg-white/8"
+                        : "bg-[#f4f4f6]"
+                    }`}
+                  >
+                    <span className="block truncate text-[11px] font-semibold">
+                      {style.label}
+                    </span>
+                    <span className="block truncate text-[9px] opacity-60">
+                      {style.description}
+                    </span>
+                  </button>
+                ))}
+              </div>
               <div className="grid grid-cols-2 gap-2.5 mb-4">
                 <button
                   type="button"

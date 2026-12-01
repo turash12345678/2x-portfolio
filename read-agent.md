@@ -154,7 +154,7 @@ Whenever you finish working, want to sync progress, or want the AI to update thi
 
 ---
 
-## 📜 8. Recent Progress & Living State (Last Updated: 2026-10-06 12:35)
+## 📜 8. Recent Progress & Living State (Last Updated: 2026-11-30)
 
 ### ✅ Completed Milestones:
 1. **Figma Canvas — Complete 10MS Detailed Case Study Frame (`Desktop - 8`):**
@@ -502,8 +502,13 @@ Whenever you finish working, want to sync progress, or want the AI to update thi
       - Inline double-click text editing with `Hand` (`Caveat`), `Sans` (`Inter`), and `Code` (`JetBrains Mono`) fonts, 4 corner resize + rotation handles, Shift multi-select, arrow-key nudge, copy/paste/duplicate, unified Undo/Redo, and floating Excalidraw style inspector.
     - **Power UX & Cloud Sync (`src/components/Minecraft/CommandPaletteModal.tsx`, `api/minecraft.ts`):** Added Snap-to-Grid (`G`), Zen Mode (`Alt+Z`), interactive Minimap, Command Palette (`Cmd/Ctrl+K`), portable `.minecraft.json` scene Save/Load, full-board PNG export including all shapes, and safe Turso `shapes` column migration for real-time cross-device sync.
 
+31. **Minecraft Canvas Style Selector (2026-11-30):**
+    - Added per-board **Horizontal**, **Vertical**, and **Infinite Canvas** styles in desktop and mobile controls. Landscape/portrait styles create a centered, locked 4:3 or 3:4 canvas page and fit it to the viewport; switching to Infinite removes only that generated page.
+    - Persisted canvas style with board data, preserved the style-page reference when duplicating boards, and reset the style if its generated page is deleted.
+
 ### 📌 Current Status:
 - Job tracker verified at **723 applied applications** (SL #1 to SL #723).
+- Minecraft boards now support persistent Horizontal, Vertical, and Infinite Canvas styles on desktop and mobile.
 - Direct Gmail Cold Email Outreach at **50/50 verified sent emails** with resume attached.
 - **Grand Total Outreach:** **773 job applications / studio contacts** dispatched.
 - **Unified Master Execution Queue:** 87 remaining verified deduplicated targets ready in `unified_master_queue.json` (`SL #724` to `SL #810`).
