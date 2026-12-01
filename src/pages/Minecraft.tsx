@@ -101,18 +101,10 @@ const CANVAS_STYLE_OPTIONS: Array<{
   label: string;
   description: string;
 }> = [
-  { id: "horizontal", label: "Horizontal", description: "Landscape · 4:3" },
-  { id: "vertical", label: "Vertical", description: "Portrait · 3:4" },
-  { id: "infinite", label: "Infinite Canvas", description: "Open workspace" },
+  { id: "horizontal", label: "Horizontal", description: "Pan left to right" },
+  { id: "vertical", label: "Vertical", description: "Pan top to bottom" },
+  { id: "infinite", label: "Infinite Canvas", description: "Pan in both directions" },
 ];
-
-const CANVAS_STYLE_SIZES: Record<
-  Exclude<CanvasStyle, "infinite">,
-  { width: number; height: number }
-> = {
-  horizontal: { width: 1600, height: 1200 },
-  vertical: { width: 1200, height: 1600 },
-};
 
 const SHAPE_TOOLS: ShapeType[] = [
   "rectangle",
@@ -131,6 +123,46 @@ function isShapeTool(mode: CanvasToolMode): mode is ShapeType {
 
 function clampZoom(z: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+}
+
+function keepViewportOnCanvasAxis(
+  current: CanvasViewport,
+  next: CanvasViewport,
+  style: CanvasStyle,
+  width: number,
+  height: number
+): CanvasViewport {
+  if (style === "horizontal") {
+    const worldY = (height / 2 - current.y) / current.zoom;
+    return { ...next, y: height / 2 - worldY * next.zoom };
+  }
+  if (style === "vertical") {
+    const worldX = (width / 2 - current.x) / current.zoom;
+    return { ...next, x: width / 2 - worldX * next.zoom };
+  }
+  return next;
+}
+
+function isLegacyStarterPage(item: CanvasItem): boolean {
+  return (
+    item.type === "page" &&
+    item.title === "Page 1" &&
+    item.width === 820 &&
+    item.height === 1040 &&
+    item.x === WORLD_CENTER_X - 410 &&
+    item.y === WORLD_CENTER_Y - 520 &&
+    item.zIndex === 1 &&
+    (item.pagePattern ?? "blank") === "blank" &&
+    (item.pageColor ?? "#ffffff") === "#ffffff"
+  );
+}
+
+function removeAutomaticCanvasPages(board: MinecraftBoard): MinecraftBoard {
+  const items = board.items.filter(
+    (item) => item.id !== board.canvasStyleItemId && !isLegacyStarterPage(item)
+  );
+  if (!board.canvasStyleItemId && items.length === board.items.length) return board;
+  return { ...board, canvasStyleItemId: undefined, items };
 }
 
 function isDarkHex(hex: string): boolean {
@@ -712,6 +744,14 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
   const activeShapes = useMemo(() => activeBoard.shapes || [], [activeBoard.shapes]);
   const activeCanvasStyle = activeBoard.canvasStyle ?? "infinite";
+  const activeCanvasItems = useMemo(
+    () =>
+      activeBoard.items.filter(
+        (item) =>
+          item.id !== activeBoard.canvasStyleItemId && !isLegacyStarterPage(item)
+      ),
+    [activeBoard.items, activeBoard.canvasStyleItemId]
+  );
   const selectedPrimaryShape = useMemo(
     () =>
       selectedShapeIds.length > 0
@@ -876,6 +916,13 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     [scheduleCloudPush]
   );
 
+  useEffect(() => {
+    if (!hydrated || !activeBoard) return;
+    const cleanedBoard = removeAutomaticCanvasPages(activeBoard);
+    if (cleanedBoard === activeBoard) return;
+    updateActiveBoard(() => cleanedBoard, 80);
+  }, [activeBoard, hydrated, updateActiveBoard]);
+
   // Shape mutation with Undo/Redo snapshot support
   const mutateShapes = useCallback(
     (
@@ -1037,80 +1084,27 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
   const handleCanvasStyleChange = useCallback(
     (style: CanvasStyle) => {
-      if (style === activeCanvasStyle) {
+      const hasAutomaticPages =
+        Boolean(activeBoard.canvasStyleItemId) ||
+        activeBoard.items.some(isLegacyStarterPage);
+      if (style === activeCanvasStyle && !hasAutomaticPages) {
         setShowPageMenu(false);
         setShowMobileSheet(false);
         return;
       }
 
-      if (style === "infinite") {
-        const canvasStyleItemId = activeBoard.canvasStyleItemId;
-        updateActiveBoard(
-          (board) => ({
-            ...board,
-            canvasStyle: style,
-            canvasStyleItemId: undefined,
-            items: canvasStyleItemId
-              ? board.items.filter((item) => item.id !== canvasStyleItemId)
-              : board.items,
-          }),
-          80
-        );
-
-        const container = viewportContainerRef.current;
-        const vw = container?.clientWidth || window.innerWidth;
-        const vh = container?.clientHeight || window.innerHeight;
-        setViewport((current) => ({
-          ...current,
-          x: vw / 2 - WORLD_CENTER_X * current.zoom,
-          y: vh / 2 - WORLD_CENTER_Y * current.zoom,
-        }));
-        showToast("Infinite canvas selected");
-      } else {
-        const { width, height } = CANVAS_STYLE_SIZES[style];
-        const existingPage = activeBoard.items.find(
-          (item) => item.id === activeBoard.canvasStyleItemId && item.type === "page"
-        );
-        const pageId = existingPage?.id ?? uid("canvas");
-        const canvasPage: CanvasItem = {
-          id: pageId,
-          type: "page",
-          title: `${style === "horizontal" ? "Horizontal" : "Vertical"} Canvas`,
-          x: WORLD_CENTER_X - width / 2,
-          y: WORLD_CENTER_Y - height / 2,
-          width,
-          height,
-          zIndex: existingPage?.zIndex ?? 1,
-          locked: true,
-          pagePattern: "blank",
-          pageColor: "#ffffff",
-        };
-
-        updateActiveBoard(
-          (board) => ({
-            ...board,
-            canvasStyle: style,
-            canvasStyleItemId: pageId,
-            items: existingPage
-              ? board.items.map((item) => (item.id === pageId ? canvasPage : item))
-              : [...board.items, canvasPage],
-          }),
-          80
-        );
-
-        const container = viewportContainerRef.current;
-        const vw = container?.clientWidth || window.innerWidth;
-        const vh = container?.clientHeight || window.innerHeight;
-        const zoom = clampZoom(
-          Math.min(viewport.zoom, (vw - 120) / width, (vh - 180) / height)
-        );
-        setViewport({
-          x: vw / 2 - WORLD_CENTER_X * zoom,
-          y: vh / 2 - WORLD_CENTER_Y * zoom,
-          zoom,
-        });
-        showToast(`${style === "horizontal" ? "Horizontal" : "Vertical"} canvas selected`);
-      }
+      updateActiveBoard(
+        (board) => ({
+          ...removeAutomaticCanvasPages(board),
+          canvasStyle: style,
+        }),
+        80
+      );
+      showToast(
+        style === "infinite"
+          ? "Canvas pans in both directions"
+          : `${style === "horizontal" ? "Horizontal" : "Vertical"} canvas selected`
+      );
 
       setSelectedItemId(null);
       setShowPageMenu(false);
@@ -1121,7 +1115,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       activeCanvasStyle,
       showToast,
       updateActiveBoard,
-      viewport.zoom,
     ]
   );
 
@@ -1676,24 +1669,38 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           const nextZoom = clampZoom(v.zoom * factor);
           const worldX = (cursorX - v.x) / v.zoom;
           const worldY = (cursorY - v.y) / v.zoom;
-          return {
-            zoom: nextZoom,
-            x: cursorX - worldX * nextZoom,
-            y: cursorY - worldY * nextZoom,
-          };
+          return keepViewportOnCanvasAxis(
+            v,
+            {
+              zoom: nextZoom,
+              x: cursorX - worldX * nextZoom,
+              y: cursorY - worldY * nextZoom,
+            },
+            activeCanvasStyle,
+            el.clientWidth,
+            el.clientHeight
+          );
         });
       } else {
-        setViewport((v) => ({
-          ...v,
-          x: v.x - (e.shiftKey ? e.deltaY : e.deltaX),
-          y: v.y - (e.shiftKey ? 0 : e.deltaY),
-        }));
+        setViewport((v) => {
+          if (activeCanvasStyle === "horizontal") {
+            return { ...v, x: v.x - (e.deltaX || e.deltaY) };
+          }
+          if (activeCanvasStyle === "vertical") {
+            return { ...v, y: v.y - (e.deltaY || e.deltaX) };
+          }
+          return {
+            ...v,
+            x: v.x - (e.shiftKey ? e.deltaY : e.deltaX),
+            y: v.y - (e.shiftKey ? 0 : e.deltaY),
+          };
+        });
       }
     };
 
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [activeCanvasStyle]);
 
   const zoomBy = useCallback((multiplier: number) => {
     const el = viewportContainerRef.current;
@@ -1703,13 +1710,19 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       const nextZoom = clampZoom(v.zoom * multiplier);
       const worldX = (vw / 2 - v.x) / v.zoom;
       const worldY = (vh / 2 - v.y) / v.zoom;
-      return {
-        zoom: nextZoom,
-        x: vw / 2 - worldX * nextZoom,
-        y: vh / 2 - worldY * nextZoom,
-      };
+      return keepViewportOnCanvasAxis(
+        v,
+        {
+          zoom: nextZoom,
+          x: vw / 2 - worldX * nextZoom,
+          y: vh / 2 - worldY * nextZoom,
+        },
+        activeCanvasStyle,
+        vw,
+        vh
+      );
     });
-  }, []);
+  }, [activeCanvasStyle]);
 
   // Ground-truth native multi-touch pinch-to-zoom & pan
   useEffect(() => {
@@ -1751,9 +1764,17 @@ export default function Minecraft({ onBack }: MinecraftProps) {
           (start.midY - rect.top - start.origViewport.y) / start.origViewport.zoom;
 
         setViewport({
-          zoom: nextZoom,
-          x: midX - rect.left - worldMidX * nextZoom,
-          y: midY - rect.top - worldMidY * nextZoom,
+          ...keepViewportOnCanvasAxis(
+            start.origViewport,
+            {
+              zoom: nextZoom,
+              x: midX - rect.left - worldMidX * nextZoom,
+              y: midY - rect.top - worldMidY * nextZoom,
+            },
+            activeCanvasStyle,
+            el.clientWidth,
+            el.clientHeight
+          ),
         });
       }
     };
@@ -1776,7 +1797,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       el.removeEventListener("touchend", onTouchEnd);
       el.removeEventListener("touchcancel", onTouchEnd);
     };
-  }, []);
+  }, [activeCanvasStyle]);
 
   useEffect(() => {
     if (activeTool === "draw") {
@@ -1912,8 +1933,14 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       const dy = e.clientY - panDragRef.current.startY;
       setViewport((v) => ({
         ...v,
-        x: panDragRef.current!.origX + dx,
-        y: panDragRef.current!.origY + dy,
+        x:
+          activeCanvasStyle === "vertical"
+            ? v.x
+            : panDragRef.current!.origX + dx,
+        y:
+          activeCanvasStyle === "horizontal"
+            ? v.y
+            : panDragRef.current!.origY + dy,
       }));
       return;
     }
@@ -2465,7 +2492,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
 
   const handleCreateBoard = (folderId: string | null) => {
     const count = workspace.boards.length + 1;
-    const newBoard = createStarterBoard(`Canvas ${count}`, folderId, true);
+    const newBoard = createStarterBoard(`Canvas ${count}`, folderId);
     setWorkspace((prev) => ({
       ...prev,
       boards: [newBoard, ...prev.boards],
@@ -2500,10 +2527,8 @@ export default function Minecraft({ onBack }: MinecraftProps) {
     const src = workspace.boards.find((b) => b.id === boardId);
     if (!src) return;
     const now = Date.now();
-    const duplicatedItemIds = new Map<string, string>();
-    const items = src.items.map((item) => {
+    const items = removeAutomaticCanvasPages(src).items.map((item) => {
       const id = uid(item.type);
-      duplicatedItemIds.set(item.id, id);
       return { ...item, id };
     });
     const copy: MinecraftBoard = {
@@ -2511,9 +2536,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       id: uid("board"),
       title: `${src.title} (Copy)`,
       items,
-      canvasStyleItemId: src.canvasStyleItemId
-        ? duplicatedItemIds.get(src.canvasStyleItemId)
-        : undefined,
+      canvasStyleItemId: undefined,
       shapes: (src.shapes || []).map((sh) => ({ ...sh, id: uid("shape") })),
       strokes: [...src.strokes],
       createdAt: now,
@@ -2548,7 +2571,6 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         items: board.items.filter((item) => item.id !== itemId),
       };
       if (board.canvasStyleItemId === itemId) {
-        nextBoard.canvasStyle = "infinite";
         nextBoard.canvasStyleItemId = undefined;
       }
       return nextBoard;
@@ -3405,7 +3427,7 @@ export default function Minecraft({ onBack }: MinecraftProps) {
         }}
       >
         {/* 1. CANVAS ITEMS LAYER (Pages, Images, Camera Captures, PDFs) */}
-        {activeBoard.items.map((item) => {
+        {activeCanvasItems.map((item) => {
           const isSelected = selectedItemId === item.id && activeTool === "select";
           const screenX = item.x * viewport.zoom + viewport.x;
           const screenY = item.y * viewport.zoom + viewport.y;
@@ -3897,18 +3919,27 @@ export default function Minecraft({ onBack }: MinecraftProps) {
       {/* INTERACTIVE CANVAS MINIMAP */}
       {!zenMode && showMinimap && (
         <CanvasMinimap
-          items={activeBoard.items}
+          items={activeCanvasItems}
           shapes={activeShapes}
           viewport={viewport}
           isDark={isDark}
           onJumpToWorld={(wx, wy) => {
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-            setViewport((v) => ({
-              ...v,
-              x: vw / 2 - wx * v.zoom,
-              y: vh / 2 - wy * v.zoom,
-            }));
+            const el = viewportContainerRef.current;
+            const vw = el?.clientWidth || window.innerWidth;
+            const vh = el?.clientHeight || window.innerHeight;
+            setViewport((v) =>
+              keepViewportOnCanvasAxis(
+                v,
+                {
+                  ...v,
+                  x: vw / 2 - wx * v.zoom,
+                  y: vh / 2 - wy * v.zoom,
+                },
+                activeCanvasStyle,
+                vw,
+                vh
+              )
+            );
           }}
         />
       )}

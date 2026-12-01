@@ -2,8 +2,6 @@ import {
   type MinecraftBoard,
   type MinecraftFolder,
   type MinecraftWorkspace,
-  WORLD_CENTER_X,
-  WORLD_CENTER_Y,
 } from "@/types/minecraft";
 
 const DB_NAME = "2x-minecraft-studio-db";
@@ -18,34 +16,16 @@ export function uid(prefix = "id"): string {
 
 export function createStarterBoard(
   title = "Untitled Canvas",
-  folderId: string | null = null,
-  withStarterPage = true
+  folderId: string | null = null
 ): MinecraftBoard {
   const now = Date.now();
-  const pageW = 820;
-  const pageH = 1040;
   return {
     id: uid("board"),
     folderId,
     title,
     canvasStyle: "infinite",
     strokes: [],
-    items: withStarterPage
-      ? [
-          {
-            id: uid("page"),
-            type: "page",
-            title: "Page 1",
-            x: WORLD_CENTER_X - pageW / 2,
-            y: WORLD_CENTER_Y - pageH / 2,
-            width: pageW,
-            height: pageH,
-            zIndex: 1,
-            pagePattern: "blank",
-            pageColor: "#ffffff",
-          },
-        ]
-      : [],
+    items: [],
     shapes: [],
     viewport: {
       x: 0,
@@ -64,7 +44,7 @@ export function createDefaultWorkspace(): MinecraftWorkspace {
     { id: "folder_pdfs", name: "PDF Notes", color: "#2563eb", createdAt: now + 1 },
     { id: "folder_captures", name: "Phone Captures", color: "#16a34a", createdAt: now + 2 },
   ];
-  const starterBoard = createStarterBoard("Welcome Canvas", "folder_sketches", true);
+  const starterBoard = createStarterBoard("Welcome Canvas", "folder_sketches");
 
   return {
     folders,
