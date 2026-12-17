@@ -21,14 +21,10 @@ export default function Build({
 
   return (
     <div className="min-h-screen bg-[#fefefe]" style={{ fontFamily: "Inter, sans-serif" }}>
-      <header className="fixed top-0 left-0 right-0 w-full z-50 px-3 pt-3 sm:px-6 sm:pt-4 lg:px-[27px]">
-        <div className="w-full max-w-[1440px] mx-auto">
-          <NavbarV2 active="build" onPlayground={onPlayground} onBuild={() => window.scrollTo({ top: 0, behavior: "smooth" })} />
-        </div>
-      </header>
+      <NavbarV2 active="build" onPlayground={onPlayground} onBuild={() => window.scrollTo({ top: 0, behavior: "smooth" })} />
 
       {/* Build section — things I built, with full detail pages */}
-      <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-[150px] sm:pt-[152px] md:pt-[160px] pb-16 md:pb-24">
+      <main className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-[104px] sm:pt-[116px] pb-32 md:pb-36">
         <div className="max-w-[1200px] mx-auto mb-8 sm:mb-10 md:mb-14">
           <p className="text-[13px] md:text-[14px] font-medium tracking-[0.08em] text-[#999999]">BUILD ✦</p>
           <h2 className="mt-2 text-[28px] sm:text-[32px] md:text-[44px] font-semibold tracking-[-0.02em] leading-[1.1] text-black">Things I built.</h2>

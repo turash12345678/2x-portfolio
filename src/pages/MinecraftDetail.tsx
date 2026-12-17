@@ -43,12 +43,10 @@ function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
 export default function MinecraftDetail({ onBack, onOpenCanvas }: MinecraftDetailProps) {
   return (
     <div className="min-h-screen bg-[#fefefe] text-[#111111]" style={{ fontFamily: "Inter, sans-serif" }}>
-      <header className="w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-[27px] pt-3 sm:pt-4">
-        <NavbarV2 active="build" onBuild={onBack} showSubPills={false} />
-      </header>
+      <NavbarV2 active="build" onBuild={onBack} />
 
-      <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 pb-16 sm:pb-24">
-        <section className="pt-10 sm:pt-20 lg:pt-24 max-w-[1200px]">
+      <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 pb-32 sm:pb-36">
+        <section className="pt-[104px] sm:pt-[132px] lg:pt-[144px] max-w-[1200px]">
           <p className="text-[13px] sm:text-[14px] font-medium tracking-[0.08em] text-[#999999]">BUILD ✦ INFINITE CANVAS</p>
           <h1 className="mt-4 text-[44px] sm:text-[76px] lg:text-[88px] font-semibold tracking-[-0.03em] leading-[1.02]">Minecraft.</h1>
           <p className="mt-2 text-[24px] sm:text-[40px] font-medium tracking-[-0.02em] leading-[1.15] text-[#999999]">Draw, build and play on an endless canvas.</p>

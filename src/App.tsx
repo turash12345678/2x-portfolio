@@ -347,25 +347,25 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-full bg-[#fefefe]" style={{ fontFamily: "Inter, sans-serif" }}>
+    <div className="min-h-full bg-[#fefefe] pb-28" style={{ fontFamily: "Inter, sans-serif" }}>
 
-      {/* Black navbar from Figma ("nev - dark") */}
-      <header className="fixed top-0 left-0 right-0 w-full z-50 px-3 pt-3 sm:px-6 sm:pt-4 lg:px-[27px]">
-        <div className="w-full max-w-[1440px] mx-auto">
-          {NAVBAR_VERSION === 2 ? (
-            <NavbarV2
-              active="playground"
-              onPlayground={scrollToPlayground}
-              onBuild={openBuild}
-            />
-          ) : (
+      {/* Two-state navbar: logo + Contact on top, black floating bar at the bottom after scroll */}
+      {NAVBAR_VERSION === 2 ? (
+        <NavbarV2
+          active="playground"
+          onPlayground={scrollToPlayground}
+          onBuild={openBuild}
+        />
+      ) : (
+        <header className="fixed top-0 left-0 right-0 w-full z-50 px-3 pt-3 sm:px-6 sm:pt-4 lg:px-[27px]">
+          <div className="w-full max-w-[1440px] mx-auto">
             <Component property1="nev - dark" className="w-full" />
-          )}
-        </div>
-      </header>
+          </div>
+        </header>
+      )}
 
       {/* Hero */}
-      <section className="relative pt-[158px] sm:pt-[152px] md:pt-[160px] pb-10 sm:pb-14 md:pb-18 flex items-center justify-center overflow-hidden min-h-[500px] md:min-h-[640px] w-full">
+      <section className="relative pt-[92px] sm:pt-[104px] pb-10 sm:pb-14 md:pb-18 flex items-center justify-center overflow-hidden min-h-[500px] md:min-h-[640px] w-full">
         <div className="absolute inset-0">
           <DotGrid
             dotSize={4} gap={10} baseColor="#fbfbfb" activeColor="#a29eb3"
@@ -504,7 +504,7 @@ export default function App() {
       </section>
 
       {/* Cards section */}
-      <section id="playground" className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pb-16 md:pb-24 scroll-mt-[150px] sm:scroll-mt-[150px]">
+      <section id="playground" className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pb-16 md:pb-24 scroll-mt-6">
 
         <div className="flex items-center justify-between mb-5 md:mb-7 anime-reveal">
           <div className="bg-[rgba(132,132,132,0.08)] p-1 rounded-full flex items-center gap-0.5">
