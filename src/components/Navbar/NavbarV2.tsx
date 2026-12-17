@@ -123,7 +123,7 @@ export default function NavbarV2() {
         </a>
 
         <div
-          className="flex font-medium gap-2.5 xs:gap-3.5 sm:gap-5 items-center leading-normal not-italic text-[13px] xs:text-[14px] sm:text-[16px] md:text-[18px] tracking-[-0.4px] sm:tracking-[-0.5516px] whitespace-nowrap"
+          className="flex font-medium gap-2 xs:gap-3 sm:gap-5 items-center leading-normal not-italic text-[12px] xs:text-[14px] sm:text-[16px] md:text-[18px] tracking-[-0.4px] sm:tracking-[-0.5516px] whitespace-nowrap"
           style={{ fontFamily: "Inter, sans-serif" }}
         >
           <a
@@ -161,6 +161,13 @@ export default function NavbarV2() {
               )}
             </AnimatePresence>
           </div>
+
+          <a
+            href="#build"
+            className="text-black transition-colors hover:text-[#ff5100]"
+          >
+            Build
+          </a>
         </div>
       </div>
 

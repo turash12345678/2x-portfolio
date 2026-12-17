@@ -28,6 +28,7 @@ import imgVideoThumb2 from "@/imports/Desktop3/9404713afb5bab1fa0aba27e8f5b6f787
 
 const Minecraft = lazy(() => import("@/pages/Minecraft"));
 const DepthPlus = lazy(() => import("@/pages/DepthPlus"));
+const MinecraftDetail = lazy(() => import("@/pages/MinecraftDetail"));
 
 const ACCESS_KEY = "200836";
 
@@ -37,7 +38,19 @@ function isDepthPlusLocation(): boolean {
   if (typeof window === "undefined") return false;
   const path = window.location.pathname.toLowerCase();
   const hash = window.location.hash.toLowerCase();
-  return path === "/depth-plus" || hash === "#depth-plus";
+  return (
+    path === "/depth-plus" ||
+    path === "/build/depth-plus" ||
+    hash === "#depth-plus" ||
+    hash === "#build/depth-plus"
+  );
+}
+
+function isMinecraftDetailLocation(): boolean {
+  if (typeof window === "undefined") return false;
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  return path === "/build/minecraft" || hash === "#build/minecraft";
 }
 
 function isMinecraftLocation(): boolean {
@@ -71,13 +84,15 @@ export default function App() {
   // Synchronous state initialization from local cache for instant render on reload
   const [content, setContent] = useState<SiteContent>(getCachedContent);
   const [page, setPage] = useState<
-    "home" | "dashboard" | "minecraft" | "depth-plus"
+    "home" | "dashboard" | "minecraft" | "depth-plus" | "minecraft-detail"
   >(() =>
-    isMinecraftLocation()
-      ? "minecraft"
-      : isDepthPlusLocation()
-        ? "depth-plus"
-        : "home"
+    isMinecraftDetailLocation()
+      ? "minecraft-detail"
+      : isMinecraftLocation()
+        ? "minecraft"
+        : isDepthPlusLocation()
+          ? "depth-plus"
+          : "home"
   );
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
@@ -105,6 +120,26 @@ export default function App() {
     } catch {}
   };
 
+  const openMinecraftDetail = () => {
+    setPage("minecraft-detail");
+    try {
+      window.history.pushState({}, "", "/build/minecraft");
+      window.scrollTo({ top: 0 });
+    } catch {}
+  };
+
+  const returnToBuild = () => {
+    setPage("home");
+    try {
+      window.history.pushState({}, "", "/#build");
+    } catch {}
+    window.setTimeout(() => {
+      document
+        .getElementById("build")
+        ?.scrollIntoView({ behavior: "smooth" });
+    }, 60);
+  };
+
   const returnToPlayground = () => {
     setPage("home");
     try {
@@ -127,11 +162,13 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       setPage(
-        isMinecraftLocation()
-          ? "minecraft"
-          : isDepthPlusLocation()
-            ? "depth-plus"
-            : "home"
+        isMinecraftDetailLocation()
+          ? "minecraft-detail"
+          : isMinecraftLocation()
+            ? "minecraft"
+            : isDepthPlusLocation()
+              ? "depth-plus"
+              : "home"
       );
     };
     window.addEventListener("popstate", onPopState);
@@ -140,6 +177,14 @@ export default function App() {
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("hashchange", onPopState);
     };
+  }, []);
+
+  useEffect(() => {
+    if (window.location.pathname.toLowerCase() === "/build") {
+      window.setTimeout(() => {
+        document.getElementById("build")?.scrollIntoView();
+      }, 80);
+    }
   }, []);
 
   // Lenis Smooth Scroll initialization (only active on home page so Minecraft canvas handles native wheel/touch)
@@ -243,7 +288,21 @@ export default function App() {
           </div>
         }
       >
-        <DepthPlus onBack={returnToPlayground} />
+        <DepthPlus onBack={returnToBuild} />
+      </Suspense>
+    );
+  }
+
+  if (page === "minecraft-detail") {
+    return (
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 bg-[#fefefe] flex items-center justify-center text-[13px] text-[#666] font-medium">
+            Loading Minecraft...
+          </div>
+        }
+      >
+        <MinecraftDetail onBack={returnToBuild} onOpenCanvas={openMinecraft} />
       </Suspense>
     );
   }
@@ -424,83 +483,6 @@ export default function App() {
       {/* Cards section */}
       <section id="playground" className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pb-16 md:pb-24">
 
-        {/* Playground covers — Depth Plus + Minecraft */}
-        <div className="max-w-[1200px] mx-auto flex flex-col gap-14 md:gap-20 mb-14 md:mb-20">
-          <motion.article
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-50px" }}
-            transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
-          >
-            <p className="text-[13px] md:text-[14px] font-medium tracking-[0.08em] text-[#999999]">
-              CASE STORY ✦ SHORT-FORM EDITING SYSTEM
-            </p>
-            <h2 className="mt-2 text-[26px] md:text-[34px] font-medium tracking-[-0.02em] leading-[1.15] text-black">
-              Depth Plus — editing system for creators
-            </h2>
-            <button
-              type="button"
-              onClick={openDepthPlus}
-              aria-label="Open Depth Plus case story"
-              className="group mt-5 relative block w-full overflow-hidden aspect-[2/1] min-h-[280px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5100]/60"
-              style={{
-                background:
-                  "radial-gradient(ellipse 60% 80% at 12% 0%, rgba(183,166,232,0.95) 0%, rgba(183,166,232,0) 60%), radial-gradient(ellipse 55% 75% at 88% 8%, rgba(242,167,195,0.95) 0%, rgba(242,167,195,0) 62%), radial-gradient(ellipse 55% 80% at 92% 100%, rgba(255,209,134,0.95) 0%, rgba(255,209,134,0) 60%), radial-gradient(ellipse 70% 90% at 38% 108%, rgba(237,125,49,0.95) 0%, rgba(237,125,49,0) 65%), linear-gradient(135deg, #f59a4e 0%, #f28c4b 55%, #ed7d31 100%)",
-              }}
-            >
-              <span className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-500 group-hover:scale-[1.02]">
-                <span className="text-white text-[38px] sm:text-[56px] md:text-[64px] font-semibold tracking-[-0.02em] leading-none">
-                  Depth Plus ✦
-                </span>
-                <span className="mt-4 text-white/95 text-[11px] sm:text-[13px] md:text-[15px] font-medium tracking-[0.12em]">
-                  MODE A — DEPTH&nbsp;&nbsp;·&nbsp;&nbsp;MODE B — FLASH-BLOCK
-                </span>
-              </span>
-            </button>
-            <p className="mt-5 max-w-[820px] text-[19px] md:text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-black">
-              I built a repeatable editing system so a creator's best ideas
-              travel further — message first, effects second.
-            </p>
-          </motion.article>
-
-          <motion.article
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-50px" }}
-            transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
-          >
-            <p className="text-[13px] md:text-[14px] font-medium tracking-[0.08em] text-[#999999]">
-              PLAYGROUND ✦ INFINITE CANVAS
-            </p>
-            <h2 className="mt-2 text-[26px] md:text-[34px] font-medium tracking-[-0.02em] leading-[1.15] text-black">
-              Minecraft — draw, build and play on an endless canvas
-            </h2>
-            <button
-              type="button"
-              onClick={openMinecraft}
-              aria-label="Open Minecraft canvas"
-              className="group mt-5 relative block w-full overflow-hidden aspect-[2/1] min-h-[280px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5100]/60"
-              style={{
-                background:
-                  "radial-gradient(ellipse 60% 80% at 10% 0%, rgba(167,232,183,0.95) 0%, rgba(167,232,183,0) 60%), radial-gradient(ellipse 55% 75% at 90% 10%, rgba(134,239,172,0.9) 0%, rgba(134,239,172,0) 62%), radial-gradient(ellipse 55% 80% at 92% 100%, rgba(253,224,171,0.95) 0%, rgba(253,224,171,0) 60%), radial-gradient(ellipse 70% 90% at 38% 108%, rgba(22,163,74,0.95) 0%, rgba(22,163,74,0) 65%), linear-gradient(135deg, #4ade80 0%, #22c55e 55%, #15803d 100%)",
-              }}
-            >
-              <span className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-500 group-hover:scale-[1.02]">
-                <span className="text-white text-[38px] sm:text-[56px] md:text-[64px] font-semibold tracking-[-0.02em] leading-none">
-                  Minecraft ✦
-                </span>
-                <span className="mt-4 text-white/95 text-[11px] sm:text-[13px] md:text-[15px] font-medium tracking-[0.12em]">
-                  INFINITE CANVAS&nbsp;&nbsp;·&nbsp;&nbsp;DRAW&nbsp;&nbsp;·&nbsp;&nbsp;BUILD&nbsp;&nbsp;·&nbsp;&nbsp;PLAY
-                </span>
-              </span>
-            </button>
-            <p className="mt-5 max-w-[820px] text-[19px] md:text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-black">
-              An Excalidraw-inspired creative suite — hand-drawn shapes,
-              sticky notes, frames and a laser pointer, right in the browser.
-            </p>
-          </motion.article>
-        </div>
-
         <div className="flex items-center justify-between mb-5 md:mb-7 anime-reveal">
           <div className="bg-[rgba(132,132,132,0.08)] p-1 rounded-full flex items-center gap-0.5">
             <button
@@ -578,6 +560,94 @@ export default function App() {
             onSelectTweet={(idx) => setTweetLightboxIndex(idx)}
           />
         )}
+      </section>
+
+      {/* Build section — things I built, with full detail pages */}
+      <section id="build" className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pb-16 md:pb-24 scroll-mt-24">
+        <div className="max-w-[1200px] mx-auto mb-10 md:mb-14">
+          <p className="text-[13px] md:text-[14px] font-medium tracking-[0.08em] text-[#999999]">BUILD ✦</p>
+          <h2 className="mt-2 text-[32px] md:text-[44px] font-semibold tracking-[-0.02em] leading-[1.1] text-black">Things I built.</h2>
+          <p className="mt-3 max-w-[720px] text-[16px] md:text-[17px] leading-[1.6] text-[#777777]">Systems and tools I designed and shipped. Open a cover to read the full detail — what it is, how it works, and why.</p>
+        </div>
+        {/* Build covers — Depth Plus + Minecraft */}
+        <div className="max-w-[1200px] mx-auto flex flex-col gap-14 md:gap-20 mb-14 md:mb-20">
+          <motion.article
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-50px" }}
+            transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
+          >
+            <p className="text-[13px] md:text-[14px] font-medium tracking-[0.08em] text-[#999999]">
+              BUILD ✦ SHORT-FORM EDITING SYSTEM
+            </p>
+            <h2 className="mt-2 text-[26px] md:text-[34px] font-medium tracking-[-0.02em] leading-[1.15] text-black">
+              Depth Plus — editing system for creators
+            </h2>
+            <button
+              type="button"
+              onClick={openDepthPlus}
+              aria-label="Open Depth Plus detail page"
+              className="group mt-5 relative block w-full overflow-hidden aspect-[2/1] min-h-[280px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5100]/60"
+              style={{
+                background:
+                  "radial-gradient(ellipse 60% 80% at 12% 0%, rgba(183,166,232,0.95) 0%, rgba(183,166,232,0) 60%), radial-gradient(ellipse 55% 75% at 88% 8%, rgba(242,167,195,0.95) 0%, rgba(242,167,195,0) 62%), radial-gradient(ellipse 55% 80% at 92% 100%, rgba(255,209,134,0.95) 0%, rgba(255,209,134,0) 60%), radial-gradient(ellipse 70% 90% at 38% 108%, rgba(237,125,49,0.95) 0%, rgba(237,125,49,0) 65%), linear-gradient(135deg, #f59a4e 0%, #f28c4b 55%, #ed7d31 100%)",
+              }}
+            >
+              <span className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-500 group-hover:scale-[1.02]">
+                <span className="text-white text-[38px] sm:text-[56px] md:text-[64px] font-semibold tracking-[-0.02em] leading-none">
+                  Depth Plus ✦
+                </span>
+                <span className="mt-4 text-white/95 text-[11px] sm:text-[13px] md:text-[15px] font-medium tracking-[0.12em]">
+                  MODE A — DEPTH&nbsp;&nbsp;·&nbsp;&nbsp;MODE B — FLASH-BLOCK
+                </span>
+              </span>
+            </button>
+            <p className="mt-5 max-w-[820px] text-[19px] md:text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-black">
+              I built a repeatable editing system so a creator's best ideas
+              travel further — message first, effects second.
+            </p>
+            <p className="mt-3 text-[14px] font-medium text-[#999999]">Click the cover for the full detail →</p>
+          </motion.article>
+
+          <motion.article
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-50px" }}
+            transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
+          >
+            <p className="text-[13px] md:text-[14px] font-medium tracking-[0.08em] text-[#999999]">
+              BUILD ✦ INFINITE CANVAS
+            </p>
+            <h2 className="mt-2 text-[26px] md:text-[34px] font-medium tracking-[-0.02em] leading-[1.15] text-black">
+              Minecraft — draw, build and play on an endless canvas
+            </h2>
+            <button
+              type="button"
+              onClick={openMinecraftDetail}
+              aria-label="Open Minecraft detail page"
+              className="group mt-5 relative block w-full overflow-hidden aspect-[2/1] min-h-[280px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5100]/60"
+              style={{
+                background:
+                  "radial-gradient(ellipse 60% 80% at 10% 0%, rgba(167,232,183,0.95) 0%, rgba(167,232,183,0) 60%), radial-gradient(ellipse 55% 75% at 90% 10%, rgba(134,239,172,0.9) 0%, rgba(134,239,172,0) 62%), radial-gradient(ellipse 55% 80% at 92% 100%, rgba(253,224,171,0.95) 0%, rgba(253,224,171,0) 60%), radial-gradient(ellipse 70% 90% at 38% 108%, rgba(22,163,74,0.95) 0%, rgba(22,163,74,0) 65%), linear-gradient(135deg, #4ade80 0%, #22c55e 55%, #15803d 100%)",
+              }}
+            >
+              <span className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-500 group-hover:scale-[1.02]">
+                <span className="text-white text-[38px] sm:text-[56px] md:text-[64px] font-semibold tracking-[-0.02em] leading-none">
+                  Minecraft ✦
+                </span>
+                <span className="mt-4 text-white/95 text-[11px] sm:text-[13px] md:text-[15px] font-medium tracking-[0.12em]">
+                  INFINITE CANVAS&nbsp;&nbsp;·&nbsp;&nbsp;DRAW&nbsp;&nbsp;·&nbsp;&nbsp;BUILD&nbsp;&nbsp;·&nbsp;&nbsp;PLAY
+                </span>
+              </span>
+            </button>
+            <p className="mt-5 max-w-[820px] text-[19px] md:text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-black">
+              An Excalidraw-inspired creative suite — hand-drawn shapes,
+              sticky notes, frames and a laser pointer, right in the browser.
+            </p>
+            <p className="mt-3 text-[14px] font-medium text-[#999999]">Click the cover for the full detail →</p>
+          </motion.article>
+        </div>
+
       </section>
 
       {/* Pop-up Video Lightbox Modal with side navigation arrows */}
