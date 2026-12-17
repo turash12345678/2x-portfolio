@@ -1,13 +1,14 @@
+import { useRef, useState } from "react";
 import NavbarV2 from "@/components/Navbar/NavbarV2";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, ArrowUpRight01Icon, PlayIcon } from "@hugeicons/core-free-icons";
 import {
-  childPsychologyThumb,
-  firstImpressionThumb,
-  friendshipGapThumb,
-  selfAwarenessThumb,
-  sscMathThumb,
-} from "./editThumbs";
+  childPsychologyCover,
+  firstImpressionCover,
+  friendshipGapCover,
+  selfAwarenessCover,
+  sscMathCover,
+} from "./editCovers";
 import { DepthPlusPoster } from "@/components/Poster/BuildPosters";
 
 type DepthPlusProps = {
@@ -24,41 +25,53 @@ const indexItems = [
   ["07", "Who it is for", "#who"],
 ] as const;
 
-const driveFolder =
-  "https://drive.google.com/drive/folders/1zpnyLyrNFrcSqdprAHMH4ykiH-sRNVMG";
-
 const edits = [
   {
     title: "SSC Math — 7 Chapters for A+",
     meta: "37s · 16:9 · Bangla",
     body: "A 15-minute Rakib's Classroom class condensed to 37 seconds. The gift edit that started the outreach.",
-    thumb: sscMathThumb,
+    cover: sscMathCover,
+    aspect: "aspect-[16/9]",
+    overlay: "ssc",
+    load: () => import("./editVideos/sscMath").then((m) => m.default),
   },
   {
     title: "Self-Awareness / Phone on Mute",
     meta: "16s · 16:9 · English podcast",
     body: "\u201cYou're avoiding self-awareness.\u201d Depth typography behind the speaker, flash transitions on the beat.",
-    thumb: selfAwarenessThumb,
+    cover: selfAwarenessCover,
+    aspect: "aspect-[16/9]",
+    overlay: "mirror",
+    load: () => import("./editVideos/selfAwareness").then((m) => m.default),
   },
   {
     title: "Friendship Gap / Loneliness Data",
     meta: "39s · 4:5 · English podcast",
     body: "Americans with zero close friends: 3% to 12%. Kinetic type and data cards carry the numbers.",
-    thumb: friendshipGapThumb,
+    cover: friendshipGapCover,
+    aspect: "aspect-[4/5]",
+    overlay: "data",
+    load: () => import("./editVideos/friendshipGap").then((m) => m.default),
   },
   {
     title: "Child Psychology — Warning Signs",
     meta: "51s · 9:16 · Bangla podcast",
     body: "Sleep, withdrawal, and when parents should consult a psychologist — Bangla kinetic captions throughout.",
-    thumb: childPsychologyThumb,
+    cover: childPsychologyCover,
+    aspect: "aspect-[9/16]",
+    overlay: "child",
+    load: () => import("./editVideos/childPsychology").then((m) => m.default),
   },
   {
     title: "First Impression in 18 Seconds",
     meta: "51s · 16:9 · English podcast",
     body: "People decide in about 18 seconds. Bold graphic style built around the science of first impressions.",
-    thumb: firstImpressionThumb,
+    cover: firstImpressionCover,
+    aspect: "aspect-[16/9]",
+    overlay: "science",
+    load: () => import("./editVideos/firstImpression").then((m) => m.default),
   },
-] as const;
+];
 
 const metrics = [
   ["±30ms", "caption timing, measured to the vowel onset"],
@@ -107,6 +120,135 @@ const perspectives = [
   ["02", "Business", "Built for creators with rich content and low distribution — one class becomes many shorts."],
   ["03", "Aesthetics", "One type system, one accent, invisible cuts. Typography sits inside the scene, never on top of it."],
 ] as const;
+
+
+type Edit = (typeof edits)[number];
+
+/** Cover overlay in the edit's own layout language — no outside style. */
+function CoverOverlay({ kind }: { kind: string }) {
+  if (kind === "ssc") {
+    // Dark board, green chapter list, red hero already in frame; white caption baseline.
+    return (
+      <span className="absolute bottom-3 left-4 text-[13px] font-semibold text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)] sm:text-[15px]">
+        সাধারণ গণিত · <span className="text-[#2ee6a8]">A+</span> এর মাত্র ৭ অধ্যায়
+      </span>
+    );
+  }
+  if (kind === "mirror") {
+    // Black set, small white caption, white-block pop on the key word.
+    return (
+      <>
+        <span className="absolute left-4 top-3 text-[11px] font-semibold tracking-[0.18em] text-white/90 sm:text-[12px]">
+          THE 5-MINUTE MIRROR
+        </span>
+        <span className="absolute bottom-3 left-4 text-[13px] text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)] sm:text-[15px]">
+          You&rsquo;re avoiding{" "}
+          <span className="bg-white px-1 font-semibold text-black">self-awareness.</span>
+        </span>
+      </>
+    );
+  }
+  if (kind === "data") {
+    // Dark data card, blue eyebrow/numbers already in frame; blue italic accent line.
+    return (
+      <span className="absolute bottom-4 left-4 text-[15px] text-white sm:text-[17px]">
+        we&rsquo;re{" "}
+        <span className="font-serif text-[22px] italic text-[#5b9dff] sm:text-[26px]">struggling</span>
+      </span>
+    );
+  }
+  if (kind === "child") {
+    // Teal set, Bangla kinetic caption: small line, big line, green accent word.
+    return (
+      <span className="absolute bottom-4 left-4 leading-tight drop-shadow-[0_1px_8px_rgba(0,0,0,0.7)]">
+        <span className="block text-[12px] font-medium text-white sm:text-[13px]">বাচ্চার মধ্যে যদি</span>
+        <span className="block text-[24px] font-bold text-white sm:text-[30px]">
+          <span className="text-[#2ee6a8]">বড়</span> পরিবর্তন
+        </span>
+      </span>
+    );
+  }
+  // science: electric-blue card, white-block highlight already in frame.
+  return (
+    <span className="absolute bottom-3 left-4 bg-white px-1.5 py-0.5 text-[13px] font-bold uppercase tracking-[0.06em] text-[#0018ff] sm:text-[15px]">
+      First impression
+    </span>
+  );
+}
+
+function EditCard({ edit, featured }: { edit: Edit; featured?: boolean }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const play = async () => {
+    if (src) {
+      videoRef.current?.play();
+      return;
+    }
+    setLoading(true);
+    try {
+      setSrc(await edit.load());
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const pauseOthers = () => {
+    document
+      .querySelectorAll<HTMLVideoElement>("video[data-edit-video]")
+      .forEach((v) => {
+        if (v !== videoRef.current) v.pause();
+      });
+  };
+
+  return (
+    <article className={featured ? "sm:col-span-2" : ""}>
+      <div className={`relative overflow-hidden bg-[#111111] ${edit.aspect}`}>
+        {src ? (
+          <video
+            ref={videoRef}
+            data-edit-video
+            src={src}
+            poster={edit.cover}
+            controls
+            autoPlay
+            playsInline
+            preload="auto"
+            onPlay={pauseOthers}
+            className="absolute inset-0 h-full w-full object-contain"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={play}
+            aria-label={`Play ${edit.title}`}
+            className="group absolute inset-0 block h-full w-full cursor-pointer text-left"
+          >
+            <img
+              src={edit.cover}
+              alt={edit.title}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+            />
+            <CoverOverlay kind={edit.overlay} />
+            <span className="absolute bottom-3 right-3 flex items-center gap-2">
+              <span className="bg-[#111111]/80 px-2 py-1 text-[12px] font-medium tabular-nums text-white">
+                {loading ? "Loading…" : edit.meta.split(" · ")[0]}
+              </span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#111111] transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none">
+                <HugeiconsIcon icon={PlayIcon} size={17} strokeWidth={1.75} color="currentColor" />
+              </span>
+            </span>
+          </button>
+        )}
+      </div>
+      <h3 className="mt-3 text-[18px] font-semibold tracking-[-0.01em] sm:text-[20px]">{edit.title}</h3>
+      <p className="mt-1 text-[13px] font-medium uppercase tracking-[0.08em] text-[#999999]">{edit.meta}</p>
+      <p className="mt-1.5 max-w-[640px] text-[15px] leading-[1.6] text-[#666666]">{edit.body}</p>
+    </article>
+  );
+}
 
 function SectionHead({ tag, title }: { tag: string; title: string }) {
   return (
@@ -209,45 +351,12 @@ export default function DepthPlus({ onBack }: DepthPlusProps) {
             <section id="edits" className="mt-16 scroll-mt-28 sm:mt-24">
               <SectionHead tag="[ 02 · SELECTED EDITS ]" title="Watch the work, not the claim." />
               <p className="mt-5 max-w-[820px] text-[16px] leading-[1.65] text-[#555555] sm:text-[17px]">
-                Five finished edits, made with this system. Click any card
-                to watch it in the Drive folder.
+                Five finished edits, made with this system. Click any cover
+                and it plays right here.
               </p>
-              <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <div className="mt-8 grid grid-cols-1 items-start gap-6 sm:grid-cols-2">
                 {edits.map((edit, i) => (
-                  <a
-                    key={edit.title}
-                    href={driveFolder}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`group block ${i === 0 ? "sm:col-span-2" : ""}`}
-                  >
-                    <span className="relative block overflow-hidden bg-[#111111]">
-                      <img
-                        src={edit.thumb}
-                        alt={edit.title}
-                        loading="lazy"
-                        className={`w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none ${i === 0 ? "aspect-[16/9] sm:aspect-[21/9]" : "aspect-[16/10]"}`}
-                      />
-                      <span className="absolute bottom-3 left-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#111111] transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none">
-                        <HugeiconsIcon icon={PlayIcon} size={17} strokeWidth={1.75} color="currentColor" />
-                      </span>
-                      <span className="absolute bottom-3 right-3 bg-[#111111]/80 px-2 py-1 text-[12px] font-medium tabular-nums text-white">
-                        {edit.meta.split(" · ")[0]}
-                      </span>
-                    </span>
-                    <span className="mt-3 flex items-baseline justify-between gap-3">
-                      <span className="text-[18px] font-semibold tracking-[-0.01em] group-hover:text-[#e02424] sm:text-[20px]">
-                        {edit.title}
-                      </span>
-                      <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} strokeWidth={1.75} color="currentColor" className="shrink-0 text-[#999999]" />
-                    </span>
-                    <span className="mt-1 block text-[13px] font-medium uppercase tracking-[0.08em] text-[#999999]">
-                      {edit.meta}
-                    </span>
-                    <span className="mt-1.5 block max-w-[640px] text-[15px] leading-[1.6] text-[#666666]">
-                      {edit.body}
-                    </span>
-                  </a>
+                  <EditCard key={edit.title} edit={edit} featured={i === 0} />
                 ))}
               </div>
             </section>
