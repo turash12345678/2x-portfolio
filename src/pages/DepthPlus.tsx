@@ -1,6 +1,13 @@
 import NavbarV2 from "@/components/Navbar/NavbarV2";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowUpRight01Icon, PlayIcon } from "@hugeicons/core-free-icons";
+import {
+  childPsychologyThumb,
+  firstImpressionThumb,
+  friendshipGapThumb,
+  selfAwarenessThumb,
+  sscMathThumb,
+} from "./editThumbs";
 import { DepthPlusPoster } from "@/components/Poster/BuildPosters";
 
 type DepthPlusProps = {
@@ -9,11 +16,48 @@ type DepthPlusProps = {
 
 const indexItems = [
   ["01", "Overview", "#overview"],
-  ["02", "Two modes", "#modes"],
-  ["03", "Architecture", "#architecture"],
-  ["04", "Pipeline", "#pipeline"],
-  ["05", "Captions & sound", "#craft"],
-  ["06", "Who it is for", "#who"],
+  ["02", "Selected edits", "#edits"],
+  ["03", "Two modes", "#modes"],
+  ["04", "Architecture", "#architecture"],
+  ["05", "Pipeline", "#pipeline"],
+  ["06", "Captions & sound", "#craft"],
+  ["07", "Who it is for", "#who"],
+] as const;
+
+const driveFolder =
+  "https://drive.google.com/drive/folders/1zpnyLyrNFrcSqdprAHMH4ykiH-sRNVMG";
+
+const edits = [
+  {
+    title: "SSC Math — 7 Chapters for A+",
+    meta: "37s · 16:9 · Bangla",
+    body: "A 15-minute Rakib's Classroom class condensed to 37 seconds. The gift edit that started the outreach.",
+    thumb: sscMathThumb,
+  },
+  {
+    title: "Self-Awareness / Phone on Mute",
+    meta: "16s · 16:9 · English podcast",
+    body: "\u201cYou're avoiding self-awareness.\u201d Depth typography behind the speaker, flash transitions on the beat.",
+    thumb: selfAwarenessThumb,
+  },
+  {
+    title: "Friendship Gap / Loneliness Data",
+    meta: "39s · 4:5 · English podcast",
+    body: "Americans with zero close friends: 3% to 12%. Kinetic type and data cards carry the numbers.",
+    thumb: friendshipGapThumb,
+  },
+  {
+    title: "Child Psychology — Warning Signs",
+    meta: "51s · 9:16 · Bangla podcast",
+    body: "Sleep, withdrawal, and when parents should consult a psychologist — Bangla kinetic captions throughout.",
+    thumb: childPsychologyThumb,
+  },
+  {
+    title: "First Impression in 18 Seconds",
+    meta: "51s · 16:9 · English podcast",
+    body: "People decide in about 18 seconds. Bold graphic style built around the science of first impressions.",
+    thumb: firstImpressionThumb,
+  },
 ] as const;
 
 const metrics = [
@@ -162,8 +206,54 @@ export default function DepthPlus({ onBack }: DepthPlusProps) {
               </div>
             </section>
 
+            <section id="edits" className="mt-16 scroll-mt-28 sm:mt-24">
+              <SectionHead tag="[ 02 · SELECTED EDITS ]" title="Watch the work, not the claim." />
+              <p className="mt-5 max-w-[820px] text-[16px] leading-[1.65] text-[#555555] sm:text-[17px]">
+                Five finished edits, made with this system. Click any card
+                to watch it in the Drive folder.
+              </p>
+              <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                {edits.map((edit, i) => (
+                  <a
+                    key={edit.title}
+                    href={driveFolder}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`group block ${i === 0 ? "sm:col-span-2" : ""}`}
+                  >
+                    <span className="relative block overflow-hidden bg-[#111111]">
+                      <img
+                        src={edit.thumb}
+                        alt={edit.title}
+                        loading="lazy"
+                        className={`w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none ${i === 0 ? "aspect-[16/9] sm:aspect-[21/9]" : "aspect-[16/10]"}`}
+                      />
+                      <span className="absolute bottom-3 left-3 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#111111] transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none">
+                        <HugeiconsIcon icon={PlayIcon} size={17} strokeWidth={1.75} color="currentColor" />
+                      </span>
+                      <span className="absolute bottom-3 right-3 bg-[#111111]/80 px-2 py-1 text-[12px] font-medium tabular-nums text-white">
+                        {edit.meta.split(" · ")[0]}
+                      </span>
+                    </span>
+                    <span className="mt-3 flex items-baseline justify-between gap-3">
+                      <span className="text-[18px] font-semibold tracking-[-0.01em] group-hover:text-[#e02424] sm:text-[20px]">
+                        {edit.title}
+                      </span>
+                      <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} strokeWidth={1.75} color="currentColor" className="shrink-0 text-[#999999]" />
+                    </span>
+                    <span className="mt-1 block text-[13px] font-medium uppercase tracking-[0.08em] text-[#999999]">
+                      {edit.meta}
+                    </span>
+                    <span className="mt-1.5 block max-w-[640px] text-[15px] leading-[1.6] text-[#666666]">
+                      {edit.body}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </section>
+
             <section id="modes" className="mt-16 scroll-mt-28 sm:mt-24">
-              <SectionHead tag="[ 02 · THE SOLUTION ]" title="Two modes. One recognisable edit." />
+              <SectionHead tag="[ 03 · THE SOLUTION ]" title="Two modes. One recognisable edit." />
               <p className="mt-5 max-w-[820px] text-[16px] leading-[1.65] text-[#555555] sm:text-[17px]">
                 The poster above is the diagram: type behind the subject,
                 type in front, caption on one baseline. Every Depth Plus
@@ -190,7 +280,7 @@ export default function DepthPlus({ onBack }: DepthPlusProps) {
             </section>
 
             <section id="architecture" className="mt-16 scroll-mt-28 sm:mt-24">
-              <SectionHead tag="[ 03 · ARCHITECTURE ]" title="Not templates. An orchestrator." />
+              <SectionHead tag="[ 04 · ARCHITECTURE ]" title="Not templates. An orchestrator." />
               <p className="mt-5 max-w-[820px] text-[16px] leading-[1.65] text-[#555555] sm:text-[17px]">
                 This is the folder behind every edit — the Video
                 Orchestrator. Each part exists for a reason, and the reason
@@ -221,7 +311,7 @@ export default function DepthPlus({ onBack }: DepthPlusProps) {
             </section>
 
             <section id="pipeline" className="mt-16 scroll-mt-28 sm:mt-24">
-              <SectionHead tag="[ 04 · PIPELINE ]" title="How a raw video becomes a short." />
+              <SectionHead tag="[ 05 · PIPELINE ]" title="How a raw video becomes a short." />
               <div className="mt-8 border-t border-[#e6e6e6]">
                 {pipeline.map(([title, body, reason], i) => (
                   <div
@@ -242,7 +332,7 @@ export default function DepthPlus({ onBack }: DepthPlusProps) {
             </section>
 
             <section id="craft" className="mt-16 scroll-mt-28 sm:mt-24">
-              <SectionHead tag="[ 05 · CRAFT ]" title="Words you can trust. Sound you can feel." />
+              <SectionHead tag="[ 06 · CRAFT ]" title="Words you can trust. Sound you can feel." />
               <div className="mt-8 grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-12">
                 <div>
                   <h3 className="text-[21px] font-semibold tracking-[-0.01em]">Caption system</h3>
@@ -269,7 +359,7 @@ export default function DepthPlus({ onBack }: DepthPlusProps) {
             </section>
 
             <section id="who" className="mt-16 scroll-mt-28 sm:mt-24">
-              <SectionHead tag="[ 06 · WHO IT IS FOR ]" title="Rich content, low distribution." />
+              <SectionHead tag="[ 07 · WHO IT IS FOR ]" title="Rich content, low distribution." />
               <p className="mt-5 max-w-[820px] text-[16px] leading-[1.65] text-[#555555] sm:text-[17px]">
                 Depth Plus is for EdTech and education creators first —
                 people sitting on hours of classes that deserve a bigger
