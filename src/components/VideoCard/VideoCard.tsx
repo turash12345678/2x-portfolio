@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import Hls from "hls.js";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowUpRight01Icon, VolumeMute01Icon, VolumeHighIcon, ArrowExpand01Icon, Download01Icon } from "@hugeicons/core-free-icons";
 
 export interface VideoCardData {
   title: string;
@@ -181,15 +183,7 @@ export default function VideoCard({
             className="text-[#707070] hover:text-black transition-colors p-1 text-right"
             title={backlink ? "Open post" : "Share"}
           >
-            <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
-              <path
-                d="M3 12L12 3M12 3H6M12 3V9"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={1.75} color="currentColor" />
           </button>
         </div>
       </div>
@@ -231,16 +225,9 @@ export default function VideoCard({
               title={muted ? "Unmute sound" : "Mute sound"}
             >
               {muted ? (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                  <line x1="23" y1="9" x2="17" y2="15" />
-                  <line x1="17" y1="9" x2="23" y2="15" />
-                </svg>
+                <HugeiconsIcon icon={VolumeMute01Icon} size={14} strokeWidth={1.75} color="currentColor" />
               ) : (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
-                </svg>
+                <HugeiconsIcon icon={VolumeHighIcon} size={14} strokeWidth={1.75} color="currentColor" />
               )}
             </button>
 
@@ -250,9 +237,7 @@ export default function VideoCard({
               className="w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-md transition-all shadow-md"
               title="Expand Pop-up"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-              </svg>
+              <HugeiconsIcon icon={ArrowExpand01Icon} size={14} strokeWidth={1.75} color="currentColor" />
             </button>
           </div>
         )}
@@ -261,10 +246,7 @@ export default function VideoCard({
         {loadable && !hasVideo && (
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
             <div className="bg-[rgba(14,20,26,0.75)] rounded-full px-5 h-10 flex items-center gap-2">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M7 1v8M4 6l3 3 3-3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M1 11h12" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
+              <HugeiconsIcon icon={Download01Icon} size={14} strokeWidth={1.75} color="white" />
               <span className="text-white text-[14px] font-medium" style={{ fontFamily: "Inter, sans-serif" }}>
                 Load video
               </span>

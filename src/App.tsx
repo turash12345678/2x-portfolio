@@ -14,13 +14,17 @@ import NavbarV2 from "@/components/Navbar/NavbarV2";
 import TweetsMasonryGrid from "@/components/TweetsGrid/TweetsMasonryGrid";
 import TweetLightboxModal from "@/components/TweetsGrid/TweetLightboxModal";
 import { DEMO_TWEETS } from "@/types/tweet";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
   NewTwitterIcon,
   Facebook02Icon,
   WhatsappIcon,
   InstagramIcon,
   Linkedin02Icon,
-} from "hugeicons-react";
+  SlidersHorizontalIcon,
+  SquareLock01Icon,
+  SparklesIcon,
+} from "@hugeicons/core-free-icons";
 import svgPaths from "@/imports/Desktop3/svg-kyk0s1v2sg";
 import imgAvatar from "@/imports/Desktop3/72045e7df721190a6b214bc6d3bf1f20b56300de.png";
 import imgVideoThumb from "@/imports/Desktop3/749cd5750ae3155ad330123057def42bde6aceee.png";
@@ -347,9 +351,9 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-full bg-[#fefefe] pb-28" style={{ fontFamily: "Inter, sans-serif" }}>
+    <div className="min-h-full bg-[#fefefe] pb-28 sm:pb-0" style={{ fontFamily: "Inter, sans-serif" }}>
 
-      {/* Two-state navbar: logo + Contact on top, black floating bar at the bottom after scroll */}
+      {/* Navbar: original desktop design (sm+), two-state bottom bar on mobile */}
       {NAVBAR_VERSION === 2 ? (
         <NavbarV2
           active="playground"
@@ -365,7 +369,7 @@ export default function App() {
       )}
 
       {/* Hero */}
-      <section className="relative pt-[92px] sm:pt-[104px] pb-10 sm:pb-14 md:pb-18 flex items-center justify-center overflow-hidden min-h-[500px] md:min-h-[640px] w-full">
+      <section className="relative pt-[92px] sm:pt-[96px] md:pt-[110px] pb-10 sm:pb-14 md:pb-18 flex items-center justify-center overflow-hidden min-h-[500px] md:min-h-[640px] w-full">
         <div className="absolute inset-0">
           <DotGrid
             dotSize={4} gap={10} baseColor="#fbfbfb" activeColor="#a29eb3"
@@ -392,15 +396,11 @@ export default function App() {
                   <img src={imgAvatar} alt={content.name} className="w-full h-full object-cover" />
                 </div>
               </button>
-              <div className="absolute top-[8px] right-[-4px] rotate-[-17deg] opacity-60 pointer-events-none">
-                <svg width="4" height="4" viewBox="0 0 3 3" fill="none">
-                  <path d={svgPaths.p33e55500} fill="#FF5100" />
-                </svg>
+              <div className="absolute top-[6px] right-[-6px] rotate-[-17deg] opacity-60 pointer-events-none">
+                <HugeiconsIcon icon={SparklesIcon} size={10} strokeWidth={1.75} color="#FF5100" />
               </div>
-              <div className="absolute top-[-2px] right-[-10px] rotate-[-17deg] opacity-33 pointer-events-none">
-                <svg width="2.5" height="2.5" viewBox="0 0 2 2" fill="none">
-                  <path d={svgPaths.p3252c080} fill="#FF5100" />
-                </svg>
+              <div className="absolute top-[-4px] right-[-12px] rotate-[-17deg] opacity-33 pointer-events-none">
+                <HugeiconsIcon icon={SparklesIcon} size={8} strokeWidth={1.75} color="#FF5100" />
               </div>
             </div>
 
@@ -431,7 +431,7 @@ export default function App() {
                 aria-label="X (Twitter)"
                 className="w-10 h-10 rounded-full flex items-center justify-center text-[#555] hover:text-[#1a1a1a] hover:bg-[#f0f0f2] transition-all duration-200"
               >
-                <NewTwitterIcon size={19} strokeWidth={1.75} />
+                <HugeiconsIcon icon={NewTwitterIcon} size={19} strokeWidth={1.75} color="currentColor" />
               </a>
 
               {/* Facebook */}
@@ -442,7 +442,7 @@ export default function App() {
                 aria-label="Facebook"
                 className="w-10 h-10 rounded-full flex items-center justify-center text-[#555] hover:text-[#1a1a1a] hover:bg-[#f0f0f2] transition-all duration-200"
               >
-                <Facebook02Icon size={19} strokeWidth={1.75} />
+                <HugeiconsIcon icon={Facebook02Icon} size={19} strokeWidth={1.75} color="currentColor" />
               </a>
 
               {/* WhatsApp */}
@@ -453,7 +453,7 @@ export default function App() {
                 aria-label="WhatsApp"
                 className="w-10 h-10 rounded-full flex items-center justify-center text-[#555] hover:text-[#1a1a1a] hover:bg-[#f0f0f2] transition-all duration-200"
               >
-                <WhatsappIcon size={19} strokeWidth={1.75} />
+                <HugeiconsIcon icon={WhatsappIcon} size={19} strokeWidth={1.75} color="currentColor" />
               </a>
 
               {/* Instagram with Pop-up Message */}
@@ -467,7 +467,7 @@ export default function App() {
                   aria-label="Instagram"
                   className="w-10 h-10 rounded-full flex items-center justify-center text-[#555] hover:text-[#1a1a1a] hover:bg-[#f0f0f2] transition-all duration-200 cursor-pointer"
                 >
-                  <InstagramIcon size={19} strokeWidth={1.75} />
+                  <HugeiconsIcon icon={InstagramIcon} size={19} strokeWidth={1.75} color="currentColor" />
                 </button>
 
                 <AnimatePresence>
@@ -479,7 +479,7 @@ export default function App() {
                       transition={{ duration: 0.2 }}
                       className="absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 z-50 bg-[#1a1a1a] text-white text-[12px] font-medium px-3.5 py-2 rounded-xl shadow-xl whitespace-nowrap pointer-events-none flex items-center gap-1.5"
                     >
-                      <span>✨</span>
+                      <HugeiconsIcon icon={SparklesIcon} size={14} strokeWidth={1.75} color="#ff5100" />
                       <span>Will start creating content soon, Stay Tuned</span>
                       <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-x-[5px] border-x-transparent border-t-[6px] border-t-[#1a1a1a]" />
                     </motion.div>
@@ -495,7 +495,7 @@ export default function App() {
                 aria-label="LinkedIn"
                 className="w-10 h-10 rounded-full flex items-center justify-center text-[#555] hover:text-[#1a1a1a] hover:bg-[#f0f0f2] transition-all duration-200"
               >
-                <Linkedin02Icon size={19} strokeWidth={1.75} />
+                <HugeiconsIcon icon={Linkedin02Icon} size={19} strokeWidth={1.75} color="currentColor" />
               </a>
             </div>
             <p className="text-[12px] text-[#999] tracking-[-0.03em]">Follow me</p>
@@ -532,12 +532,7 @@ export default function App() {
             onMouseLeave={() => setFilterTooltip(false)}
           >
             <button className="flex items-center gap-1.5 px-3 py-2 rounded-full text-[#666] hover:bg-[#f0f0f0] transition-colors">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M1 6H9" stroke="#666" strokeWidth="2" />
-                <path d={svgPaths.pc375a00} stroke="#666" strokeWidth="2" strokeLinecap="round" />
-                <path d="M19 14H11" stroke="#666" strokeWidth="2" />
-                <path d={svgPaths.p2ed18300} stroke="#666" strokeWidth="2" strokeLinecap="round" />
-              </svg>
+              <HugeiconsIcon icon={SlidersHorizontalIcon} size={20} strokeWidth={1.75} color="#666" />
               <span className="text-[15px] text-[#666] tracking-[0.2px]">Filter</span>
             </button>
             <div
@@ -626,11 +621,7 @@ export default function App() {
             >
               {/* Lock icon */}
               <div className={`w-12 h-12 rounded-[14px] flex items-center justify-center transition-colors ${pinError ? "bg-red-50" : "bg-[#f5f5f5]"}`}>
-                <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-                  <rect x="3" y="10" width="16" height="11" rx="3" stroke={pinError ? "#ef4444" : "#1a1a1a"} strokeWidth="1.6" />
-                  <path d="M7 10V7a4 4 0 0 1 8 0v3" stroke={pinError ? "#ef4444" : "#1a1a1a"} strokeWidth="1.6" strokeLinecap="round" />
-                  <circle cx="11" cy="15.5" r="1.5" fill={pinError ? "#ef4444" : "#1a1a1a"} />
-                </svg>
+                <HugeiconsIcon icon={SquareLock01Icon} size={22} strokeWidth={1.75} color={pinError ? "#ef4444" : "#1a1a1a"} />
               </div>
 
               <div className="flex flex-col items-center gap-1.5 text-center">

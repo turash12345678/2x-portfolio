@@ -1,4 +1,6 @@
 import NavbarV2 from "@/components/Navbar/NavbarV2";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowLeft01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 
 type DepthPlusProps = {
   onBack: () => void;
@@ -139,14 +141,14 @@ export default function DepthPlus({ onBack }: DepthPlusProps) {
         </section>
 
         <div className="mt-16 sm:mt-20 max-w-[1200px] flex flex-wrap items-center gap-4">
-          <button type="button" onClick={onBack} className="rounded-full bg-[#111111] text-white text-[15px] font-medium px-6 py-3 hover:bg-black transition-colors cursor-pointer">← Back to Build</button>
-          <a href="mailto:turashahsan8@gmail.com" className="text-[15px] font-medium hover:text-[#ff5100] transition-colors">Want this for your content? Book a meeting ↗</a>
+          <button type="button" onClick={onBack} className="rounded-full bg-[#111111] text-white text-[15px] font-medium px-6 py-3 hover:bg-black transition-colors cursor-pointer"><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={ArrowLeft01Icon} size={16} strokeWidth={1.75} color="currentColor" />Back to Build</span></button>
+          <a href="mailto:turashahsan8@gmail.com" className="text-[15px] font-medium hover:text-[#ff5100] transition-colors"><span className="inline-flex items-center gap-1.5">Want this for your content? Book a meeting <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={1.75} color="currentColor" /></span></a>
         </div>
 
         <footer className="mt-12 sm:mt-24 max-w-[1200px] border-t border-[#e6e6e6] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[15px]">
           <span className="font-medium">Turash Ahsan ✦ 2x</span>
           <span className="text-[#999999]">turashahsan.vercel.app</span>
-          <a href="mailto:turashahsan8@gmail.com" className="font-medium hover:text-[#ff5100] transition-colors">Book a meeting ↗</a>
+          <a href="mailto:turashahsan8@gmail.com" className="font-medium hover:text-[#ff5100] transition-colors"><span className="inline-flex items-center gap-1.5">Book a meeting <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={1.75} color="currentColor" /></span></a>
         </footer>
       </main>
     </div>

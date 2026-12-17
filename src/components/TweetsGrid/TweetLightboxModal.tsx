@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { TweetEntry } from "@/types/tweet";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Cancel01Icon, ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 
 interface TweetLightboxModalProps {
   isOpen: boolean;
@@ -57,9 +59,7 @@ export default function TweetLightboxModal({
           className="absolute top-5 right-5 z-[110] w-10 h-10 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors flex items-center justify-center backdrop-blur-md"
           title="Close (Esc)"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={1.75} color="currentColor" />
         </button>
 
         {/* Counter Badge */}
@@ -74,9 +74,7 @@ export default function TweetLightboxModal({
             className="absolute left-4 top-1/2 -translate-y-1/2 z-[110] w-12 h-12 rounded-full bg-white/10 text-white hover:bg-white/25 transition-colors flex items-center justify-center backdrop-blur-md"
             title="Previous (Left Arrow)"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={24} strokeWidth={1.75} color="currentColor" />
           </button>
         )}
 
@@ -87,9 +85,7 @@ export default function TweetLightboxModal({
             className="absolute right-4 top-1/2 -translate-y-1/2 z-[110] w-12 h-12 rounded-full bg-white/10 text-white hover:bg-white/25 transition-colors flex items-center justify-center backdrop-blur-md"
             title="Next (Right Arrow)"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <HugeiconsIcon icon={ArrowRight01Icon} size={24} strokeWidth={1.75} color="currentColor" />
           </button>
         )}
 

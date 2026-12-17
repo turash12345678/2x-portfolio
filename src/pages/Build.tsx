@@ -1,5 +1,7 @@
 import { motion } from "framer-motion";
 import NavbarV2 from "@/components/Navbar/NavbarV2";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 
 type BuildProps = {
   onOpenDepthPlus: () => void;
@@ -67,7 +69,7 @@ export default function Build({
               I built a repeatable editing system so a creator's best ideas
               travel further — message first, effects second.
             </p>
-            <p className="mt-3 text-[14px] font-medium text-[#999999]">Click the cover for the full detail →</p>
+            <p className="mt-3 text-[14px] font-medium text-[#999999] inline-flex items-center gap-1.5">Click the cover for the full detail <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1.75} color="currentColor" /></p>
           </motion.article>
 
           <motion.article
@@ -105,7 +107,7 @@ export default function Build({
               An Excalidraw-inspired creative suite — hand-drawn shapes,
               sticky notes, frames and a laser pointer, right in the browser.
             </p>
-            <p className="mt-3 text-[14px] font-medium text-[#999999]">Click the cover for the full detail →</p>
+            <p className="mt-3 text-[14px] font-medium text-[#999999] inline-flex items-center gap-1.5">Click the cover for the full detail <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1.75} color="currentColor" /></p>
           </motion.article>
         </div>
 

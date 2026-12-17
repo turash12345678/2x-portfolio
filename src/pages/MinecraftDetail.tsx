@@ -1,4 +1,6 @@
 import NavbarV2 from "@/components/Navbar/NavbarV2";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 
 type MinecraftDetailProps = {
   onBack: () => void;
@@ -53,7 +55,7 @@ export default function MinecraftDetail({ onBack, onOpenCanvas }: MinecraftDetai
           <p className="mt-6 max-w-[760px] text-[16px] sm:text-[17px] leading-[1.65] text-[#777777]">
             An Excalidraw-inspired creative suite that runs entirely in the browser — hand-drawn shapes, sticky notes, frames, freehand pens and a laser pointer, organised into boards and folders and synced to the cloud.
           </p>
-          <button type="button" onClick={onOpenCanvas} className="mt-8 rounded-full bg-[#111111] text-white text-[15px] font-medium px-7 py-3.5 hover:bg-black transition-colors cursor-pointer">Open the canvas →</button>
+          <button type="button" onClick={onOpenCanvas} className="mt-8 rounded-full bg-[#111111] text-white text-[15px] font-medium px-7 py-3.5 hover:bg-black transition-colors cursor-pointer"><span className="inline-flex items-center gap-2">Open the canvas <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={1.75} color="currentColor" /></span></button>
         </section>
 
         <section aria-label="Minecraft cover" className="mt-10 sm:mt-14 relative overflow-hidden max-w-[1200px] aspect-[2/1] min-h-[240px] sm:min-h-[320px] flex flex-col items-center justify-center text-center px-4 sm:px-6" style={{ background: "radial-gradient(ellipse 60% 80% at 10% 0%, rgba(167,232,183,0.95) 0%, rgba(167,232,183,0) 60%), radial-gradient(ellipse 55% 75% at 90% 10%, rgba(134,239,172,0.9) 0%, rgba(134,239,172,0) 62%), radial-gradient(ellipse 55% 80% at 92% 100%, rgba(253,224,171,0.95) 0%, rgba(253,224,171,0) 60%), radial-gradient(ellipse 70% 90% at 38% 108%, rgba(22,163,74,0.95) 0%, rgba(22,163,74,0) 65%), linear-gradient(135deg, #4ade80 0%, #22c55e 55%, #15803d 100%)" }}>
@@ -109,15 +111,15 @@ export default function MinecraftDetail({ onBack, onOpenCanvas }: MinecraftDetai
           <SectionTitle eyebrow="TRY IT" title="Open a board and start drawing" />
           <p className="mt-5 max-w-[820px] text-[16px] sm:text-[17px] leading-[1.65] text-[#555555]">No install, no sign-up wall — the canvas opens right in your browser. Sketch a lesson, map a product idea, or present with the laser pointer.</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <button type="button" onClick={onOpenCanvas} className="rounded-full bg-[#111111] text-white text-[15px] font-medium px-7 py-3.5 hover:bg-black transition-colors cursor-pointer">Open the canvas →</button>
-            <button type="button" onClick={onBack} className="text-[15px] font-medium hover:text-[#ff5100] transition-colors cursor-pointer">← Back to Build</button>
+            <button type="button" onClick={onOpenCanvas} className="rounded-full bg-[#111111] text-white text-[15px] font-medium px-7 py-3.5 hover:bg-black transition-colors cursor-pointer"><span className="inline-flex items-center gap-2">Open the canvas <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={1.75} color="currentColor" /></span></button>
+            <button type="button" onClick={onBack} className="text-[15px] font-medium hover:text-[#ff5100] transition-colors cursor-pointer"><span className="inline-flex items-center gap-2"><HugeiconsIcon icon={ArrowLeft01Icon} size={16} strokeWidth={1.75} color="currentColor" />Back to Build</span></button>
           </div>
         </section>
 
         <footer className="mt-12 sm:mt-24 max-w-[1200px] border-t border-[#e6e6e6] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[15px]">
           <span className="font-medium">Turash Ahsan ✦ 2x</span>
           <span className="text-[#999999]">turashahsan.vercel.app</span>
-          <a href="mailto:turashahsan8@gmail.com" className="font-medium hover:text-[#ff5100] transition-colors">Book a meeting ↗</a>
+          <a href="mailto:turashahsan8@gmail.com" className="font-medium hover:text-[#ff5100] transition-colors"><span className="inline-flex items-center gap-1.5">Book a meeting <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={1.75} color="currentColor" /></span></a>
         </footer>
       </main>
     </div>
