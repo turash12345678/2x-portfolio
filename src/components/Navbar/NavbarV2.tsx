@@ -95,11 +95,7 @@ function Pill({ label, shortLabel, icon, onClick, href, isCopied }: PillProps) {
   );
 }
 
-interface NavbarV2Props {
-  onOpenMinecraft?: () => void;
-}
-
-export default function NavbarV2({ onOpenMinecraft }: NavbarV2Props) {
+export default function NavbarV2() {
   const [copied, setCopied] = useState(false);
   const [showCaseTooltip, setShowCaseTooltip] = useState(false);
 
@@ -136,18 +132,6 @@ export default function NavbarV2({ onOpenMinecraft }: NavbarV2Props) {
           >
             Playground
           </a>
-
-          {/* Minecraft Infinite Canvas */}
-          <button
-            type="button"
-            onClick={onOpenMinecraft}
-            className="inline-flex items-center gap-1.5 text-black hover:text-[#ff5100] cursor-pointer transition-colors select-none font-medium"
-          >
-            <span>Minecraft</span>
-            <span className="hidden sm:inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-semibold tracking-normal bg-[#ff5100]/12 text-[#ff5100]">
-              New
-            </span>
-          </button>
 
           {/* Case Story with animated tooltip */}
           <div className="relative inline-flex items-center">
