@@ -29,3 +29,14 @@ html.lenis body {
 .lenis.lenis-smooth iframe {
   pointer-events: none;
 }
+
+/* Phone: never let a stray wide element create horizontal scroll */
+@media (max-width: 640px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+}

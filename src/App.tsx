@@ -326,13 +326,13 @@ export default function App() {
 
       {/* Full-width responsive top navbar across ALL screens */}
       <header
-        className={`fixed top-0 left-0 right-0 w-full z-50 transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 w-full z-50 px-3 pt-3 sm:px-0 sm:pt-0 transition-all duration-300 ${
           scrolled
-            ? "bg-[#fefefe]/88 backdrop-blur-md border-b border-black/[0.06] shadow-xs py-2.5 sm:py-3.5"
-            : "bg-[#fefefe]/40 backdrop-blur-xs py-3.5 sm:py-5"
+            ? "sm:bg-[#fefefe]/88 sm:backdrop-blur-md sm:border-b sm:border-black/[0.06] sm:shadow-xs sm:py-3.5"
+            : "sm:bg-[#fefefe]/40 sm:backdrop-blur-xs sm:py-5"
         }`}
       >
-        <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 flex items-center">
+        <div className="w-full max-w-[1600px] mx-auto flex items-center rounded-[22px] bg-[#fefefe]/88 backdrop-blur-xl border border-black/[0.06] shadow-[0_8px_30px_rgba(0,0,0,0.08)] px-3.5 py-3 sm:rounded-none sm:bg-transparent sm:backdrop-blur-none sm:border-0 sm:shadow-none sm:px-6 md:px-8 lg:px-12 sm:py-0">
           {NAVBAR_VERSION === 2 ? (
             <NavbarV2 />
           ) : (
@@ -342,7 +342,7 @@ export default function App() {
       </header>
 
       {/* Hero */}
-      <section className="relative pt-[88px] sm:pt-[96px] md:pt-[110px] pb-10 sm:pb-14 md:pb-18 flex items-center justify-center overflow-hidden min-h-[500px] md:min-h-[640px] w-full">
+      <section className="relative pt-[136px] sm:pt-[96px] md:pt-[110px] pb-10 sm:pb-14 md:pb-18 flex items-center justify-center overflow-hidden min-h-[500px] md:min-h-[640px] w-full">
         <div className="absolute inset-0">
           <DotGrid
             dotSize={4} gap={10} baseColor="#fbfbfb" activeColor="#a29eb3"
@@ -382,7 +382,7 @@ export default function App() {
             </div>
 
             <div className="flex flex-col items-center gap-x-[8px] gap-y-[4px]">
-              <h1 className="font-semibold text-[28px] md:text-[32px] text-black tracking-[-0.02em] leading-tight">
+              <h1 className="font-semibold text-[26px] sm:text-[28px] md:text-[32px] text-black tracking-[-0.02em] leading-tight">
                 {content.name}
               </h1>
               <p className="text-[14px] text-[#b3b3b3] tracking-[-0.03em]">
@@ -481,7 +481,7 @@ export default function App() {
       </section>
 
       {/* Cards section */}
-      <section id="playground" className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pb-16 md:pb-24">
+      <section id="playground" className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pb-16 md:pb-24 scroll-mt-[128px] sm:scroll-mt-24">
 
         <div className="flex items-center justify-between mb-5 md:mb-7 anime-reveal">
           <div className="bg-[rgba(132,132,132,0.08)] p-1 rounded-full flex items-center gap-0.5">
@@ -563,14 +563,14 @@ export default function App() {
       </section>
 
       {/* Build section — things I built, with full detail pages */}
-      <section id="build" className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pb-16 md:pb-24 scroll-mt-24">
-        <div className="max-w-[1200px] mx-auto mb-10 md:mb-14">
+      <section id="build" className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pb-16 md:pb-24 scroll-mt-[128px] sm:scroll-mt-24">
+        <div className="max-w-[1200px] mx-auto mb-8 sm:mb-10 md:mb-14">
           <p className="text-[13px] md:text-[14px] font-medium tracking-[0.08em] text-[#999999]">BUILD ✦</p>
-          <h2 className="mt-2 text-[32px] md:text-[44px] font-semibold tracking-[-0.02em] leading-[1.1] text-black">Things I built.</h2>
-          <p className="mt-3 max-w-[720px] text-[16px] md:text-[17px] leading-[1.6] text-[#777777]">Systems and tools I designed and shipped. Open a cover to read the full detail — what it is, how it works, and why.</p>
+          <h2 className="mt-2 text-[28px] sm:text-[32px] md:text-[44px] font-semibold tracking-[-0.02em] leading-[1.1] text-black">Things I built.</h2>
+          <p className="mt-3 max-w-[720px] text-[15px] sm:text-[16px] md:text-[17px] leading-[1.6] text-[#777777]">Systems and tools I designed and shipped. Open a cover to read the full detail — what it is, how it works, and why.</p>
         </div>
         {/* Build covers — Depth Plus + Minecraft */}
-        <div className="max-w-[1200px] mx-auto flex flex-col gap-14 md:gap-20 mb-14 md:mb-20">
+        <div className="max-w-[1200px] mx-auto flex flex-col gap-12 sm:gap-14 md:gap-20 mb-12 sm:mb-14 md:mb-20">
           <motion.article
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -580,29 +580,29 @@ export default function App() {
             <p className="text-[13px] md:text-[14px] font-medium tracking-[0.08em] text-[#999999]">
               BUILD ✦ SHORT-FORM EDITING SYSTEM
             </p>
-            <h2 className="mt-2 text-[26px] md:text-[34px] font-medium tracking-[-0.02em] leading-[1.15] text-black">
+            <h2 className="mt-2 text-[24px] sm:text-[26px] md:text-[34px] font-medium tracking-[-0.02em] leading-[1.15] text-black">
               Depth Plus — editing system for creators
             </h2>
             <button
               type="button"
               onClick={openDepthPlus}
               aria-label="Open Depth Plus detail page"
-              className="group mt-5 relative block w-full overflow-hidden aspect-[2/1] min-h-[280px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5100]/60"
+              className="group mt-5 relative block w-full overflow-hidden aspect-[2/1] min-h-[240px] sm:min-h-[280px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5100]/60"
               style={{
                 background:
                   "radial-gradient(ellipse 60% 80% at 12% 0%, rgba(183,166,232,0.95) 0%, rgba(183,166,232,0) 60%), radial-gradient(ellipse 55% 75% at 88% 8%, rgba(242,167,195,0.95) 0%, rgba(242,167,195,0) 62%), radial-gradient(ellipse 55% 80% at 92% 100%, rgba(255,209,134,0.95) 0%, rgba(255,209,134,0) 60%), radial-gradient(ellipse 70% 90% at 38% 108%, rgba(237,125,49,0.95) 0%, rgba(237,125,49,0) 65%), linear-gradient(135deg, #f59a4e 0%, #f28c4b 55%, #ed7d31 100%)",
               }}
             >
-              <span className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-500 group-hover:scale-[1.02]">
-                <span className="text-white text-[38px] sm:text-[56px] md:text-[64px] font-semibold tracking-[-0.02em] leading-none">
+              <span className="absolute inset-0 flex flex-col items-center justify-center px-4 sm:px-6 text-center transition-transform duration-500 group-hover:scale-[1.02]">
+                <span className="text-white text-[34px] sm:text-[56px] md:text-[64px] font-semibold tracking-[-0.02em] leading-none">
                   Depth Plus ✦
                 </span>
-                <span className="mt-4 text-white/95 text-[11px] sm:text-[13px] md:text-[15px] font-medium tracking-[0.12em]">
+                <span className="mt-3 sm:mt-4 text-white/95 text-[10px] sm:text-[13px] md:text-[15px] font-medium tracking-[0.08em] sm:tracking-[0.12em] leading-[1.7]">
                   MODE A — DEPTH&nbsp;&nbsp;·&nbsp;&nbsp;MODE B — FLASH-BLOCK
                 </span>
               </span>
             </button>
-            <p className="mt-5 max-w-[820px] text-[19px] md:text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-black">
+            <p className="mt-4 sm:mt-5 max-w-[820px] text-[17px] sm:text-[19px] md:text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-black">
               I built a repeatable editing system so a creator's best ideas
               travel further — message first, effects second.
             </p>
@@ -618,29 +618,29 @@ export default function App() {
             <p className="text-[13px] md:text-[14px] font-medium tracking-[0.08em] text-[#999999]">
               BUILD ✦ INFINITE CANVAS
             </p>
-            <h2 className="mt-2 text-[26px] md:text-[34px] font-medium tracking-[-0.02em] leading-[1.15] text-black">
+            <h2 className="mt-2 text-[24px] sm:text-[26px] md:text-[34px] font-medium tracking-[-0.02em] leading-[1.15] text-black">
               Minecraft — draw, build and play on an endless canvas
             </h2>
             <button
               type="button"
               onClick={openMinecraftDetail}
               aria-label="Open Minecraft detail page"
-              className="group mt-5 relative block w-full overflow-hidden aspect-[2/1] min-h-[280px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5100]/60"
+              className="group mt-5 relative block w-full overflow-hidden aspect-[2/1] min-h-[240px] sm:min-h-[280px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5100]/60"
               style={{
                 background:
                   "radial-gradient(ellipse 60% 80% at 10% 0%, rgba(167,232,183,0.95) 0%, rgba(167,232,183,0) 60%), radial-gradient(ellipse 55% 75% at 90% 10%, rgba(134,239,172,0.9) 0%, rgba(134,239,172,0) 62%), radial-gradient(ellipse 55% 80% at 92% 100%, rgba(253,224,171,0.95) 0%, rgba(253,224,171,0) 60%), radial-gradient(ellipse 70% 90% at 38% 108%, rgba(22,163,74,0.95) 0%, rgba(22,163,74,0) 65%), linear-gradient(135deg, #4ade80 0%, #22c55e 55%, #15803d 100%)",
               }}
             >
-              <span className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-500 group-hover:scale-[1.02]">
-                <span className="text-white text-[38px] sm:text-[56px] md:text-[64px] font-semibold tracking-[-0.02em] leading-none">
+              <span className="absolute inset-0 flex flex-col items-center justify-center px-4 sm:px-6 text-center transition-transform duration-500 group-hover:scale-[1.02]">
+                <span className="text-white text-[34px] sm:text-[56px] md:text-[64px] font-semibold tracking-[-0.02em] leading-none">
                   Minecraft ✦
                 </span>
-                <span className="mt-4 text-white/95 text-[11px] sm:text-[13px] md:text-[15px] font-medium tracking-[0.12em]">
+                <span className="mt-3 sm:mt-4 text-white/95 text-[10px] sm:text-[13px] md:text-[15px] font-medium tracking-[0.08em] sm:tracking-[0.12em] leading-[1.7]">
                   INFINITE CANVAS&nbsp;&nbsp;·&nbsp;&nbsp;DRAW&nbsp;&nbsp;·&nbsp;&nbsp;BUILD&nbsp;&nbsp;·&nbsp;&nbsp;PLAY
                 </span>
               </span>
             </button>
-            <p className="mt-5 max-w-[820px] text-[19px] md:text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-black">
+            <p className="mt-4 sm:mt-5 max-w-[820px] text-[17px] sm:text-[19px] md:text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-black">
               An Excalidraw-inspired creative suite — hand-drawn shapes,
               sticky notes, frames and a laser pointer, right in the browser.
             </p>

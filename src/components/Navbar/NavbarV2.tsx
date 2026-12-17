@@ -16,12 +16,12 @@ function Pill({ label, shortLabel, icon, onClick, href, isCopied }: PillProps) {
   const [isHovered, setIsHovered] = useState(false);
 
   const base =
-    "relative h-[34px] sm:h-[36px] py-[3px] sm:py-[4px] px-[8px] xs:px-[10px] sm:px-[14px] rounded-full shrink-0 " +
-    "bg-[#F4F4F4] transition-all duration-200 flex items-center gap-[4px] sm:gap-[6px] " +
+    "relative w-full sm:w-auto h-[38px] sm:h-[36px] py-[3px] sm:py-[4px] px-[10px] sm:px-[14px] rounded-full shrink-0 " +
+    "bg-[#F4F4F4] transition-all duration-200 flex items-center justify-center sm:justify-start gap-[5px] sm:gap-[6px] " +
     "hover:bg-[#ebebeb] cursor-pointer select-none active:scale-95";
 
   const labelClass =
-    "font-medium leading-[20px] not-italic text-[#707070] text-[12px] sm:text-[14px] tracking-[0.2px] " +
+    "font-medium leading-[20px] not-italic text-[#707070] text-[12.5px] sm:text-[14px] tracking-[0.2px] " +
     "whitespace-nowrap";
 
   const content = (
@@ -37,8 +37,8 @@ function Pill({ label, shortLabel, icon, onClick, href, isCopied }: PillProps) {
       <span className={labelClass}>
         {isCopied ? "Copied!" : (
           <>
-            <span className="inline sm:hidden">{shortLabel || label}</span>
-            <span className="hidden sm:inline">{label}</span>
+            <span className="inline min-[400px]:hidden">{shortLabel || label}</span>
+            <span className="hidden min-[400px]:inline">{label}</span>
           </>
         )}
       </span>
@@ -57,7 +57,7 @@ function Pill({ label, shortLabel, icon, onClick, href, isCopied }: PillProps) {
         saturation={1.6}
         strength={1.0}
         active={isHovered}
-        className="rounded-full overflow-visible"
+        className="block w-full sm:w-auto rounded-full overflow-visible"
       >
         <a
           href={href}
@@ -82,7 +82,7 @@ function Pill({ label, shortLabel, icon, onClick, href, isCopied }: PillProps) {
       saturation={1.6}
       strength={1.0}
       active={isHovered}
-      className="rounded-full overflow-visible"
+      className="block w-full sm:w-auto rounded-full overflow-visible"
     >
       <button
         type="button"
@@ -107,15 +107,15 @@ export default function NavbarV2() {
 
   return (
     <nav
-      className="w-full flex items-center justify-between gap-3 sm:gap-6"
+      className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-6"
       data-name="default-version-2"
       aria-label="Main Navigation"
     >
       {/* Left: Brand Monogram + Navigation Links */}
-      <div className="flex items-center gap-3 xs:gap-4 sm:gap-6 md:gap-8 min-w-0">
+      <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-6 md:gap-8 min-w-0 w-full sm:w-auto">
         <a
           href="#"
-          className="font-bold text-[24px] sm:text-[29px] text-black text-center tracking-[-1.1755px] leading-none shrink-0 transition-opacity hover:opacity-80"
+          className="font-bold text-[22px] sm:text-[29px] text-black text-center tracking-[-1.1755px] leading-none shrink-0 transition-opacity hover:opacity-80"
           style={{ fontFamily: "'Inclusive Sans', sans-serif" }}
         >
           <span>2x</span>
@@ -123,7 +123,7 @@ export default function NavbarV2() {
         </a>
 
         <div
-          className="flex font-medium gap-2 xs:gap-3 sm:gap-5 items-center leading-normal not-italic text-[12px] xs:text-[14px] sm:text-[16px] md:text-[18px] tracking-[-0.4px] sm:tracking-[-0.5516px] whitespace-nowrap"
+          className="flex font-medium gap-3.5 min-[400px]:gap-4 sm:gap-5 items-center leading-normal not-italic text-[13px] min-[400px]:text-[14px] sm:text-[16px] md:text-[18px] tracking-[-0.3px] sm:tracking-[-0.5516px] whitespace-nowrap"
           style={{ fontFamily: "Inter, sans-serif" }}
         >
           <a
@@ -152,7 +152,7 @@ export default function NavbarV2() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.95 }}
                   transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 z-50 bg-[#1a1a1a] text-white text-[11.5px] sm:text-[12px] font-medium px-3.5 py-1.5 rounded-xl shadow-xl whitespace-nowrap pointer-events-none flex items-center gap-1.5 border border-white/10"
+                  className="absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 z-50 bg-[#1a1a1a] text-white text-[11.5px] sm:text-[12px] font-medium px-3.5 py-1.5 rounded-xl shadow-xl max-w-[calc(100vw-2rem)] whitespace-normal sm:whitespace-nowrap text-center sm:text-left pointer-events-none flex items-center gap-1.5 border border-white/10"
                 >
                   <span className="text-[#ff5100]">✨</span>
                   <span>My business story is coming soon. Stay tuned</span>
@@ -172,7 +172,7 @@ export default function NavbarV2() {
       </div>
 
       {/* Right: Action Pills (View Design, Copy mail, Resume) */}
-      <div className="flex items-center gap-1.5 xs:gap-2 sm:gap-3 shrink-0">
+      <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
         <Pill
           label="View Design"
           shortLabel="Design"
