@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import NavbarV2 from "@/components/Navbar/NavbarV2";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { DepthPlusPoster, MinecraftPoster } from "@/components/Poster/BuildPosters";
 
 type BuildProps = {
   onOpenDepthPlus: () => void;
@@ -50,24 +51,13 @@ export default function Build({
               type="button"
               onClick={openDepthPlus}
               aria-label="Open Depth Plus detail page"
-              className="group mt-5 relative block w-full overflow-hidden aspect-[2/1] min-h-[240px] sm:min-h-[280px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5100]/60"
-              style={{
-                background:
-                  "radial-gradient(ellipse 60% 80% at 12% 0%, rgba(183,166,232,0.95) 0%, rgba(183,166,232,0) 60%), radial-gradient(ellipse 55% 75% at 88% 8%, rgba(242,167,195,0.95) 0%, rgba(242,167,195,0) 62%), radial-gradient(ellipse 55% 80% at 92% 100%, rgba(255,209,134,0.95) 0%, rgba(255,209,134,0) 60%), radial-gradient(ellipse 70% 90% at 38% 108%, rgba(237,125,49,0.95) 0%, rgba(237,125,49,0) 65%), linear-gradient(135deg, #f59a4e 0%, #f28c4b 55%, #ed7d31 100%)",
-              }}
+              className="group mt-5 relative block w-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e02424]/60"
             >
-              <span className="absolute inset-0 flex flex-col items-center justify-center px-4 sm:px-6 text-center transition-transform duration-500 group-hover:scale-[1.02]">
-                <span className="text-white text-[34px] sm:text-[56px] md:text-[64px] font-semibold tracking-[-0.02em] leading-none">
-                  Depth Plus ✦
-                </span>
-                <span className="mt-3 sm:mt-4 text-white/95 text-[10px] sm:text-[13px] md:text-[15px] font-medium tracking-[0.08em] sm:tracking-[0.12em] leading-[1.7]">
-                  MODE A — DEPTH&nbsp;&nbsp;·&nbsp;&nbsp;MODE B — FLASH-BLOCK
-                </span>
-              </span>
+              <DepthPlusPoster />
             </button>
             <p className="mt-4 sm:mt-5 max-w-[820px] text-[17px] sm:text-[19px] md:text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-black">
-              I built a repeatable editing system so a creator's best ideas
-              travel further — message first, effects second.
+              A class is long. Attention isn't. Depth Plus turns one recording
+              into shorts people finish — message first, type inside the scene.
             </p>
             <p className="mt-3 text-[14px] font-medium text-[#999999] inline-flex items-center gap-1.5">Click the cover for the full detail <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1.75} color="currentColor" /></p>
           </motion.article>
@@ -88,20 +78,9 @@ export default function Build({
               type="button"
               onClick={openMinecraftDetail}
               aria-label="Open Minecraft detail page"
-              className="group mt-5 relative block w-full overflow-hidden aspect-[2/1] min-h-[240px] sm:min-h-[280px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff5100]/60"
-              style={{
-                background:
-                  "radial-gradient(ellipse 60% 80% at 10% 0%, rgba(167,232,183,0.95) 0%, rgba(167,232,183,0) 60%), radial-gradient(ellipse 55% 75% at 90% 10%, rgba(134,239,172,0.9) 0%, rgba(134,239,172,0) 62%), radial-gradient(ellipse 55% 80% at 92% 100%, rgba(253,224,171,0.95) 0%, rgba(253,224,171,0) 60%), radial-gradient(ellipse 70% 90% at 38% 108%, rgba(22,163,74,0.95) 0%, rgba(22,163,74,0) 65%), linear-gradient(135deg, #4ade80 0%, #22c55e 55%, #15803d 100%)",
-              }}
+              className="group mt-5 relative block w-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2f9e44]/60"
             >
-              <span className="absolute inset-0 flex flex-col items-center justify-center px-4 sm:px-6 text-center transition-transform duration-500 group-hover:scale-[1.02]">
-                <span className="text-white text-[34px] sm:text-[56px] md:text-[64px] font-semibold tracking-[-0.02em] leading-none">
-                  Minecraft ✦
-                </span>
-                <span className="mt-3 sm:mt-4 text-white/95 text-[10px] sm:text-[13px] md:text-[15px] font-medium tracking-[0.08em] sm:tracking-[0.12em] leading-[1.7]">
-                  INFINITE CANVAS&nbsp;&nbsp;·&nbsp;&nbsp;DRAW&nbsp;&nbsp;·&nbsp;&nbsp;BUILD&nbsp;&nbsp;·&nbsp;&nbsp;PLAY
-                </span>
-              </span>
+              <MinecraftPoster />
             </button>
             <p className="mt-4 sm:mt-5 max-w-[820px] text-[17px] sm:text-[19px] md:text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-black">
               An Excalidraw-inspired creative suite — hand-drawn shapes,

@@ -1,6 +1,7 @@
 import NavbarV2 from "@/components/Navbar/NavbarV2";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
+import { MinecraftPoster } from "@/components/Poster/BuildPosters";
 
 type MinecraftDetailProps = {
   onBack: () => void;
@@ -58,9 +59,8 @@ export default function MinecraftDetail({ onBack, onOpenCanvas }: MinecraftDetai
           <button type="button" onClick={onOpenCanvas} className="mt-8 rounded-full bg-[#111111] text-white text-[15px] font-medium px-7 py-3.5 hover:bg-black transition-colors cursor-pointer"><span className="inline-flex items-center gap-2">Open the canvas <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={1.75} color="currentColor" /></span></button>
         </section>
 
-        <section aria-label="Minecraft cover" className="mt-10 sm:mt-14 relative overflow-hidden max-w-[1200px] aspect-[2/1] min-h-[240px] sm:min-h-[320px] flex flex-col items-center justify-center text-center px-4 sm:px-6" style={{ background: "radial-gradient(ellipse 60% 80% at 10% 0%, rgba(167,232,183,0.95) 0%, rgba(167,232,183,0) 60%), radial-gradient(ellipse 55% 75% at 90% 10%, rgba(134,239,172,0.9) 0%, rgba(134,239,172,0) 62%), radial-gradient(ellipse 55% 80% at 92% 100%, rgba(253,224,171,0.95) 0%, rgba(253,224,171,0) 60%), radial-gradient(ellipse 70% 90% at 38% 108%, rgba(22,163,74,0.95) 0%, rgba(22,163,74,0) 65%), linear-gradient(135deg, #4ade80 0%, #22c55e 55%, #15803d 100%)" }}>
-          <h2 className="text-white text-[34px] sm:text-[64px] font-semibold tracking-[-0.02em] leading-none">Minecraft ✦</h2>
-          <p className="mt-3 sm:mt-4 text-white/95 text-[10px] sm:text-[15px] font-medium tracking-[0.08em] sm:tracking-[0.12em] leading-[1.7]">INFINITE CANVAS&nbsp;&nbsp;·&nbsp;&nbsp;DRAW&nbsp;&nbsp;·&nbsp;&nbsp;BUILD&nbsp;&nbsp;·&nbsp;&nbsp;PLAY</p>
+        <section aria-label="Minecraft cover" className="group mt-10 sm:mt-14 max-w-[1200px]">
+          <MinecraftPoster />
         </section>
 
         <section className="mt-8 max-w-[1200px]">
