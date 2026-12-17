@@ -1,3 +1,5 @@
+import NavbarV2 from "@/components/Navbar/NavbarV2";
+
 type MinecraftDetailProps = {
   onBack: () => void;
   onOpenCanvas: () => void;
@@ -41,16 +43,8 @@ function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
 export default function MinecraftDetail({ onBack, onOpenCanvas }: MinecraftDetailProps) {
   return (
     <div className="min-h-screen bg-[#fefefe] text-[#111111]" style={{ fontFamily: "Inter, sans-serif" }}>
-      <header className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 pt-5 sm:pt-8 flex items-center justify-between gap-3 sm:gap-4">
-        <div className="flex items-center gap-2.5 min-[400px]:gap-3.5 sm:gap-8 min-w-0">
-          <button type="button" onClick={onBack} aria-label="Back to Build" className="font-bold text-[22px] sm:text-[29px] tracking-[-1.1755px] leading-none cursor-pointer hover:opacity-80 transition-opacity" style={{ fontFamily: "'Inclusive Sans', sans-serif" }}>
-            2x<span className="text-[#ff5100]">.</span>
-          </button>
-          <a href="/#playground" className="text-[13px] min-[400px]:text-[14px] sm:text-[17px] font-medium text-[#999999] hover:text-black whitespace-nowrap transition-colors">Playground</a>
-          <span className="text-[13px] min-[400px]:text-[14px] sm:text-[17px] font-medium text-[#999999] whitespace-nowrap">Case Story</span>
-          <button type="button" onClick={onBack} className="text-[13px] min-[400px]:text-[14px] sm:text-[17px] font-medium text-black cursor-pointer whitespace-nowrap">Build</button>
-        </div>
-        <a href="mailto:turashahsan8@gmail.com" className="shrink-0 rounded-full bg-[#111111] text-white text-[13px] sm:text-[15px] font-medium px-4 py-2 sm:px-5 sm:py-2.5 hover:bg-black transition-colors">Contact</a>
+      <header className="w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-[27px] pt-3 sm:pt-4">
+        <NavbarV2 active="build" onBuild={onBack} showSubPills={false} />
       </header>
 
       <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 pb-16 sm:pb-24">

@@ -95,7 +95,30 @@ function Pill({ label, shortLabel, icon, onClick, href, isCopied }: PillProps) {
   );
 }
 
-export default function NavbarV2() {
+type NavbarV2Props = {
+  /** Which tab is active: "playground" on home, "build" on Build + detail pages */
+  active?: "playground" | "build" | "none";
+  /** In-app navigation handlers; fall back to plain links when not provided */
+  onPlayground?: () => void;
+  onBuild?: () => void;
+  /** Sub-button pills row under the black bar (home + Build page) */
+  showSubPills?: boolean;
+};
+
+/**
+ * Black navbar from SHORIF's Figma design ("nev - dark" / "nev (Scroll down)"):
+ * #262729 pill bar, 56px tall, 32px radius, soft drop shadow.
+ * 2x. logo (Inclusive Sans Bold, white + orange dot), Inter Medium tabs —
+ * active white, inactive #b3b3b3 — and a white Contact pill on the right.
+ * Phone: same bar scaled down so logo + three tabs + Contact fit one line;
+ * sub-button pills move to a compact row under the bar.
+ */
+export default function NavbarV2({
+  active = "playground",
+  onPlayground,
+  onBuild,
+  showSubPills = true,
+}: NavbarV2Props) {
   const [copied, setCopied] = useState(false);
   const [showCaseTooltip, setShowCaseTooltip] = useState(false);
 
@@ -105,100 +128,136 @@ export default function NavbarV2() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  return (
-    <nav
-      className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-6"
-      data-name="default-version-2"
-      aria-label="Main Navigation"
-    >
-      {/* Left: Brand Monogram + Navigation Links */}
-      <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-6 md:gap-8 min-w-0 w-full sm:w-auto">
-        <a
-          href="#"
-          className="font-bold text-[22px] sm:text-[29px] text-black text-center tracking-[-1.1755px] leading-none shrink-0 transition-opacity hover:opacity-80"
-          style={{ fontFamily: "'Inclusive Sans', sans-serif" }}
-        >
-          <span>2x</span>
-          <span className="text-[#ff5100]">.</span>
-        </a>
+  const tabBase =
+    "font-medium whitespace-nowrap transition-colors cursor-pointer select-none " +
+    "text-[12px] min-[360px]:text-[13px] min-[400px]:text-[14px] sm:text-[16px] md:text-[18px] tracking-[-0.3px] sm:tracking-[-0.55px]";
+  const tabActive = "text-white";
+  const tabIdle = "text-[#b3b3b3] hover:text-white";
 
-        <div
-          className="flex font-medium gap-3.5 min-[400px]:gap-4 sm:gap-5 items-center leading-normal not-italic text-[13px] min-[400px]:text-[14px] sm:text-[16px] md:text-[18px] tracking-[-0.3px] sm:tracking-[-0.5516px] whitespace-nowrap"
+  return (
+    <nav className="w-full" data-name="nev - dark" aria-label="Main Navigation">
+      {/* Black bar — Figma "nev - dark" */}
+      <div className="flex items-center justify-between gap-2 sm:gap-6 h-[48px] sm:h-[56px] rounded-[32px] bg-[#262729] shadow-[0_18px_44px_rgba(0,0,0,0.18)] pl-4 min-[400px]:pl-5 sm:pl-6 pr-1.5 sm:pr-2">
+        <div className="flex items-center gap-2.5 min-[400px]:gap-4 sm:gap-10 md:gap-20 min-w-0">
+          <a
+            href="/"
+            aria-label="2x. home"
+            className="font-bold text-[19px] min-[400px]:text-[22px] sm:text-[29px] text-white text-center tracking-[-1.1755px] leading-none shrink-0 transition-opacity hover:opacity-80"
+            style={{ fontFamily: "'Inclusive Sans', sans-serif" }}
+          >
+            <span>2x</span>
+            <span className="text-[#ff5100]">.</span>
+          </a>
+
+          <div
+            className="flex items-center gap-2.5 min-[400px]:gap-3.5 sm:gap-4 leading-normal not-italic"
+            style={{ fontFamily: "Inter, sans-serif" }}
+          >
+            {onPlayground ? (
+              <button
+                type="button"
+                onClick={onPlayground}
+                className={`${tabBase} ${active === "playground" ? tabActive : tabIdle}`}
+              >
+                Playground
+              </button>
+            ) : (
+              <a
+                href="/#playground"
+                className={`${tabBase} ${active === "playground" ? tabActive : tabIdle}`}
+              >
+                Playground
+              </a>
+            )}
+
+            {/* Case Story with animated tooltip */}
+            <div className="relative inline-flex items-center">
+              <button
+                type="button"
+                onMouseEnter={() => setShowCaseTooltip(true)}
+                onMouseLeave={() => setShowCaseTooltip(false)}
+                onClick={() => setShowCaseTooltip((prev) => !prev)}
+                className={`${tabBase} ${tabIdle}`}
+              >
+                Case Story
+              </button>
+
+              <AnimatePresence>
+                {showCaseTooltip && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.95 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
+                    className="absolute top-[calc(100%+14px)] left-1/2 -translate-x-1/2 z-50 bg-[#1a1a1a] text-white text-[11.5px] sm:text-[12px] font-medium px-3.5 py-1.5 rounded-xl shadow-xl max-w-[calc(100vw-2rem)] whitespace-normal sm:whitespace-nowrap text-center sm:text-left pointer-events-none flex items-center gap-1.5 border border-white/10"
+                  >
+                    <span className="text-[#ff5100]">✨</span>
+                    <span>My business story is coming soon. Stay tuned</span>
+                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 w-0 h-0 border-x-[5px] border-x-transparent border-b-[6px] border-b-[#1a1a1a]" />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {onBuild ? (
+              <button
+                type="button"
+                onClick={onBuild}
+                className={`${tabBase} ${active === "build" ? tabActive : tabIdle}`}
+              >
+                Build
+              </button>
+            ) : (
+              <a
+                href="/build"
+                className={`${tabBase} ${active === "build" ? tabActive : tabIdle}`}
+              >
+                Build
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Contact — white pill, as in the Figma design */}
+        <a
+          href="mailto:turashahsan8@gmail.com"
+          className="shrink-0 inline-flex items-center justify-center h-[34px] sm:h-[38px] px-3 min-[400px]:px-4 sm:px-[18px] rounded-full bg-white text-[#1a1a1a] text-[13px] min-[400px]:text-[14px] sm:text-[18px] font-medium tracking-[-0.3px] sm:tracking-[-0.55px] leading-none transition-colors hover:bg-[#f0f0f0]"
           style={{ fontFamily: "Inter, sans-serif" }}
         >
-          <a
-            href="#playground"
-            className="text-black transition-colors hover:text-[#ff5100]"
-          >
-            Playground
-          </a>
+          Contact
+        </a>
+      </div>
 
-          {/* Case Story with animated tooltip */}
-          <div className="relative inline-flex items-center">
-            <button
-              type="button"
-              onMouseEnter={() => setShowCaseTooltip(true)}
-              onMouseLeave={() => setShowCaseTooltip(false)}
-              onClick={() => setShowCaseTooltip((prev) => !prev)}
-              className="text-[#999] hover:text-[#555] cursor-pointer transition-colors select-none font-medium"
-            >
-              Case Story
-            </button>
-
-            <AnimatePresence>
-              {showCaseTooltip && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.95 }}
-                  transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 z-50 bg-[#1a1a1a] text-white text-[11.5px] sm:text-[12px] font-medium px-3.5 py-1.5 rounded-xl shadow-xl max-w-[calc(100vw-2rem)] whitespace-normal sm:whitespace-nowrap text-center sm:text-left pointer-events-none flex items-center gap-1.5 border border-white/10"
-                >
-                  <span className="text-[#ff5100]">✨</span>
-                  <span>My business story is coming soon. Stay tuned</span>
-                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 w-0 h-0 border-x-[5px] border-x-transparent border-b-[6px] border-b-[#1a1a1a]" />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          <a
-            href="#build"
-            className="text-black transition-colors hover:text-[#ff5100]"
-          >
-            Build
-          </a>
+      {/* Sub-button pills — compact row under the black bar */}
+      {showSubPills && (
+        <div className="mt-2 sm:mt-2.5 grid grid-cols-3 sm:flex sm:justify-end items-center gap-2 sm:gap-3 w-full">
+          <Pill
+            label="View Design"
+            shortLabel="Design"
+            icon={<FigmaIcon size={14} strokeWidth={1.75} color="#707070" />}
+            href="https://www.figma.com/proto/UIakmdXF7sal4uNvHR9whI/Turash-Ahsan-%E2%9C%A7-Design-File?page-id=134%3A14390&node-id=180-3183&viewport=60%2C222%2C0.04&t=30tNU6cmMi4KHq28-1&scaling=min-zoom&content-scaling=fixed"
+          />
+          <Pill
+            label="Copy mail"
+            shortLabel="Mail"
+            icon={
+              copied ? (
+                <Tick01Icon size={14} strokeWidth={2.2} color="#16a34a" />
+              ) : (
+                <Copy01Icon size={14} strokeWidth={1.75} color="#707070" />
+              )
+            }
+            onClick={handleCopyEmail}
+            isCopied={copied}
+          />
+          <Pill
+            label="Resume"
+            shortLabel="CV"
+            icon={<File01Icon size={14} strokeWidth={1.75} color="#707070" />}
+            href="/Turash_Ahsan_resume.pdf"
+          />
         </div>
-      </div>
-
-      {/* Right: Action Pills (View Design, Copy mail, Resume) */}
-      <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
-        <Pill
-          label="View Design"
-          shortLabel="Design"
-          icon={<FigmaIcon size={14} strokeWidth={1.75} color="#707070" />}
-          href="https://www.figma.com/proto/UIakmdXF7sal4uNvHR9whI/Turash-Ahsan-%E2%9C%A7-Design-File?page-id=134%3A14390&node-id=180-3183&viewport=60%2C222%2C0.04&t=30tNU6cmMi4KHq28-1&scaling=min-zoom&content-scaling=fixed"
-        />
-        <Pill
-          label="Copy mail"
-          shortLabel="Mail"
-          icon={
-            copied ? (
-              <Tick01Icon size={14} strokeWidth={2.2} color="#16a34a" />
-            ) : (
-              <Copy01Icon size={14} strokeWidth={1.75} color="#707070" />
-            )
-          }
-          onClick={handleCopyEmail}
-          isCopied={copied}
-        />
-        <Pill
-          label="Resume"
-          shortLabel="CV"
-          icon={<File01Icon size={14} strokeWidth={1.75} color="#707070" />}
-          href="/Turash_Ahsan_resume.pdf"
-        />
-      </div>
+      )}
     </nav>
   );
 }
