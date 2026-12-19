@@ -34,20 +34,25 @@ function Placeholder({
 }) {
   return (
     <div
-      className={`relative flex w-full flex-col items-center justify-center gap-[10px] overflow-hidden rounded-[8px] border border-dashed border-[#d6d1c6] bg-[#e9e7df] px-5 py-6 text-center sm:px-7 ${aspect}`}
+      className={`relative flex w-full flex-col items-center justify-center gap-[10px] overflow-hidden rounded-[12px] border border-dashed border-[#d6d1c6] bg-[#e9e7df] px-5 py-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] text-center sm:px-7 ${aspect}`}
       role="img"
       aria-label={caption}
     >
+      <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#b7b0a1" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2.5" />
+        <circle cx="9" cy="10" r="1.8" />
+        <path d="m4.5 18 4.8-4.8 3.2 3.2 3-3 4 4" />
+      </svg>
       <span
-        className="whitespace-nowrap rounded-[6px] bg-[#f9f8f5] px-[10px] py-1 text-[11px] leading-[16px] text-[#908c83]"
+        className="whitespace-nowrap rounded-[6px] bg-[#f9f8f5] px-[10px] py-1 text-[11px] leading-[16px] tracking-[0.04em] text-[#908c83]"
         style={{ fontFamily: MONO }}
       >
         {pill}
       </span>
-      <p className="max-w-[822px] text-[14px] font-medium leading-[21px] sm:text-[15px] sm:leading-[22px]" style={{ color: GREY }}>
+      <p className="max-w-[822px] text-[15px] font-semibold leading-[22px] tracking-[-0.2px] sm:text-[16px] sm:leading-[24px]" style={{ color: "#4c4a44" }}>
         {caption}
       </p>
-      <p className="text-[11px] leading-[16px] text-[#908c83]" style={{ fontFamily: MONO }}>
+      <p className="whitespace-nowrap text-[11px] leading-[16px] tracking-[0.02em] text-[#a39d8f]" style={{ fontFamily: MONO }}>
         {dims}
       </p>
       {underline && (
@@ -86,7 +91,7 @@ function Body({ children }: { children: string }) {
 
 function Section({
   children,
-  width = "max-w-[880px]",
+  width = "max-w-[1040px]",
   className = "py-12",
 }: {
   children: React.ReactNode;
@@ -285,14 +290,14 @@ function ResearchToReflection() {
         <p className="text-[17px] font-medium leading-[28px] sm:text-[19px] sm:leading-[30px]" style={{ color: LABEL }}>
           I printed out 19 screens of the legacy player (Scanned_20250213) and marked where students lost focus or dropped off. Four failure points kept repeating:
         </p>
-        <div className="mt-2 grid grid-cols-2 gap-5 lg:grid-cols-4">
+        <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
           {auditSheets.map(([sheet, title, body]) => (
             <div key={sheet} className="flex flex-col gap-3">
               <Placeholder pill="AUDIT SHEET" caption={sheet} dims="206 × 260px · Drop media" aspect="aspect-[206/260]" />
               <div>
                 <p className="text-[11px] leading-[16px] text-[#908c83]" style={{ fontFamily: MONO }}>{sheet}</p>
-                <p className="mt-1 text-[18px] font-medium leading-[24px]" style={{ color: INK }}>{title}</p>
-                <p className="mt-1 text-[14px] font-medium leading-[21px]" style={{ color: GREY }}>{body}</p>
+                <p className="mt-1.5 text-[19px] font-semibold leading-[25px] tracking-[-0.3px]" style={{ color: INK }}>{title}</p>
+                <p className="mt-1 text-[15px] font-medium leading-[22px]" style={{ color: GREY }}>{body}</p>
               </div>
             </div>
           ))}
@@ -309,7 +314,7 @@ function ResearchToReflection() {
         </p>
         <div className="grid gap-5 md:grid-cols-3">
           {personas.map((persona) => (
-            <article key={persona.badge} className="flex flex-col gap-[14px] rounded-[22px] bg-white px-[22px] py-6">
+            <article key={persona.badge} className="flex flex-col gap-[14px] rounded-[22px] border border-black/[0.04] bg-white px-[22px] py-6 shadow-[0_10px_30px_rgba(26,26,25,0.05)]">
               <span
                 className="w-fit rounded-full px-3 py-[5px] text-[12px] font-bold leading-[16px]"
                 style={{ background: persona.badgeBg, color: INK }}
@@ -338,7 +343,7 @@ function ResearchToReflection() {
         </Body>
         <div className="mt-2 grid gap-5 md:grid-cols-3">
           {validationStats.map(([num, title, body]) => (
-            <article key={title} className="flex flex-col gap-2 rounded-[22px] bg-white p-6">
+            <article key={title} className="flex flex-col gap-2 rounded-[22px] border border-black/[0.04] bg-white p-6 shadow-[0_10px_30px_rgba(26,26,25,0.05)]">
               <p className="text-[34px] font-bold leading-[38px] tracking-[-1.2px]" style={{ color: INK, fontFamily: ARCHIVO }}>{num}</p>
               <p className="text-[17px] font-bold leading-[24px]" style={{ color: INK }}>{title}</p>
               <p className="text-[14px] font-medium leading-[21px]" style={{ color: GREY }}>{body}</p>
@@ -420,12 +425,12 @@ function ResearchToReflection() {
           With the redesigned 3-tab classroom, students moved from a single chaotic feed to dedicated spaces for learning, discussion, and polls—without losing Teacher 1’s board or Teacher 2’s doubt queue.
         </Body>
         <div className="mt-2 grid gap-6 md:grid-cols-2">
-          <article className="flex flex-col gap-3 rounded-[24px] bg-white p-[26px]">
+          <article className="flex flex-col gap-3 rounded-[24px] border border-black/[0.04] bg-white p-[26px] shadow-[0_10px_30px_rgba(26,26,25,0.05)]">
             <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#d4fde5] text-[18px]">💚</span>
             <p className="text-[22px] font-bold leading-[28px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>78% preference rate</p>
             <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>from student A/B usability testing (Layout B over legacy)</p>
           </article>
-          <article className="flex flex-col gap-3 rounded-[24px] bg-white p-[26px]">
+          <article className="flex flex-col gap-3 rounded-[24px] border border-black/[0.04] bg-white p-[26px] shadow-[0_10px_30px_rgba(26,26,25,0.05)]">
             <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#fff3c2] text-[18px]">⚡</span>
             <p className="text-[22px] font-bold leading-[28px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>3.2× faster triage · 100% visibility</p>
             <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>Increased Teacher 2 triage speed by 3.2× with 100% whiteboard visibility during polls</p>
@@ -438,7 +443,7 @@ function ResearchToReflection() {
           </p>
         </div>
         <div className="grid gap-6 md:grid-cols-2">
-          <figure className="flex flex-col gap-[14px] rounded-[24px] bg-white p-[26px]">
+          <figure className="flex flex-col gap-[14px] rounded-[24px] border border-black/[0.04] bg-white p-[26px] shadow-[0_10px_30px_rgba(26,26,25,0.05)]">
             <span className="w-fit rounded-full bg-[#f4f3ef] px-[10px] py-1 text-[12px] font-medium leading-[16px]" style={{ color: INK }}>
               ❤️ Student Feedback
             </span>
@@ -449,7 +454,7 @@ function ResearchToReflection() {
               — Turjo Cohort, HSC Science Student (Chittagong)
             </figcaption>
           </figure>
-          <figure className="flex flex-col gap-[14px] rounded-[24px] bg-white p-[26px]">
+          <figure className="flex flex-col gap-[14px] rounded-[24px] border border-black/[0.04] bg-white p-[26px] shadow-[0_10px_30px_rgba(26,26,25,0.05)]">
             <span className="w-fit rounded-full bg-[#f4f3ef] px-[10px] py-1 text-[12px] font-medium leading-[16px]" style={{ color: INK }}>
               👍 Student Feedback
             </span>
@@ -534,9 +539,9 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-[1248px] px-6 pt-[140px] sm:pt-[192px]">
+      <main className="mx-auto w-full max-w-[1440px] px-5 pt-[140px] sm:px-8 sm:pt-[192px]">
         {/* Hero — F2 container: gap 48, cover 1200 × 671, meta pad 0 156 */}
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-12 py-12">
+        <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-12 py-12">
           <div className="flex flex-col gap-4">
             <p
               className="text-[14px] uppercase leading-[20px] text-[rgba(46,65,80,0.584)] sm:text-[18px] sm:leading-[22px]"
@@ -551,7 +556,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
           <div className="aspect-[1200/671] w-full overflow-hidden">
             <TenMinuteSchoolCover />
           </div>
-          <div className="grid grid-cols-2 gap-9 lg:grid-cols-4 lg:px-[156px]">
+          <div className="grid grid-cols-2 gap-9 lg:grid-cols-4 lg:px-[120px]">
             {meta.map(([label, values]) => (
               <div key={label} className="flex flex-col gap-2">
                 <p
@@ -573,7 +578,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
         </div>
 
         {/* Overview + Target Outcomes — 904 column */}
-        <Section width="max-w-[904px]">
+        <Section width="max-w-[1064px]">
           <p className="text-[20px] font-medium capitalize leading-[22px]" style={{ color: GREY }}>
             Overview
           </p>
@@ -598,7 +603,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
           </p>
           <div className="grid gap-6 md:grid-cols-2">
             {outcomes.map(([label, num]) => (
-              <article key={num} className="flex flex-col gap-2 rounded-[24px] bg-white/40 px-7 py-6">
+              <article key={num} className="flex flex-col gap-2 rounded-[24px] border border-white/60 bg-white/50 px-7 py-6 shadow-[0_10px_30px_rgba(26,26,25,0.04)]">
                 <p className="text-[18px] font-medium leading-[28px] tracking-[-0.32px]" style={{ color: LABEL }}>
                   {label}
                 </p>
@@ -625,7 +630,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
               {chevrons.map(([text, bg, hot], i) => (
                 <div
                   key={text}
-                  className={`relative flex min-h-[96px] items-center px-5 py-4 text-center text-[13px] font-bold leading-[19px] sm:text-[14px] ${
+                  className={`relative flex min-h-[112px] items-center px-6 py-5 text-center text-[14px] font-bold leading-[20px] tracking-[-0.2px] sm:text-[15px] sm:leading-[22px] ${
                     i > 0 ? "lg:-ml-4 lg:pl-9" : ""
                   }`}
                   style={{
@@ -658,21 +663,22 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
             <Body>
               I first consulted our PM, who closely interacts with Teacher 1, Teacher 2 and students every day. Three roles were sharing one stream—and each one’s needs were breaking the others’.
             </Body>
-            <div className="grid justify-items-center gap-10 px-2 py-4 md:grid-cols-3 md:gap-6">
+            <div className="grid justify-items-center gap-12 px-2 py-6 md:grid-cols-3 md:gap-8">
               {stickyNotes.map((note) => (
-                <figure key={note.caption} className="flex w-full max-w-[300px] flex-col items-center gap-5">
+                <figure key={note.caption} className="flex w-full max-w-[320px] flex-col items-center gap-6">
                   <div
-                    className={`flex aspect-square w-full max-w-[264px] flex-col items-center gap-1 px-3 py-6 text-center shadow-[2px_2px_15px_rgba(0,0,0,0.1)] ${note.rotate}`}
+                    className={`relative flex min-h-[348px] w-full max-w-[300px] flex-col items-center gap-1 px-6 pb-7 pt-9 text-center shadow-[0_14px_34px_rgba(26,26,25,0.10)] ${note.rotate}`}
                     style={{ background: note.bg }}
                   >
+                    <span aria-hidden="true" className="absolute left-1/2 top-3 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-black/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]" />
                     <span
                       aria-hidden="true"
-                      className="flex h-[85px] w-[85px] shrink-0 items-center justify-center rounded-full bg-white/70 text-[30px] font-bold"
+                      className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-white/85 text-[27px] font-bold shadow-[inset_0_0_0_1px_rgba(26,26,25,0.06),0_4px_14px_rgba(26,26,25,0.08)]"
                       style={{ color: INK }}
                     >
                       {note.initial}
                     </span>
-                    <p className="mt-1 text-[20px] font-bold leading-[32px] tracking-[-0.4px]" style={{ color: INK }}>
+                    <p className="mt-3 text-[21px] font-bold leading-[28px] tracking-[-0.4px]" style={{ color: INK }}>
                       {note.role}
                     </p>
                     <p
@@ -681,7 +687,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
                     >
                       {note.sub}
                     </p>
-                    <blockquote className="mt-1 text-[15px] font-medium leading-[20px] tracking-[-0.32px] sm:text-[16px]" style={{ color: INK }}>
+                    <blockquote className="mt-3 text-[15.5px] font-medium leading-[23px] tracking-[-0.25px]" style={{ color: INK }}>
                       “{note.quote}”
                     </blockquote>
                   </div>
@@ -738,7 +744,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
               Before sketching a single screen, I checked the diagnosis against cognitive laws and a quick A/B test with active students.
             </Body>
             <div className="grid gap-6 md:grid-cols-2">
-              <article className="flex flex-col gap-4 rounded-[24px] bg-white p-7">
+              <article className="flex flex-col gap-4 rounded-[24px] border border-black/[0.04] bg-white p-7 shadow-[0_10px_30px_rgba(26,26,25,0.05)]">
                 <span
                   className="w-fit rounded-[6px] bg-[#edf2f6] px-[10px] py-1 text-[11px] leading-[16px] text-[#2e4150]"
                   style={{ fontFamily: MONO }}
@@ -764,7 +770,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
                   </div>
                 </div>
               </article>
-              <article className="flex flex-col gap-4 rounded-[24px] bg-white p-7">
+              <article className="flex flex-col gap-4 rounded-[24px] border border-black/[0.04] bg-white p-7 shadow-[0_10px_30px_rgba(26,26,25,0.05)]">
                 <span
                   className="w-fit rounded-[6px] bg-[#d4fde5] px-[10px] py-1 text-[11px] leading-[16px] text-[#008234]"
                   style={{ fontFamily: MONO }}
@@ -848,7 +854,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
                     <span style={{ color: GREEN }}>{num}</span>
                     <span>{where}</span>
                   </p>
-                  <p className="mt-1 text-[15px] font-bold leading-[21px]" style={{ color: INK }}>{title}</p>
+                  <p className="mt-1 text-[16px] font-bold leading-[22px] tracking-[-0.2px]" style={{ color: INK }}>{title}</p>
                 </div>
               ))}
             </div>
@@ -857,7 +863,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
           <div className="mt-14 flex flex-col gap-10">
             <Label>Core Flows</Label>
             {flows.map((flow) => (
-              <article key={flow.label} className="grid items-end gap-9 md:grid-cols-[520px_1fr]">
+              <article key={flow.label} className="grid items-end gap-9 lg:grid-cols-[620px_1fr]">
                 <Placeholder
                   pill={flow.pill}
                   caption={flow.caption}
