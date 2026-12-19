@@ -151,27 +151,6 @@ const chevrons = [
   ["92% doubts lost & 28% 3G churn", "#d7ebff", false],
 ] as const;
 
-const stickyNotes = [
-  {
-    bg: "#ffe8a3", rotate: "rotate-[4deg]", captionRotate: "rotate-[3.5deg]", initial: "T",
-    role: "Doubt solver", sub: "Teacher 2", subItalic: false,
-    quote: "I’m scanning 15 messages a second of emojis and greetings trying to rescue real math doubts before Teacher 1 moves on.",
-    caption: "Cognitive Overload",
-  },
-  {
-    bg: "#bddffa", rotate: "rotate-[0.65deg]", captionRotate: "rotate-0", initial: "S",
-    role: "Student", sub: "Introverted - persona 1", subItalic: true,
-    quote: "I won’t ask my question in a 1,000-person spam chat - people will troll me, so I just stay quiet.",
-    caption: "Social Anxiety & Self-Preservation",
-  },
-  {
-    bg: "#ddfca1", rotate: "rotate-[-3.6deg]", captionRotate: "rotate-[-3.14deg]", initial: "S",
-    role: "Student", sub: "Rural Ambition - persona 2", subItalic: true,
-    quote: "Every time my 3G freezes for 15 seconds, I lose the whole derivation and have to wait 24 hours for the recording.",
-    caption: "Doherty Threshold Broken (<400ms)",
-  },
-] as const;
-
 const frictions = [
   ["01", "Chat Velocity Flood", "15 msg/sec", "Unmoderated greetings, memes, and emojis swallow real conceptual doubts in seconds before Teacher 2 can spot them."],
   ["02", "Zero Rich Input", "", "No photo capture or Drive upload forces students to type complex calculus and chemistry formulas in plain text—so they give up asking."],
@@ -663,42 +642,12 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
             <Body>
               I first consulted our PM, who closely interacts with Teacher 1, Teacher 2 and students every day. Three roles were sharing one stream—and each one’s needs were breaking the others’.
             </Body>
-            <div className="grid justify-items-center gap-12 px-2 py-6 md:grid-cols-3 md:gap-8">
-              {stickyNotes.map((note) => (
-                <figure key={note.caption} className="flex w-full max-w-[320px] flex-col items-center gap-6">
-                  <div
-                    className={`relative flex min-h-[348px] w-full max-w-[300px] flex-col items-center gap-1 px-6 pb-7 pt-9 text-center shadow-[0_14px_34px_rgba(26,26,25,0.10)] ${note.rotate}`}
-                    style={{ background: note.bg }}
-                  >
-                    <span aria-hidden="true" className="absolute left-1/2 top-3 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-black/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]" />
-                    <span
-                      aria-hidden="true"
-                      className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-white/85 text-[27px] font-bold shadow-[inset_0_0_0_1px_rgba(26,26,25,0.06),0_4px_14px_rgba(26,26,25,0.08)]"
-                      style={{ color: INK }}
-                    >
-                      {note.initial}
-                    </span>
-                    <p className="mt-3 text-[21px] font-bold leading-[28px] tracking-[-0.4px]" style={{ color: INK }}>
-                      {note.role}
-                    </p>
-                    <p
-                      className={`text-[14px] font-medium leading-[20px] tracking-[-0.36px] ${note.subItalic ? "italic" : ""}`}
-                      style={{ color: LABEL }}
-                    >
-                      {note.sub}
-                    </p>
-                    <blockquote className="mt-3 text-[15.5px] font-medium leading-[23px] tracking-[-0.25px]" style={{ color: INK }}>
-                      “{note.quote}”
-                    </blockquote>
-                  </div>
-                  <figcaption
-                    className={`text-center text-[14px] font-medium italic leading-[20px] tracking-[-0.36px] text-[#a8a8a8] ${note.captionRotate}`}
-                  >
-                    {note.caption}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+            <img
+              src="/images/sticky-notes.svg"
+              alt="Sticky notes from the three classroom roles: Doubt solver (Teacher 2), Student (Introverted - persona 1) and Student (Rural Ambition - persona 2)"
+              className="h-auto w-full"
+              loading="lazy"
+            />
           </div>
 
           <div className="mt-10 flex flex-col gap-6">
