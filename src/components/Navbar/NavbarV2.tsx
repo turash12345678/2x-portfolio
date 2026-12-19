@@ -7,7 +7,6 @@ import {
   Tick01Icon,
   Menu01Icon,
   Cancel01Icon,
-  SparklesIcon,
 } from "@hugeicons/core-free-icons";
 import { BorderBeam } from "border-beam";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -104,10 +103,11 @@ function Pill({ label, shortLabel, icon, onClick, href, isCopied, dark }: PillPr
 }
 
 type NavbarV2Props = {
-  /** Which tab is active: "playground" on home, "build" on Build + detail pages */
-  active?: "playground" | "build" | "none";
+  /** Which tab is active: "playground" on home, "case-story" on Case Story + case pages, "build" on Build + detail pages */
+  active?: "playground" | "case-story" | "build" | "none";
   /** In-app navigation handlers; fall back to plain links when not provided */
   onPlayground?: () => void;
+  onCaseStory?: () => void;
   onBuild?: () => void;
   /** Kept for compatibility */
   showSubPills?: boolean;
@@ -133,10 +133,10 @@ const SCROLL_THRESHOLD = 40;
 export default function NavbarV2({
   active = "playground",
   onPlayground,
+  onCaseStory,
   onBuild,
 }: NavbarV2Props) {
   const [copied, setCopied] = useState(false);
-  const [showCaseTooltip, setShowCaseTooltip] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
@@ -159,11 +159,10 @@ export default function NavbarV2({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Back at the top: close the hamburger menu + tooltip.
+  // Back at the top: close the hamburger menu.
   useEffect(() => {
     if (!scrolled) {
       setMenuOpen(false);
-      setShowCaseTooltip(false);
     }
   }, [scrolled]);
 
@@ -234,43 +233,16 @@ export default function NavbarV2({
     </>
   );
 
-  const caseStoryTab = (className: string, tooltipBelow: boolean) => (
-    <div className="relative inline-flex items-center">
-      <button
-        type="button"
-        onMouseEnter={() => setShowCaseTooltip(true)}
-        onMouseLeave={() => setShowCaseTooltip(false)}
-        onClick={() => setShowCaseTooltip((prev) => !prev)}
-        className={className}
-      >
+  const caseStoryTab = (className: string) =>
+    onCaseStory ? (
+      <button type="button" onClick={onCaseStory} className={className}>
         Case Story
       </button>
-
-      <AnimatePresence>
-        {showCaseTooltip && (
-          <motion.div
-            initial={{ opacity: 0, y: reduceMotion ? 0 : tooltipBelow ? 6 : -6, scale: reduceMotion ? 1 : 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: reduceMotion ? 0 : tooltipBelow ? 6 : -6, scale: reduceMotion ? 1 : 0.95 }}
-            transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
-            className={`absolute ${
-              tooltipBelow ? "top-[calc(100%+8px)]" : "bottom-[calc(100%+14px)]"
-            } left-1/2 -translate-x-1/2 z-50 bg-[#1a1a1a] text-white text-[11.5px] sm:text-[12px] font-medium px-3.5 py-1.5 rounded-xl shadow-xl max-w-[calc(100vw-2rem)] whitespace-normal sm:whitespace-nowrap text-center sm:text-left pointer-events-none flex items-center gap-1.5 border border-white/10`}
-          >
-            <HugeiconsIcon icon={SparklesIcon} size={14} strokeWidth={1.75} color="#ff5100" />
-            <span>My business story is coming soon. Stay tuned</span>
-            <div
-              className={`absolute ${
-                tooltipBelow
-                  ? "bottom-full border-b-[6px] border-b-[#1a1a1a]"
-                  : "top-full border-t-[6px] border-t-[#1a1a1a]"
-              } left-1/2 -translate-x-1/2 w-0 h-0 border-x-[5px] border-x-transparent`}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
+    ) : (
+      <a href="/case-story" className={className}>
+        Case Story
+      </a>
+    );
 
   const logo = (dark: boolean, sizeClass: string) => (
     <a
@@ -324,8 +296,7 @@ export default function NavbarV2({
               )}
 
               {caseStoryTab(
-                "text-[#999] hover:text-[#555] cursor-pointer transition-colors select-none font-medium",
-                true
+                "text-black transition-colors hover:text-[#ff5100] cursor-pointer select-none font-medium"
               )}
 
               {onBuild ? (
@@ -437,7 +408,7 @@ export default function NavbarV2({
                 </a>
               )}
 
-              {caseStoryTab(`${tabBase} ${tabIdle}`, false)}
+              {caseStoryTab(`${tabBase} ${active === "case-story" ? tabActive : tabIdle}`)}
 
               {onBuild ? (
                 <button

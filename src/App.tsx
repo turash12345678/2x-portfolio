@@ -34,6 +34,8 @@ const Minecraft = lazy(() => import("@/pages/Minecraft"));
 const DepthPlus = lazy(() => import("@/pages/DepthPlus"));
 const MinecraftDetail = lazy(() => import("@/pages/MinecraftDetail"));
 const Build = lazy(() => import("@/pages/Build"));
+const CaseStory = lazy(() => import("@/pages/CaseStory"));
+const TenMinuteSchool = lazy(() => import("@/pages/TenMinuteSchool"));
 
 const ACCESS_KEY = "200836";
 
@@ -63,6 +65,24 @@ function isMinecraftDetailLocation(): boolean {
   const path = window.location.pathname.toLowerCase();
   const hash = window.location.hash.toLowerCase();
   return path === "/build/minecraft" || hash === "#build/minecraft";
+}
+
+function isTenMinuteSchoolLocation(): boolean {
+  if (typeof window === "undefined") return false;
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  return (
+    path === "/case-story/10-minute-school" ||
+    path === "/10-minute-school" ||
+    hash === "#case-story/10-minute-school"
+  );
+}
+
+function isCaseStoryLocation(): boolean {
+  if (typeof window === "undefined") return false;
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  return path === "/case-story" || hash === "#case-story";
 }
 
 function isMinecraftLocation(): boolean {
@@ -96,7 +116,14 @@ export default function App() {
   // Synchronous state initialization from local cache for instant render on reload
   const [content, setContent] = useState<SiteContent>(getCachedContent);
   const [page, setPage] = useState<
-    "home" | "dashboard" | "minecraft" | "depth-plus" | "minecraft-detail" | "build"
+    | "home"
+    | "dashboard"
+    | "minecraft"
+    | "depth-plus"
+    | "minecraft-detail"
+    | "build"
+    | "case-story"
+    | "ten-minute-school"
   >(() =>
     isMinecraftDetailLocation()
       ? "minecraft-detail"
@@ -106,7 +133,11 @@ export default function App() {
           ? "depth-plus"
           : isBuildLocation()
             ? "build"
-            : "home"
+            : isTenMinuteSchoolLocation()
+              ? "ten-minute-school"
+              : isCaseStoryLocation()
+                ? "case-story"
+                : "home"
   );
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
@@ -145,6 +176,22 @@ export default function App() {
     setPage("build");
     try {
       window.history.pushState({}, "", "/build");
+      window.scrollTo({ top: 0 });
+    } catch {}
+  };
+
+  const openCaseStory = () => {
+    setPage("case-story");
+    try {
+      window.history.pushState({}, "", "/case-story");
+      window.scrollTo({ top: 0 });
+    } catch {}
+  };
+
+  const openTenMinuteSchool = () => {
+    setPage("ten-minute-school");
+    try {
+      window.history.pushState({}, "", "/case-story/10-minute-school");
       window.scrollTo({ top: 0 });
     } catch {}
   };
@@ -193,7 +240,11 @@ export default function App() {
               ? "depth-plus"
               : isBuildLocation()
                 ? "build"
-                : "home"
+                : isTenMinuteSchoolLocation()
+                  ? "ten-minute-school"
+                  : isCaseStoryLocation()
+                    ? "case-story"
+                    : "home"
       );
     };
     window.addEventListener("popstate", onPopState);
@@ -336,6 +387,42 @@ export default function App() {
     );
   }
 
+  if (page === "case-story") {
+    return (
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 bg-[#fefefe] flex items-center justify-center text-[13px] text-[#666] font-medium">
+            Loading Case Story...
+          </div>
+        }
+      >
+        <CaseStory
+          onOpenTenMinuteSchool={openTenMinuteSchool}
+          onPlayground={returnToPlayground}
+          onBuild={openBuild}
+        />
+      </Suspense>
+    );
+  }
+
+  if (page === "ten-minute-school") {
+    return (
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 bg-[#f7f3ec] flex items-center justify-center text-[13px] text-[#666] font-medium">
+            Loading 10 Minute School...
+          </div>
+        }
+      >
+        <TenMinuteSchool
+          onBack={openCaseStory}
+          onPlayground={returnToPlayground}
+          onBuild={openBuild}
+        />
+      </Suspense>
+    );
+  }
+
   if (page === "minecraft") {
     return (
       <Suspense
@@ -358,6 +445,7 @@ export default function App() {
         <NavbarV2
           active="playground"
           onPlayground={scrollToPlayground}
+          onCaseStory={openCaseStory}
           onBuild={openBuild}
         />
       ) : (
