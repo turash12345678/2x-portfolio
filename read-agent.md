@@ -507,6 +507,15 @@ Whenever you finish working, want to sync progress, or want the AI to update thi
     - Corrected workspace orientation behavior on 2026-12-01: Horizontal pans left/right, Vertical pans up/down, and Infinite pans in both directions. Styles never insert a page; page insertion remains optional.
     - New boards open as blank workspaces. Legacy auto-generated orientation pages and untouched starter placeholders are removed without affecting user-added pages.
 
+32. **10MS Live Class Real-Time Responsive Prototype Deployed (`/10ms`) (2026-12-19):**
+    - **Figma Source:** Extracted all 12 screens, 7 original raster assets (`public/10ms/` including `iphone-16-pro-max.png`, `teacher-video.png`, `teacher-avatar.png`, `chat-doodle-bg.png`, `loading-board.png`, `pleading-face.png`, and animated `thinking-face.gif`), and 4 exact custom SVG icons (`Teacher Inbox`, `Discussion Box`, `Quiz`, `Leave`) directly from `10 MS UI Design` (`kBvZLppUwO1tbdklBQXikp`).
+    - **Dual-Viewport Architecture (`src/pages/TenMsPrototype.tsx`):**
+      - *Desktop (`>= 768px`, Figma `1946:1542` `"Main Ui's"`):* Renders inside the authentic **iPhone 16 Pro Max** titanium bezel (`445×893` Portrait / rotated `893×445` Landscape) with auto-scaling, subtle dark studio header (`Interactive` | `All 12 Screens` canvas overview | `Copy Link`), and 12-state bottom quick-jump pill strip.
+      - *Phone (`< 768px`, Figma `1946:1043` `"UI's"`):* Renders **100% frameless, edge-to-edge native mobile UI** with zero bezel or studio chrome, plus automatic `90°` landscape rotation for fullscreen live class playback on portrait-held phones.
+    - **Full Real-Time Interactivity (`src/components/TenMs/TenMsClassroomApp.tsx`):** Live ticking `LIVE 00:11:23` timer, `5 Sec` seek ripples, selectable `Quality` popover (`1080p`/`720p`/`360p`/`Auto`), smooth 3-tab controller with `layoutId` spring indicator, `Teacher Inbox` with `Ask AI` mode & simulated `GPT 4.0` replies, `+ Upload image` bottom sheet, `Discussion Box` with interactive iOS QWERTY keyboard on desktop, `Quiz` list + live blue-timer `Leaderboard` popup & landscape quiz bar, and `Leave Class` alert -> interactive 5-star `Class Rating` sheet.
+    - **Clean Lazy Routing (`src/App.tsx`):** Live at `/10ms` (with aliases `/10ms-prototype`, `/prototype`, `#10ms`, `#10ms-prototype`, and `?prototype=10ms`), preserving `/case-story/10-minute-school`, `/10-minute-school`, `/build`, `/depth-plus`, `/minecraft`, `/dashboard`, and `/` 100% intact.
+    - **Verified:** Production build passes cleanly (`vite build`, 0 errors) and browser QA verified at both `1440×900` desktop and `393×852` mobile viewports with zero console errors.
+
 ### 📌 Current Status:
 - Job tracker verified at **723 applied applications** (SL #1 to SL #723).
 - Minecraft boards support persistent horizontal, vertical, and two-axis workspace navigation; pages are optional.

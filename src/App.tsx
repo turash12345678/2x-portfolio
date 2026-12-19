@@ -36,6 +36,7 @@ const MinecraftDetail = lazy(() => import("@/pages/MinecraftDetail"));
 const Build = lazy(() => import("@/pages/Build"));
 const CaseStory = lazy(() => import("@/pages/CaseStory"));
 const TenMinuteSchool = lazy(() => import("@/pages/TenMinuteSchool"));
+const TenMsPrototype = lazy(() => import("@/pages/TenMsPrototype"));
 
 const ACCESS_KEY = "200836";
 
@@ -85,6 +86,22 @@ function isCaseStoryLocation(): boolean {
   return path === "/case-story" || hash === "#case-story";
 }
 
+function isTenMsPrototypeLocation(): boolean {
+  if (typeof window === "undefined") return false;
+  const cleanPath = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  if (
+    cleanPath === "/10ms" ||
+    cleanPath === "/10ms-prototype" ||
+    cleanPath === "/prototype" ||
+    hash === "#10ms" ||
+    hash === "#10ms-prototype"
+  ) {
+    return true;
+  }
+  return new URLSearchParams(window.location.search).get("prototype") === "10ms";
+}
+
 function isMinecraftLocation(): boolean {
   if (typeof window === "undefined") return false;
   const path = window.location.pathname.toLowerCase();
@@ -124,8 +141,11 @@ export default function App() {
     | "build"
     | "case-story"
     | "ten-minute-school"
+    | "tenms-prototype"
   >(() =>
-    isMinecraftDetailLocation()
+    isTenMsPrototypeLocation()
+      ? "tenms-prototype"
+      : isMinecraftDetailLocation()
       ? "minecraft-detail"
       : isMinecraftLocation()
         ? "minecraft"
@@ -232,7 +252,9 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       setPage(
-        isMinecraftDetailLocation()
+        isTenMsPrototypeLocation()
+          ? "tenms-prototype"
+          : isMinecraftDetailLocation()
           ? "minecraft-detail"
           : isMinecraftLocation()
             ? "minecraft"
@@ -330,6 +352,20 @@ export default function App() {
     (t) => t && t.image && !t.image.startsWith("blob:")
   );
   const displayTweets = validUserTweets.length > 0 ? validUserTweets : DEMO_TWEETS;
+
+  if (page === "tenms-prototype") {
+    return (
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 bg-[#242424] flex items-center justify-center text-[13px] text-white/70 font-medium">
+            Loading 10MS Prototype...
+          </div>
+        }
+      >
+        <TenMsPrototype />
+      </Suspense>
+    );
+  }
 
   if (page === "dashboard") {
     return (
