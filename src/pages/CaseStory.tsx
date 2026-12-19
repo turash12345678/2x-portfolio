@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import NavbarV2 from "@/components/Navbar/NavbarV2";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import TenMinuteSchoolCover from "@/components/Poster/TenMinuteSchoolCover";
+import SolutionVideo from "@/components/SolutionVideo";
 
 type CaseStoryProps = {
   onOpenTenMinuteSchool: () => void;
@@ -72,7 +72,7 @@ export default function CaseStory({
               className="group mt-5 block w-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#26c163]/60"
             >
               <div className="transition-transform duration-300 ease-out group-hover:scale-[1.01]">
-                <TenMinuteSchoolCover />
+                <SolutionVideo className="pointer-events-none aspect-[16/9] w-full bg-[#0b0f1e] object-cover" />
               </div>
             </button>
             <p className="mt-5 max-w-[760px] text-[16px] sm:text-[18px] md:text-[20px] font-medium leading-[1.45] tracking-[-0.01em] text-black">

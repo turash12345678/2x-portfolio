@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import TenMinuteSchoolCover from "@/components/Poster/TenMinuteSchoolCover";
+import SolutionVideo from "@/components/SolutionVideo";
 
 type TenMinuteSchoolProps = {
   onBack: () => void;
@@ -480,16 +479,6 @@ function ResearchToReflection() {
 }
 
 export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMinuteSchoolProps) {
-  const [solutionVideo, setSolutionVideo] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    import("./solutionVideo").then((m) => {
-      if (live) setSolutionVideo(m.default);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
   const navItems = [
     { label: "Work", active: true, onClick: onBack },
     { label: "About", active: false, onClick: onPlayground },
@@ -543,9 +532,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
               10 Minute School: Live Class UI Redesign
             </h1>
           </div>
-          <div className="aspect-[1200/671] w-full overflow-hidden">
-            <TenMinuteSchoolCover />
-          </div>
+          <SolutionVideo className="aspect-[1200/671] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
           <div className="grid grid-cols-2 gap-9 lg:grid-cols-4 lg:px-[120px]">
             {meta.map(([label, values]) => (
               <div key={label} className="flex flex-col gap-2">
@@ -801,15 +788,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
             </Body>
           </div>
           <div className="mt-6 flex flex-col gap-5">
-            <video
-              src={solutionVideo ?? undefined}
-              className="aspect-[880/500] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]"
-              autoPlay
-              muted
-              loop
-              playsInline
-              aria-label="Redesigned Mobile Live Classroom UI animation with 01–04 callouts"
-            />
+            <SolutionVideo className="aspect-[880/500] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
             <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
               {solutionCols.map(([num, where, title]) => (
                 <div key={num} className="border-t border-[#e3dfd6] pt-3">
