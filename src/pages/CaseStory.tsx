@@ -95,7 +95,7 @@ export default function CaseStory({
               className="group block w-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-black/40"
             >
               <div className="transition-transform duration-300 ease-out group-hover:scale-[1.005]">
-                <SolutionVideo className="pointer-events-none aspect-[1050/589] w-full bg-[#0b0f1e] object-cover" />
+                <SolutionVideo variant="cover" className="pointer-events-none aspect-[1050/589] w-full bg-[#0b0f1e] object-cover" />
               </div>
             </button>
             <Caption>

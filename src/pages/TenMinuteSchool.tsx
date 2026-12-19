@@ -532,7 +532,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
               10 Minute School: Live Class UI Redesign
             </h1>
           </div>
-          <SolutionVideo className="aspect-[1200/671] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
+          <SolutionVideo variant="cover" className="aspect-[1200/671] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
           <div className="grid grid-cols-2 gap-9 lg:grid-cols-4 lg:px-[120px]">
             {meta.map(([label, values]) => (
               <div key={label} className="flex flex-col gap-2">
