@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import TenMinuteSchoolCover from "@/components/Poster/TenMinuteSchoolCover";
 
@@ -479,6 +480,16 @@ function ResearchToReflection() {
 }
 
 export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMinuteSchoolProps) {
+  const [solutionVideo, setSolutionVideo] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    import("./solutionVideo").then((m) => {
+      if (live) setSolutionVideo(m.default);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const navItems = [
     { label: "Work", active: true, onClick: onBack },
     { label: "About", active: false, onClick: onPlayground },
@@ -640,7 +651,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
           <div className="mt-6 flex flex-col gap-6">
             <H3>#1 Friction across three incompatible classroom roles</H3>
             <Body>
-              I first consulted our PM, who closely interacts with Teacher 1, Teacher 2 and students every day. Three roles were sharing one stream—and each one’s needs were breaking the others’.
+              The legacy classroom forced three distinct roles—each with conflicting cognitive and emotional needs—into one chaotic feed.
             </Body>
             <img
               src="/images/sticky-notes.svg"
@@ -651,9 +662,9 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
           </div>
 
           <div className="mt-10 flex flex-col gap-6">
-            <H3>#2 Excel, the primary tool, was unsuitable for labeling</H3>
+            <H3>#2 The legacy classroom UI failed human cognition in 5 ways</H3>
             <Body>
-              Reviewing existing Excel-based workflows, I identified five cognitive failures that made the legacy live classroom break under real student load:
+              Reviewing existing classroom workflows across 19 physical scanned audit sheets, I uncovered five recurring usability and bandwidth failures:
             </Body>
             <div>
               {frictions.map(([num, title, pill, body], i) => (
@@ -790,11 +801,14 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
             </Body>
           </div>
           <div className="mt-6 flex flex-col gap-5">
-            <Placeholder
-              pill="HERO UI · IMAGE / VIDEO SLOT"
-              caption="Redesigned Mobile Live Classroom UI (with 01–04 callout tags pointing directly to the UI)"
-              dims="880 × 500px · Drop image or video"
-              aspect="aspect-[880/500]"
+            <video
+              src={solutionVideo ?? undefined}
+              className="aspect-[880/500] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]"
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-label="Redesigned Mobile Live Classroom UI animation with 01–04 callouts"
             />
             <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
               {solutionCols.map(([num, where, title]) => (
