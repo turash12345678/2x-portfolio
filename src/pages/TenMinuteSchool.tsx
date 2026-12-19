@@ -301,7 +301,7 @@ const iterations = [
   },
 ] as const;
 
-/* ------- Research → Reflection (appears twice in the F2 frame) ------- */
+/* ----------------------- Research → Reflection ---------------------- */
 
 function ResearchToReflection() {
   return (
@@ -600,7 +600,6 @@ function ResearchToReflection() {
  * developed same-to-same: centered pill nav, centered eyebrow, one-line
  * H1, main cover, meta row, then the frame's sections in order with its
  * exact copy. Image/video spots are empty placeholders for him to fill.
- * The frame repeats Research → Reflection at the bottom; kept as-is.
  */
 export default function TenMinuteSchool({
   onBack,
@@ -981,8 +980,7 @@ export default function TenMinuteSchool({
           </div>
         </Section>
 
-        {/* Research → Reflection, then the frame's duplicate sequence */}
-        <ResearchToReflection />
+        {/* Research → Reflection */}
         <ResearchToReflection />
       </main>
     </div>
