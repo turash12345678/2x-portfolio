@@ -7,52 +7,51 @@ type TenMinuteSchoolProps = {
   onBuild: () => void;
 };
 
-const GREEN = "#26c163";
-const INK = "#171410";
-const GREY = "#6f675a";
-const LABEL = "#a39a8b";
-const BORDER = "#e3dacb";
-
-/* ------------------------------------------------------------------ */
-/*  F2 frame helpers — same-to-same with SHORIF's Figma F2 frame.     */
-/*  Image/video spots stay EMPTY placeholders (he adds media later).  */
-/* ------------------------------------------------------------------ */
+/* Exact tokens from SHORIF's Figma F2 CSS export (1852 × 23893 frame):
+   bg #F4F3EF · main 1248 (pad 192/24) · inner 1200 · text column 880/904
+   ink #1A1A19 · grey #6B6962/#6C6962 · green #00A63D · hairline #E3DFD6
+   placeholder #E9E7DF, 1px dashed #D6D1C6, radius 8 — left EMPTY for media. */
+const GREEN = "#00a63d";
+const INK = "#1a1a19";
+const GREY = "#6b6962";
+const LABEL = "#6c6962";
+const MONO = "'Geist Mono', monospace";
+const ARCHIVO = "'Archivo', sans-serif";
+const GEIST = "'Geist', sans-serif";
 
 function Placeholder({
   pill,
   caption,
-  aspect = "aspect-[16/9]",
-  ratio = "16:9",
+  dims,
+  aspect,
   underline,
 }: {
   pill: string;
   caption: string;
-  aspect?: string;
-  ratio?: string;
+  dims: string;
+  aspect: string;
   underline?: string;
 }) {
   return (
     <div
-      className={`relative flex w-full flex-col items-center justify-center overflow-hidden rounded-[14px] border bg-[#e9e2d6] px-5 py-8 text-center ${aspect}`}
-      style={{ borderColor: BORDER }}
+      className={`relative flex w-full flex-col items-center justify-center gap-[10px] overflow-hidden rounded-[8px] border border-dashed border-[#d6d1c6] bg-[#e9e7df] px-5 py-6 text-center sm:px-7 ${aspect}`}
       role="img"
       aria-label={caption}
     >
-      <span className="absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8071]">
+      <span
+        className="whitespace-nowrap rounded-[6px] bg-[#f9f8f5] px-[10px] py-1 text-[11px] leading-[16px] text-[#908c83]"
+        style={{ fontFamily: MONO }}
+      >
         {pill}
       </span>
-      <p className="max-w-[420px] text-[13px] font-medium leading-[1.55] text-[#5c5546]">
+      <p className="max-w-[822px] text-[14px] font-medium leading-[21px] sm:text-[15px] sm:leading-[22px]" style={{ color: GREY }}>
         {caption}
       </p>
-      <p className="mt-2 text-[10px] tracking-[0.04em] text-[#a39a8b]">
-        {ratio} · Drop image or video
+      <p className="text-[11px] leading-[16px] text-[#908c83]" style={{ fontFamily: MONO }}>
+        {dims}
       </p>
       {underline && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-[3px]"
-          style={{ background: underline }}
-        />
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: underline }} />
       )}
     </div>
   );
@@ -60,7 +59,7 @@ function Placeholder({
 
 function Label({ children }: { children: string }) {
   return (
-    <p className="text-[12px] font-medium tracking-[0.02em]" style={{ color: LABEL }}>
+    <p className="text-[18px] font-medium leading-[28px] tracking-[-0.36px]" style={{ color: LABEL }}>
       {children}
     </p>
   );
@@ -69,8 +68,8 @@ function Label({ children }: { children: string }) {
 function H2({ children }: { children: string }) {
   return (
     <h2
-      className="mt-2 max-w-[860px] text-[24px] font-semibold leading-[1.22] tracking-[-0.02em] sm:text-[28px] md:text-[30px]"
-      style={{ color: INK }}
+      className="text-[26px] font-bold leading-[34px] tracking-[-1.6px] sm:text-[32px] sm:leading-[40px]"
+      style={{ color: INK, fontFamily: ARCHIVO }}
     >
       {children}
     </h2>
@@ -79,7 +78,7 @@ function H2({ children }: { children: string }) {
 
 function Body({ children }: { children: string }) {
   return (
-    <p className="mt-3 max-w-[820px] text-[14px] leading-[1.65] sm:text-[15px]" style={{ color: GREY }}>
+    <p className="text-[17px] font-medium leading-[28px] tracking-[-0.4px] sm:text-[20px] sm:leading-[32px]" style={{ color: LABEL }}>
       {children}
     </p>
   );
@@ -87,9 +86,11 @@ function Body({ children }: { children: string }) {
 
 function Section({
   children,
-  className = "mt-20 sm:mt-24",
+  width = "max-w-[880px]",
+  className = "py-12",
 }: {
   children: React.ReactNode;
+  width?: string;
   className?: string;
 }) {
   return (
@@ -98,37 +99,31 @@ function Section({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
-      className={className}
+      className={`mx-auto flex w-full flex-col gap-4 ${width} ${className}`}
     >
       {children}
     </motion.section>
   );
 }
 
-function Cols3({ items }: { items: readonly (readonly [string, string])[] }) {
+function H3({ children }: { children: string }) {
   return (
-    <div className="mt-8 grid gap-6 md:grid-cols-3 md:gap-8">
-      {items.map(([title, body]) => (
-        <div key={title}>
-          <h3 className="text-[15px] font-semibold tracking-[-0.01em] sm:text-[16px]" style={{ color: INK }}>
-            {title}
-          </h3>
-          <p className="mt-1.5 text-[13.5px] leading-[1.65] sm:text-[14px]" style={{ color: GREY }}>
-            {body}
-          </p>
-        </div>
-      ))}
-    </div>
+    <h3
+      className="text-[20px] font-bold leading-[28px] tracking-[-1.2px] sm:text-[24px]"
+      style={{ color: INK, fontFamily: ARCHIVO }}
+    >
+      {children}
+    </h3>
   );
 }
 
 /* ------------------------------- data ------------------------------ */
 
 const meta = [
-  ["ROLE", ["Product Designer"]],
-  ["TIMELINE", ["January - February", "2025"]],
-  ["TEAM", ["Solo Designer"]],
-  ["SKILLS", ["Product Design", "Product Strategy", "Prototyping"]],
+  ["Role", ["Product Designer"]],
+  ["Timeline", ["January - February 2025"]],
+  ["Team", ["Solo Designer"]],
+  ["Skills", ["Product Design", "Product Strategy", "Prototyping"]],
 ] as const;
 
 const overviewCols = [
@@ -145,39 +140,39 @@ const outcomes = [
 ] as const;
 
 const chevrons = [
-  ["Teacher 1 teaches live derivation", "#dbeafe", false],
-  ["Single 15 msg/s chat & HD-locked 3G stream", "#fbcfe8", true],
-  ["Teacher 2 hunts for buried doubts", "#dbeafe", false],
-  ["92% doubts lost & 28% 3G churn", "#dbeafe", false],
+  ["Teacher 1 teaches live derivation", "#d7ebff", false],
+  ["Single 15 msg/s chat & HD-locked 3G stream", "#ffe1e1", true],
+  ["Teacher 2 hunts for buried doubts", "#d7ebff", false],
+  ["92% doubts lost & 28% 3G churn", "#d7ebff", false],
 ] as const;
 
 const stickyNotes = [
   {
-    bg: "#fdf3c4", pin: "#2563eb", avatarBg: "#f9a8d4", initial: "T", rotate: "-rotate-2",
-    role: "Doubt solver", sub: "Teacher 2",
+    bg: "#ffe8a3", rotate: "rotate-[4deg]", captionRotate: "rotate-[3.5deg]", initial: "T",
+    role: "Doubt solver", sub: "Teacher 2", subItalic: false,
     quote: "I’m scanning 15 messages a second of emojis and greetings trying to rescue real math doubts before Teacher 1 moves on.",
     caption: "Cognitive Overload",
   },
   {
-    bg: "#dbeafe", pin: "#26c163", avatarBg: "#86efac", initial: "S", rotate: "rotate-0",
-    role: "Student", sub: "Introverted - persona 1",
+    bg: "#bddffa", rotate: "rotate-[0.65deg]", captionRotate: "rotate-0", initial: "S",
+    role: "Student", sub: "Introverted - persona 1", subItalic: true,
     quote: "I won’t ask my question in a 1,000-person spam chat - people will troll me, so I just stay quiet.",
     caption: "Social Anxiety & Self-Preservation",
   },
   {
-    bg: "#dcfce7", pin: "#f59e0b", avatarBg: "#fde68a", initial: "S", rotate: "rotate-2",
-    role: "Student", sub: "Rural Ambition - persona 2",
+    bg: "#ddfca1", rotate: "rotate-[-3.6deg]", captionRotate: "rotate-[-3.14deg]", initial: "S",
+    role: "Student", sub: "Rural Ambition - persona 2", subItalic: true,
     quote: "Every time my 3G freezes for 15 seconds, I lose the whole derivation and have to wait 24 hours for the recording.",
-    caption: "Connectivity Dropout",
+    caption: "Doherty Threshold Broken (<400ms)",
   },
 ] as const;
 
 const frictions = [
-  ["01", "Chat Velocity Flood", "Unmoderated greetings, memes, and emojis swallow real conceptual doubts in seconds before Teacher 2 can spot them."],
-  ["02", "Zero Rich Input", "No photo capture or Drive upload forces students to type complex calculus and chemistry formulas in plain text—so they give up asking."],
-  ["03", "Whiteboard-Blocking Polls", "Live quizzes pop directly over the video player, covering Teacher 1’s active derivations at the exact moment students need them."],
-  ["04", "No Manual Quality / 10s Rewind", "HD-locked streams with no manual 360p fallback or 10-second rewind turn minor rural 3G drops into unrecoverable dropouts."],
-  ["05", "No Instant Doubt Fallback", "When Teacher 2’s queue backs up during dense proofs, students wait helplessly with zero conceptual hints to stay on track."],
+  ["01", "Chat Velocity Flood", "15 msg/sec", "Unmoderated greetings, memes, and emojis swallow real conceptual doubts in seconds before Teacher 2 can spot them."],
+  ["02", "Zero Rich Input", "", "No photo capture or Drive upload forces students to type complex calculus and chemistry formulas in plain text—so they give up asking."],
+  ["03", "Whiteboard-Blocking Polls", "", "Live quizzes pop directly over the video player, covering Teacher 1’s active derivations at the exact moment students need them."],
+  ["04", "No Manual Quality / 10s Rewind", "360p", "HD-locked streams with no manual 360p fallback or 10-second rewind turn minor rural 3G drops into unrecoverable dropouts."],
+  ["05", "No Instant Doubt Fallback", "", "When Teacher 2’s queue backs up during dense proofs, students wait helplessly with zero conceptual hints to stay on track."],
 ] as const;
 
 const opportunityCols = [
@@ -187,38 +182,42 @@ const opportunityCols = [
 ] as const;
 
 const solutionCols = [
-  ["01", "AI Mode + Photo Upload"],
-  ["02", "Self-Only Chat + Admin Toggle"],
-  ["03", "Live Seek + Quality Selector"],
-  ["04", "Compact Bottom-Sheet Poll"],
+  ["01", "· Teacher Inbox", "AI Mode + Photo Upload"],
+  ["02", "· Discussion Box", "Self-Only Chat + Admin Toggle"],
+  ["03", "· Video Player", "Live Seek + Quality Selector"],
+  ["04", "· Poll Tab", "Compact Bottom-Sheet Poll"],
 ] as const;
 
 const flows = [
   {
-    pill: "01 · Teacher Inbox",
-    caption: "Zoomed Teacher Inbox crop showing the AI Mode button + uploaded image upload UI",
-    label: "01 · TEACHER INBOX · AI MODE + PHOTO UPLOAD",
+    pill: "01 · TEACHER INBOX · IMAGE / VIDEO",
+    caption: "Zoomed Teacher Inbox crop showing the AI Mode button + upgraded image upload UI",
+    label: "01 · TEACHER INBOX",
+    sub: "Delayed replies & typing friction → AI Mode + Photo Snap",
     title: "On-Demand AI Mode & Upgraded Upload",
     body: "Students snap handwritten math problems easily and tap AI Mode for instant help whenever Teacher 2’s replies lag.",
   },
   {
-    pill: "02 · Discussion Feed",
-    caption: "Filter split visual: Student View (Self) vs Admin Panel Toggle & Self-Only (Discussion)",
-    label: "02 · DISCUSSION FEED · SELF-ONLY + ADMIN TOGGLE",
+    pill: "02 · DISCUSSION BOX · IMAGE / VIDEO",
+    caption: "Mini split visual: Student View (Calm) ↔ Admin Panel Toggle [ Self-Only ● | Everyone ]",
+    label: "02 · DISCUSSION BOX",
+    sub: "15 msg/sec spam → Teacher-Controlled Visibility",
     title: "Self-Only Chat with Admin Toggle",
-    body: "Students see only their own messages by default, while Teacher toggles Everyone visibility from the Admin Panel anytime.",
+    body: "Students see only their own messages by default, while Teacher 1 toggles Everyone visibility from the Admin Panel anytime.",
   },
   {
-    pill: "03 · Player HUD",
-    caption: "Zoomed player HUD highlighting 5s seek controls + manual quality menu",
-    label: "03 · PLAYER HUD · PLAYBACK & QUALITY",
+    pill: "03 · LIVE VIDEO PLAYER · IMAGE / VIDEO",
+    caption: "Zoomed player HUD highlighting ⏪ / ⏩ seek controls + manual quality menu",
+    label: "03 · LIVE VIDEO PLAYER",
+    sub: "Unrecoverable 3G freezes → Playback & Quality Control",
     title: "Live Seek & Manual Quality Switcher",
-    body: "Rewind missed live playback and manual resolution switching keep rural 3G students synced—no 24-hour wait for recordings.",
+    body: "Backward/forward live playback and manual resolution switching keep rural 3G students synced—no 24-hour wait for recordings.",
   },
   {
-    pill: "04 · Live Polls",
+    pill: "04 · LIVE POLLS · IMAGE / VIDEO",
     caption: "Before (screen blocked) → After (compact sheet + visible whiteboard) comparison",
     label: "04 · LIVE POLLS",
+    sub: "Fullscreen takeover → Compact Bottom Sheet",
     title: "Non-Blocking Poll Sheet",
     body: "Stays inside the Poll tab and opens as a compact bottom sheet, keeping Teacher 1’s whiteboard 100% visible.",
   },
@@ -226,25 +225,25 @@ const flows = [
 
 const auditSheets = [
   ["SHEET 02 / 19", "Chat Flood", "15 msg/sec buries doubts before Teacher 2 sees them."],
-  ["SHEET 04 / 19", "No Photo Input", "Students can’t type math or Bangla formulas."],
+  ["SHEET 06 / 19", "No Photo Input", "Students can’t type math or Bangla formulas."],
   ["SHEET 10 / 19", "Blocking Polls", "Fullscreen modal covers Teacher 1’s board."],
-  ["SHEET 16 / 19", "Locked HD Stream", "No 360p or live seek breaks 3G sessions."],
+  ["SHEET 14 / 19", "Locked HD Stream", "No 360p or live seek breaks 3G sessions."],
 ] as const;
 
 const personas = [
   {
-    badge: "Silent Achiever", badgeBg: GREEN, name: "Turjo · 17, Chattogram",
-    bullets: ["High-speed Wi-Fi, prepping for HSC / BUET", "Avoids 1,000-person spam chat for fear of trolling"],
+    badge: "Silent Achiever", badgeBg: "#d4fde5", name: "Prothom Das Turjo · 17, Chittagong",
+    bullets: ["• High-speed Wi-Fi, prepping for HSC / BUET", "• Avoids 1,000-person spam chat for fear of trolling"],
     needs: "Needs: Private inbox, photo upload & AI fallback",
   },
   {
-    badge: "Rural Fighter", badgeBg: "#2563eb", name: "Zayed · 17, Tangail",
-    bullets: ["Budget Android on prepaid 3G data", "Buffers on 1080p, loses the thread mid-derivation"],
+    badge: "Rural Fighter", badgeBg: "#d7ebff", name: "Zayed Bin Aslam · 17, Tangail",
+    bullets: ["• Budget Android on prepaid 3G data", "• Buffers on 1080p; loses the thread mid-derivation"],
     needs: "Needs: Manual 360p, 5s seek & non-blocking polls",
   },
   {
-    badge: "Live Moderator", badgeBg: "#6f675a", name: "Teacher 1 & Teacher 2 · Hosts",
-    bullets: ["Runs 1,000+ students in one live room", "Can’t separate spam from real math doubts fast"],
+    badge: "Live Moderator", badgeBg: "#eceae3", name: "Teacher 1 & Teacher 2 · Hosts",
+    bullets: ["• Runs 1,000+ students in one live room", "• Can’t separate spam from real math doubts fast"],
     needs: "Needs: Admin chat-visibility toggle & clean queue",
   },
 ] as const;
@@ -256,465 +255,360 @@ const validationStats = [
 ] as const;
 
 const decisions = [
-  {
-    caption: "Exit Confirmation Modal & 2-Second Emoji Rating UI",
-    title: "Adding friction instead of removing it",
-    body: "We usually cut extra steps, but leaving a live class shouldn’t be impulsive. Adding a gentle exit pause and a 2-second emoji rating trades a 1-tap exit for better retention and honest feedback.",
-  },
-  {
-    caption: "Teacher 1 Live Discussion Visibility Toggle UI",
-    title: "Controllable chat over total silence",
-    body: "Turning off the Discussion Box completely kills classroom energy. Letting Teacher 1 toggle visibility live trades permanent quiet for focus exactly when the lesson needs it.",
-  },
-  {
-    caption: "Opt-in Ask AI Interaction in Teacher Inbox",
-    title: "AI as a backup, not a replacement",
-    body: "During exam prep, students trust human teachers over bots. Keeping Ask AI opt-in trades automated replies for academic trust.",
-  },
-  {
-    caption: "Manual 360p Quality Selector & Quick Rewind Controls",
-    title: "Uninterrupted class over HD clarity",
-    body: "Flawless 1080p breaks on rural 3G. Prioritizing manual quality control and quick rewind trades crisp pixels for staying synced with the teacher.",
-  },
+  ["DECISION 01 · IMAGE / VIDEO", "Exit Confirmation Modal & 2-Second Emoji Rating UI", "Adding friction instead of removing it", "We usually cut extra steps, but leaving a live class shouldn’t be impulsive. Adding a gentle exit pause and a 2-second emoji rating trades a 1-tap exit for better retention and honest feedback."],
+  ["DECISION 02 · IMAGE / VIDEO", "Teacher 1 Live Discussion Visibility Toggle UI", "Controllable chat over total silence", "Turning off the Discussion Box completely kills classroom energy. Letting Teacher 1 toggle visibility live trades permanent quiet for focus exactly when the lesson needs it."],
+  ["DECISION 03 · IMAGE / VIDEO", "Opt-in Ask AI Backup Interaction in Teacher Inbox", "AI as a backup, not a replacement", "During exam prep, students trust human teachers over bots. Keeping Ask AI opt-in trades automatic replies for academic trust."],
+  ["DECISION 04 · IMAGE / VIDEO", "Manual 360p Quality Switcher & Quick Rewind Controls", "Uninterrupted class over HD clarity", "Flawless 1080p breaks on rural 3G. Prioritizing manual quality control and quick rewind trades crisp pixels for staying synced with the teacher."],
 ] as const;
 
 const iterations = [
-  {
-    label: "ASKING DOUBTS", group: "Asking Doubts",
-    before: "Students solved doubts inside a single crowded chat feed, typing complex formulas while peer spam buried their questions.",
-    after: "Segmented doubts into a private Teacher Inbox with photo/file upload and an Ask AI fallback—chosen by 78% of tested students.",
-  },
-  {
-    label: "LIVE POLLS", group: "Live Polls",
-    before: "Full-screen quiz pop-ups covered the entire video player, hiding Teacher 1’s whiteboard right when students needed it to answer.",
-    after: "Moving polls into a compact bottom sheet keeps the whiteboard 100% visible while voting.",
-  },
-  {
-    label: "DISCUSSION BOX", group: "Discussion Box",
-    before: "An endless public chat flooded with greetings and emojis, pulling serious learners away from live derivations.",
-    after: "Defaulting to Self-Only visibility with a live Teacher 1 Admin Toggle removed spam while keeping class energy controllable.",
-  },
-  {
-    label: "VIDEO PLAYER", group: "Video Player",
-    before: "HD-locked streams froze on rural 3G with no rewind, forcing students to wait up to 24 hours for the recording.",
-    after: "Adding manual quality switching (down to 360p) and 5-second live seek kept low-bandwidth students synced in real time.",
-  },
+  ["ASKING DOUBTS", "Asking Doubts", "Students asked doubts inside a single crowded chat feed, typing complex formulas while peer spam buried their questions.", "I separated doubts into a private Teacher Inbox with photo/Drive upload and an Ask AI fallback—chosen by 78% of tested students."],
+  ["LIVE POLLS", "Live Polls", "Full-screen quiz pop-ups covered the entire video player, hiding Teacher 1’s whiteboard right when students needed it to answer.", "Moving polls into a compact bottom sheet (and slim landscape A–D bar) kept the whiteboard 100% visible while voting."],
+  ["DISCUSSION BOX", "Discussion Box", "An always-public chat flooded with greetings and emojis, pulling serious learners away from live derivations.", "Defaulting to Self-Only visibility with a live Teacher 1 Admin toggle removed spam while keeping class energy controllable."],
+  ["VIDEO PLAYER", "Video Player", "HD-locked streams froze on rural 3G with no rewind, forcing students to wait up to 24 hours for the recording.", "Adding manual quality switching (down to 360p) and 5-second live seek kept low-bandwidth students synced in real time."],
 ] as const;
 
-/* ----------------------- Research → Reflection ---------------------- */
+/* ----------------------------- sections ---------------------------- */
 
 function ResearchToReflection() {
   return (
     <>
-      {/* Research */}
       <Section>
         <Label>Research</Label>
         <H2>How I uncovered what was really breaking live classes.</H2>
         <Body>
-          Before designing a single screen, I audited the existing player on
-          paper, spoke with active 10MS students, and tested my layout
-          direction to make sure every fix solved a real pain point.
+          Before designing a single screen, I audited the existing player on paper, spoke with active 10MS students, and validated the problem before jumping to solutions.
         </Body>
-        <p className="mt-10 text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: LABEL }}>
-          01 · Audit Snapshot
+        <p className="mt-4 text-[13px] leading-[20px] text-[#908c83]" style={{ fontFamily: MONO }}>
+          01 · HEURISTIC SNAPSHOT
         </p>
-        <Body>
-          I printed out 19 screens of the legacy player (Scanned_20250310) and
-          marked where students lost focus or dropped off.
-        </Body>
-        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <p className="text-[17px] font-medium leading-[28px] sm:text-[19px] sm:leading-[30px]" style={{ color: LABEL }}>
+          I printed out 19 screens of the legacy player (Scanned_20250213) and marked where students lost focus or dropped off. Four failure points kept repeating:
+        </p>
+        <div className="mt-2 grid grid-cols-2 gap-5 lg:grid-cols-4">
           {auditSheets.map(([sheet, title, body]) => (
-            <div key={sheet}>
-              <Placeholder
-                pill="Audit Sheet"
-                caption={sheet}
-                aspect="aspect-[3/4]"
-                ratio="3:4"
-              />
-              <h3 className="mt-3 text-[14px] font-semibold" style={{ color: INK }}>{title}</h3>
-              <p className="mt-1 text-[13px] leading-[1.6]" style={{ color: GREY }}>{body}</p>
-            </div>
-          ))}
-        </div>
-
-        <h3 className="mt-14 text-[19px] font-semibold tracking-[-0.01em] sm:text-[20px]" style={{ color: INK }}>
-          Interesting insights
-        </h3>
-        <Body>
-          Auditing the UI showed what was broken—talking to real students
-          showed who it hurt. The exact same live room serves three very
-          different realities.
-        </Body>
-        <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: LABEL }}>
-          Profiles from user conversations
-        </p>
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          {personas.map((persona) => (
-            <div
-              key={persona.badge}
-              className="flex flex-col rounded-[14px] border bg-white/80 p-5"
-              style={{ borderColor: BORDER }}
-            >
-              <span
-                className="w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold text-white"
-                style={{ background: persona.badgeBg }}
-              >
-                {persona.badge}
-              </span>
-              <p className="mt-3 text-[15px] font-semibold" style={{ color: INK }}>{persona.name}</p>
-              <ul className="mt-2 space-y-1.5">
-                {persona.bullets.map((bullet) => (
-                  <li key={bullet} className="text-[13.5px] leading-[1.6]" style={{ color: GREY }}>
-                    • {bullet}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 rounded-[10px] bg-[#efe8da] px-3 py-2.5 text-[13px] font-medium leading-[1.55]" style={{ color: INK }}>
-                {persona.needs}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      {/* User Validation */}
-      <Section>
-        <Label>User Validation</Label>
-        <H2>Testing the layout with real students.</H2>
-        <Body>
-          Having strong ideas wasn’t enough—I needed to know students felt the
-          same. I ran a quick A/B test on Google Forms comparing the legacy
-          single feed (Layout A) against the 3-tab classroom (Layout B).
-        </Body>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {validationStats.map(([num, title, body]) => (
-            <div key={title} className="rounded-[14px] border bg-white/80 p-5" style={{ borderColor: BORDER }}>
-              <p className="text-[30px] font-semibold leading-none tracking-[-0.02em]" style={{ color: INK }}>{num}</p>
-              <p className="mt-2.5 text-[14px] font-semibold" style={{ color: INK }}>{title}</p>
-              <p className="mt-1 text-[13px] leading-[1.6]" style={{ color: GREY }}>{body}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-10 grid gap-8 md:grid-cols-2">
-          <figure>
-            <p className="text-[15px] font-semibold" style={{ color: INK }}>No more typing equations</p>
-            <blockquote className="mt-2 text-[14.5px] italic leading-[1.7]" style={{ color: GREY }}>
-              “Ekhon math er chobi tule pathano jay, type kora lagena—eta shotti
-              onek bhalo hoyeche. Bhaiya class er majhe amr doubt er uttor
-              diyeche.”
-            </blockquote>
-            <figcaption className="mt-2 text-[13px]" style={{ color: LABEL }}>
-              - Turjo · HSC, Chattogram
-            </figcaption>
-          </figure>
-          <figure>
-            <p className="text-[15px] font-semibold" style={{ color: INK }}>Smooth on 3G + clear board</p>
-            <blockquote className="mt-2 text-[14.5px] italic leading-[1.7]" style={{ color: GREY }}>
-              “Buffer korle 360p te diye shunte pari, class miss hoy na. Ar quiz
-              ashle video bondho hoy na.”
-            </blockquote>
-            <figcaption className="mt-2 text-[13px]" style={{ color: LABEL }}>
-              - Zayed · Tangail
-            </figcaption>
-          </figure>
-        </div>
-      </Section>
-
-      {/* Design Decisions & Trade-offs */}
-      <Section>
-        <Label>Design Decisions &amp; Trade-offs</Label>
-        <H2>What I chose—and what I intentionally gave up.</H2>
-        <Body>
-          Designing for thousands of live students—from city Wi-Fi to shaky
-          rural 3G—meant every solution came with a trade-off.
-        </Body>
-        <div className="mt-8 grid gap-x-6 gap-y-10 md:grid-cols-2">
-          {decisions.map((decision) => (
-            <div key={decision.title}>
-              <Placeholder
-                pill="Design Decision"
-                caption={decision.caption}
-                aspect="aspect-[4/3]"
-                ratio="4:3"
-              />
-              <h3 className="mt-4 text-[16px] font-semibold tracking-[-0.01em]" style={{ color: INK }}>
-                {decision.title}
-              </h3>
-              <p className="mt-1.5 text-[14px] leading-[1.65]" style={{ color: GREY }}>
-                {decision.body}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      {/* Iteration */}
-      <Section>
-        <Label>Iteration</Label>
-        <H2>Refining the classroom through student feedback</H2>
-        <Body>
-          I tested early layouts with active 10MS students to evaluate focus,
-          clarity, and how smoothly they could ask doubts during a live
-          lecture.
-        </Body>
-        <div className="mt-10 space-y-14">
-          {iterations.map((item) => (
-            <div key={item.label}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: LABEL }}>
-                {item.label}
-              </p>
-              <div className="mt-4 grid gap-6 md:grid-cols-2">
-                <div>
-                  <Placeholder
-                    pill="Before"
-                    caption={`${item.group} — Before`}
-                    aspect="aspect-[4/3]"
-                    ratio="4:3"
-                    underline="#fc373e"
-                  />
-                  <p className="mt-3 text-[14px] font-semibold" style={{ color: INK }}>Before</p>
-                  <p className="mt-1 text-[14px] leading-[1.65]" style={{ color: GREY }}>{item.before}</p>
-                </div>
-                <div>
-                  <Placeholder
-                    pill="After"
-                    caption={`${item.group} — After`}
-                    aspect="aspect-[4/3]"
-                    ratio="4:3"
-                    underline={GREEN}
-                  />
-                  <p className="mt-3 text-[14px] font-semibold" style={{ color: INK }}>After</p>
-                  <p className="mt-1 text-[14px] leading-[1.65]" style={{ color: GREY }}>{item.after}</p>
-                </div>
+            <div key={sheet} className="flex flex-col gap-3">
+              <Placeholder pill="AUDIT SHEET" caption={sheet} dims="206 × 260px · Drop media" aspect="aspect-[206/260]" />
+              <div>
+                <p className="text-[11px] leading-[16px] text-[#908c83]" style={{ fontFamily: MONO }}>{sheet}</p>
+                <p className="mt-1 text-[18px] font-medium leading-[24px]" style={{ color: INK }}>{title}</p>
+                <p className="mt-1 text-[14px] font-medium leading-[21px]" style={{ color: GREY }}>{body}</p>
               </div>
             </div>
           ))}
         </div>
-      </Section>
 
-      {/* Result */}
-      <Section>
-        <Label>Result</Label>
-        <H2>Creating a calmer, more reliable live classroom</H2>
-        <Body>
-          With the redesigned 3-tab classroom, students moved from a single
-          chaotic feed to dedicated spaces for learning, doubts, and polls.
-          Testing the new flow with active 10MS learners validated clear gains
-          in focus, speed, and rural reliability.
-        </Body>
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          <div className="rounded-[14px] border bg-white/80 p-5" style={{ borderColor: BORDER }}>
-            <span aria-hidden="true" className="text-[18px]" style={{ color: GREEN }}>♥</span>
-            <p className="mt-2 text-[16px] font-semibold" style={{ color: INK }}>78% preference rate</p>
-            <p className="mt-1 text-[13.5px] leading-[1.6]" style={{ color: GREY }}>
-              from student A/B usability testing (Layout B over legacy)
-            </p>
-          </div>
-          <div className="rounded-[14px] border bg-white/80 p-5" style={{ borderColor: BORDER }}>
-            <span aria-hidden="true" className="text-[18px] text-[#f59e0b]">⚡</span>
-            <p className="mt-2 text-[16px] font-semibold" style={{ color: INK }}>
-              3.2× faster triage · 100% visibility
-            </p>
-            <p className="mt-1 text-[13.5px] leading-[1.6]" style={{ color: GREY }}>
-              Increased Teacher 2 triage speed by 3.2× with 100% whiteboard
-              visibility during polls.
-            </p>
-          </div>
-        </div>
-        <blockquote
-          className="mt-10 border-l-2 pl-5 text-[18px] font-medium leading-[1.55] sm:text-[20px]"
-          style={{ borderColor: INK, color: INK }}
-        >
-          I could see that these changes didn’t just tidy up the UI—they made
-          live classes feel calmer and genuinely accessible across Bangladesh.
-        </blockquote>
-        <div className="mt-10 grid gap-4 md:grid-cols-2">
-          {[
-            {
-              quote: "“Now I can just snap a photo of my math problem instead of typing it out—this feels so much better. Bhaiya actually answered my doubt right in the middle of class.”",
-              by: "— Turjo, HSC Science Student (Chittagong)",
-            },
-            {
-              quote: "“Whenever my data buffers, I just switch to 360p and keep listening without missing class—and polls don’t block the video anymore!”",
-              by: "— Zayed, HSC Admission Student (Tangail)",
-            },
-          ].map((item) => (
-            <figure key={item.by} className="rounded-[14px] border bg-white/80 p-5" style={{ borderColor: BORDER }}>
-              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: LABEL }}>
-                <span className="size-1.5 rounded-full" style={{ background: GREEN }} />
-                Student Feedback
+        <h3 className="mt-10 text-[24px] font-bold leading-[32px] tracking-[-1.2px] sm:text-[28px] sm:leading-[36px]" style={{ color: INK, fontFamily: ARCHIVO }}>
+          Interesting insights
+        </h3>
+        <p className="text-[17px] font-medium leading-[28px] sm:text-[19px] sm:leading-[30px]" style={{ color: LABEL }}>
+          Auditing the UI showed what was broken—talking to real students showed who it hurt. The exact same live room served three completely different realities:
+        </p>
+        <p className="text-[12px] leading-[18px] text-[#908c83]" style={{ fontFamily: MONO }}>
+          PROFILES FROM USER CONVERSATIONS
+        </p>
+        <div className="grid gap-5 md:grid-cols-3">
+          {personas.map((persona) => (
+            <article key={persona.badge} className="flex flex-col gap-[14px] rounded-[22px] bg-white px-[22px] py-6">
+              <span
+                className="w-fit rounded-full px-3 py-[5px] text-[12px] font-bold leading-[16px]"
+                style={{ background: persona.badgeBg, color: INK }}
+              >
+                {persona.badge}
+              </span>
+              <p className="text-[16px] font-bold leading-[23px]" style={{ color: INK }}>{persona.name}</p>
+              <div className="flex flex-col gap-2">
+                {persona.bullets.map((bullet) => (
+                  <p key={bullet} className="text-[14px] font-medium leading-[21px]" style={{ color: GREY }}>{bullet}</p>
+                ))}
+              </div>
+              <p className="mt-auto rounded-[12px] bg-[#f4f3ef] px-[14px] py-3 text-[13px] font-bold leading-[19px]" style={{ color: INK }}>
+                {persona.needs}
               </p>
-              <blockquote className="mt-3 text-[14.5px] leading-[1.7]" style={{ color: "#3d372c" }}>
-                {item.quote}
-              </blockquote>
-              <figcaption className="mt-3 text-[13px]" style={{ color: LABEL }}>{item.by}</figcaption>
-            </figure>
+            </article>
           ))}
         </div>
       </Section>
 
-      {/* Reflection */}
       <Section>
+        <Label>User Validation</Label>
+        <H2>Testing the layout with real students.</H2>
+        <Body>
+          Having strong ideas wasn’t enough—I needed to know students felt the same. I ran a quick A/B test on Google Forms comparing the legacy single-feed pattern against the 3-tab model.
+        </Body>
+        <div className="mt-2 grid gap-5 md:grid-cols-3">
+          {validationStats.map(([num, title, body]) => (
+            <article key={title} className="flex flex-col gap-2 rounded-[22px] bg-white p-6">
+              <p className="text-[34px] font-bold leading-[38px] tracking-[-1.2px]" style={{ color: INK, fontFamily: ARCHIVO }}>{num}</p>
+              <p className="text-[17px] font-bold leading-[24px]" style={{ color: INK }}>{title}</p>
+              <p className="text-[14px] font-medium leading-[21px]" style={{ color: GREY }}>{body}</p>
+            </article>
+          ))}
+        </div>
+        <div className="grid gap-8 pt-2 md:grid-cols-2">
+          <figure className="flex flex-col gap-2">
+            <p className="text-[19px] font-medium leading-[26px]" style={{ color: INK }}>No more typing equations</p>
+            <blockquote className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>
+              “Ekhon math er chobi tule pathano jay, type kora lagena... Bhaiya class er majhe amr doubt er uttor diyeche.”
+            </blockquote>
+            <figcaption className="text-[12px] leading-[18px] text-[#908c83]" style={{ fontFamily: MONO }}>
+              — Turjo cohort · HSC Science
+            </figcaption>
+          </figure>
+          <figure className="flex flex-col gap-2">
+            <p className="text-[19px] font-medium leading-[26px]" style={{ color: INK }}>Smooth on 3G + clear board</p>
+            <blockquote className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>
+              “Buffer korle 360p te diye shunte pari, class miss hoy na. Ar quiz ashle video bondho hoy na.”
+            </blockquote>
+            <figcaption className="text-[12px] leading-[18px] text-[#908c83]" style={{ fontFamily: MONO }}>
+              — Zayed cohort · Tangail
+            </figcaption>
+          </figure>
+        </div>
+      </Section>
+
+      <Section className="py-[72px]">
+        <Label>Design Decisions &amp; Trade-offs</Label>
+        <H2>What I chose—and what I intentionally gave up.</H2>
+        <Body>
+          Designing for thousands of live students—from city Wi-Fi to shaky rural 3G—meant every solution came with a trade-off I had to own.
+        </Body>
+        <div className="mt-6 grid gap-x-6 gap-y-12 md:grid-cols-2">
+          {decisions.map(([pill, caption, title, body]) => (
+            <article key={pill} className="flex flex-col gap-[14px]">
+              <Placeholder pill={pill} caption={caption} dims="426 × 440px · Drop media" aspect="aspect-[426/440]" />
+              <div className="flex flex-col gap-[6px]">
+                <p className="text-[20px] font-medium leading-[28px]" style={{ color: INK }}>{title}</p>
+                <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>{body}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </Section>
+
+      <Section>
+        <Label>Iteration</Label>
+        <H2>Refining the classroom through student feedback</H2>
+        <Body>
+          I tested early layouts with active 10MS students to evaluate focus, clarity, and how smoothly they could ask doubts without losing the lecture.
+        </Body>
+        {iterations.map(([group, name, before, after]) => (
+          <div key={group} className="mt-6 flex flex-col gap-[14px]">
+            <p className="text-[12px] leading-[18px] text-[#908c83]" style={{ fontFamily: MONO }}>{group}</p>
+            <div className="grid gap-6 md:grid-cols-2">
+              {[
+                ["BEFORE · IMAGE / VIDEO", `${name} — Before`, "Before", before, "#ff2b3a"],
+                ["AFTER · IMAGE / VIDEO", `${name} — After`, "After", after, GREEN],
+              ].map(([pill, caption, heading, text, line]) => (
+                <article key={pill} className="flex flex-col gap-[14px]">
+                  <Placeholder pill={pill} caption={caption} dims="428 × 340px · Drop media" aspect="aspect-[428/340]" underline={line} />
+                  <div className="flex flex-col gap-[6px]">
+                    <p className="text-[20px] font-bold leading-[26px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>{heading}</p>
+                    <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>{text}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        ))}
+      </Section>
+
+      <Section>
+        <Label>Result</Label>
+        <H2>Creating a calmer, more reliable live classroom</H2>
+        <Body>
+          With the redesigned 3-tab classroom, students moved from a single chaotic feed to dedicated spaces for learning, discussion, and polls—without losing Teacher 1’s board or Teacher 2’s doubt queue.
+        </Body>
+        <div className="mt-2 grid gap-6 md:grid-cols-2">
+          <article className="flex flex-col gap-3 rounded-[24px] bg-white p-[26px]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#d4fde5] text-[18px]">💚</span>
+            <p className="text-[22px] font-bold leading-[28px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>78% preference rate</p>
+            <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>from student A/B usability testing (Layout B over legacy)</p>
+          </article>
+          <article className="flex flex-col gap-3 rounded-[24px] bg-white p-[26px]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#fff3c2] text-[18px]">⚡</span>
+            <p className="text-[22px] font-bold leading-[28px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>3.2× faster triage · 100% visibility</p>
+            <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>Increased Teacher 2 triage speed by 3.2× with 100% whiteboard visibility during polls</p>
+          </article>
+        </div>
+        <div className="flex items-center gap-5 py-3">
+          <span aria-hidden="true" className="w-[3px] shrink-0 self-stretch" style={{ background: INK }} />
+          <p className="text-[19px] font-medium leading-[30px] sm:text-[21px] sm:leading-[32px]" style={{ color: INK }}>
+            I could see that these changes didn’t just tidy up the UI—they made live classes feel calmer and genuinely accessible, even on weak 3G.
+          </p>
+        </div>
+        <div className="grid gap-6 md:grid-cols-2">
+          <figure className="flex flex-col gap-[14px] rounded-[24px] bg-white p-[26px]">
+            <span className="w-fit rounded-full bg-[#f4f3ef] px-[10px] py-1 text-[12px] font-medium leading-[16px]" style={{ color: INK }}>
+              ❤️ Student Feedback
+            </span>
+            <blockquote className="text-[17px] font-medium leading-[26px]" style={{ color: GREY }}>
+              “Now I can just snap a photo of my math problem instead of typing it out—this feels so much better. Bhaiya actually answered my doubt during class.”
+            </blockquote>
+            <figcaption className="mt-auto text-[14px] font-bold leading-[20px]" style={{ color: INK }}>
+              — Turjo Cohort, HSC Science Student (Chittagong)
+            </figcaption>
+          </figure>
+          <figure className="flex flex-col gap-[14px] rounded-[24px] bg-white p-[26px]">
+            <span className="w-fit rounded-full bg-[#f4f3ef] px-[10px] py-1 text-[12px] font-medium leading-[16px]" style={{ color: INK }}>
+              👍 Student Feedback
+            </span>
+            <blockquote className="text-[17px] font-medium leading-[26px]" style={{ color: GREY }}>
+              “Whenever my data buffers, I just switch to 360p and keep listening without missing class—and polls don’t block the board anymore.”
+            </blockquote>
+            <figcaption className="mt-auto text-[14px] font-bold leading-[20px]" style={{ color: INK }}>
+              — Zayed Cohort, HSC Admission Student (Tangail)
+            </figcaption>
+          </figure>
+        </div>
+      </Section>
+
+      <Section className="pb-32 pt-[72px]">
         <Label>Reflection</Label>
         <H2>What designing for real students taught me</H2>
-        <div className="mt-8 grid gap-6 md:grid-cols-2 md:gap-8">
-          <div>
-            <h3 className="text-[15px] font-semibold sm:text-[16px]" style={{ color: INK }}>
-              Real constraints make better products.
-            </h3>
-            <p className="mt-1.5 text-[14px] leading-[1.65]" style={{ color: GREY }}>
-              Designing around shaky rural 3G and small Android screens forced
-              simpler choices that improved the classroom for city Wi-Fi users
-              too.
+        <div className="mt-2 grid gap-9 md:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <p className="text-[21px] font-medium leading-[28px]" style={{ color: INK }}>Real constraints make better products.</p>
+            <p className="text-[17px] font-medium leading-[26px]" style={{ color: GREY }}>
+              Designing around shaky rural 3G and small Android screens forced simpler choices that improved the classroom for everyone.
             </p>
           </div>
-          <div>
-            <h3 className="text-[15px] font-semibold sm:text-[16px]" style={{ color: INK }}>
-              Separation beats deletion.
-            </h3>
-            <p className="mt-1.5 text-[14px] leading-[1.65]" style={{ color: GREY }}>
-              Students didn’t want chat or polls removed—they just needed each
-              moment in its own calm space.
+          <div className="flex flex-col gap-2">
+            <p className="text-[21px] font-medium leading-[28px]" style={{ color: INK }}>Separation beats deletion.</p>
+            <p className="text-[17px] font-medium leading-[26px]" style={{ color: GREY }}>
+              Students didn’t want chat or polls removed—they just needed each moment in its own calm space.
             </p>
           </div>
         </div>
-        <p className="mt-12 text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: LABEL }}>
-          What I’d explore next
-        </p>
-        <p
-          className="mt-3 border-l-2 pl-5 text-[15px] leading-[1.65] sm:text-[16px]"
-          style={{ borderColor: INK, color: "#3d372c" }}
-        >
-          Offline-first doubt queuing—letting students snap a math photo during
-          a 3G drop and auto-send it once reconnected.
-        </p>
+        <div className="mt-4 flex gap-5 py-3">
+          <span aria-hidden="true" className="w-[3px] shrink-0 self-stretch" style={{ background: INK }} />
+          <div className="flex flex-col gap-[6px]">
+            <p className="text-[12px] leading-[18px] text-[#908c83]" style={{ fontFamily: MONO }}>WHAT I’D EXPLORE NEXT</p>
+            <p className="text-[19px] font-medium leading-[30px] sm:text-[21px] sm:leading-[32px]" style={{ color: INK }}>
+              Offline-first doubt queuing—letting students snap a math photo during a 3G drop and auto-send it once reconnected.
+            </p>
+          </div>
+        </div>
       </Section>
     </>
   );
 }
 
-/* ------------------------------ main ------------------------------- */
-
-/**
- * 10 Minute School case study — SHORIF's Figma F2 frame (node 644:1669)
- * developed same-to-same: centered pill nav, centered eyebrow, one-line
- * H1, main cover, meta row, then the frame's sections in order with its
- * exact copy. Image/video spots are empty placeholders for him to fill.
- */
-export default function TenMinuteSchool({
-  onBack,
-  onPlayground,
-  onBuild,
-}: TenMinuteSchoolProps) {
+export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMinuteSchoolProps) {
+  const navItems = [
+    { label: "Work", active: true, onClick: onBack },
+    { label: "About", active: false, onClick: onPlayground },
+    { label: "Play", active: false, onClick: onBuild },
+  ];
   return (
-    <div className="min-h-screen bg-[#f7f3ec] pb-24 sm:pb-28" style={{ fontFamily: "Inter, sans-serif" }}>
-      {/* F2 top nav — centered floating pill */}
-      <header className="flex justify-center px-4 pt-5">
+    <div
+      className="relative min-h-screen w-full bg-[#f4f3ef] text-left"
+      style={{ fontFamily: "'DM Sans', sans-serif" }}
+    >
+      {/* F2 pill nav: 353 × 49, rgba(231,227,220,.9), top 31, Work = black pill */}
+      <header className="absolute left-1/2 top-[31px] z-20 -translate-x-1/2">
         <nav
           aria-label="Case study"
-          className="flex items-center gap-1 rounded-full border bg-white/90 p-1 shadow-[0_6px_24px_rgba(23,20,16,0.06)]"
-          style={{ borderColor: BORDER }}
+          className="flex items-center gap-1 rounded-full bg-[rgba(231,227,220,0.9)] p-2 backdrop-blur-md"
         >
-          <button
-            type="button"
-            onClick={onBack}
-            className="cursor-pointer rounded-full bg-[#171410] px-4 py-1.5 text-[13px] font-medium text-white"
-          >
-            Work
-          </button>
-          <button
-            type="button"
-            onClick={onPlayground}
-            className="cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium text-[#3d372c] transition-colors hover:bg-[#efe8da]"
-          >
-            About
-          </button>
-          <button
-            type="button"
-            onClick={onBuild}
-            className="cursor-pointer rounded-full px-4 py-1.5 text-[13px] font-medium text-[#3d372c] transition-colors hover:bg-[#efe8da]"
-          >
-            Play
-          </button>
+          {navItems.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={item.onClick}
+              className={`h-[33px] rounded-[24px] px-5 text-[16px] font-medium leading-[25px] transition-colors ${
+                item.active ? "bg-[#1a1a19] text-white" : "text-[#1a1a19] hover:bg-white/60"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
           <a
             href="/Turash_Ahsan_resume.pdf"
             target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-full px-4 py-1.5 text-[13px] font-medium text-[#3d372c] transition-colors hover:bg-[#efe8da]"
+            rel="noreferrer"
+            className="flex h-[33px] items-center rounded-[24px] px-5 text-[16px] font-medium leading-[25px] text-[#1a1a19] transition-colors hover:bg-white/60"
           >
             Resume
           </a>
         </nav>
       </header>
 
-      <main className="mx-auto w-[92%] max-w-[1220px] sm:w-[85%]">
-        {/* Eyebrow + H1 + cover + meta */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
-        >
-          <p
-            className="mt-12 text-center text-[11px] font-medium uppercase tracking-[0.18em]"
-            style={{ color: LABEL }}
-          >
-            10 Minute School - Live Class Experience Redesign
-          </p>
-          <h1
-            className="mt-4 text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] sm:text-[38px] lg:whitespace-nowrap lg:text-[44px]"
-            style={{ color: INK }}
-          >
-            10 Minute School: Live Class UI Redesign
-          </h1>
-          <div className="mt-7">
-            <TenMinuteSchoolCover rounded="rounded-[14px]" />
+      <main className="mx-auto w-full max-w-[1248px] px-6 pt-[140px] sm:pt-[192px]">
+        {/* Hero — F2 container: gap 48, cover 1200 × 671, meta pad 0 156 */}
+        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-12 py-12">
+          <div className="flex flex-col gap-4">
+            <p
+              className="text-[14px] uppercase leading-[20px] text-[rgba(46,65,80,0.584)] sm:text-[18px] sm:leading-[22px]"
+              style={{ fontFamily: MONO }}
+            >
+              10 Minute School • Live Class Experience Redesign
+            </p>
+            <h1 className="text-[36px] font-medium leading-[42px] tracking-[-1.12px] text-[#2e4150] sm:text-[56px] sm:leading-[64px]">
+              10 Minute School: Live Class UI Redesign
+            </h1>
           </div>
-          <dl
-            className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-y py-6 md:grid-cols-4"
-            style={{ borderColor: BORDER }}
-          >
+          <div className="aspect-[1200/671] w-full overflow-hidden">
+            <TenMinuteSchoolCover />
+          </div>
+          <div className="grid grid-cols-2 gap-9 lg:grid-cols-4 lg:px-[156px]">
             {meta.map(([label, values]) => (
-              <div key={label}>
-                <dt className="text-[11px] font-medium uppercase tracking-[0.14em]" style={{ color: LABEL }}>
+              <div key={label} className="flex flex-col gap-2">
+                <p
+                  className="text-[18px] uppercase leading-[22px] text-[rgba(46,65,80,0.584)]"
+                  style={{ fontFamily: MONO }}
+                >
                   {label}
-                </dt>
-                <dd className="mt-1.5 text-[14px] font-medium leading-[1.55]" style={{ color: INK }}>
+                </p>
+                <div style={{ fontFamily: GEIST }}>
                   {values.map((value) => (
-                    <span key={value} className="block">{value}</span>
+                    <p key={value} className="text-[18px] leading-[22px] text-[rgba(46,65,80,0.584)]">
+                      {value}
+                    </p>
                   ))}
-                </dd>
+                </div>
               </div>
             ))}
-          </dl>
-        </motion.div>
+          </div>
+        </div>
 
-        {/* Overview */}
-        <Section className="mt-16 sm:mt-20">
-          <Label>Overview</Label>
-          <H2>Reimagining Bangladesh’s largest live classroom experience.</H2>
-          <Body>
-            10 Minute School is Bangladesh’s leading EdTech platform, hosting
-            thousands of students daily in live interactive classes for grades
-            6 to 12. Operating under a unique ‘Two-Teacher’ architecture—where
-            Teacher 1 presents the live lecture on stream while Teacher 2
-            resolves student queries in real time—the live classroom faced
-            massive cognitive and technical bottlenecks as active cohort
-            volumes surged.
-          </Body>
-          <Cols3 items={overviewCols} />
-        </Section>
-
-        {/* Target Outcomes */}
-        <Section>
-          <Label>Target Outcomes</Label>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {outcomes.map(([label, num]) => (
-              <div key={num} className="rounded-[14px] border bg-white/80 p-5 sm:p-6" style={{ borderColor: BORDER }}>
-                <p className="text-[13px]" style={{ color: GREY }}>{label}</p>
-                <p className="mt-2 text-[32px] font-semibold leading-none tracking-[-0.02em] sm:text-[36px]" style={{ color: INK }}>
-                  {num}
+        {/* Overview + Target Outcomes — 904 column */}
+        <Section width="max-w-[904px]">
+          <p className="text-[20px] font-medium capitalize leading-[22px]" style={{ color: GREY }}>
+            Overview
+          </p>
+          <h2 className="text-[26px] font-medium leading-[34px] tracking-[-0.64px] text-[#2e4150] sm:text-[32px] sm:leading-[38px]">
+            Reimagining Bangladesh’s largest live classroom experience.
+          </h2>
+          <p className="text-[18px] leading-[22px] text-[rgba(46,65,80,0.584)]" style={{ fontFamily: GEIST }}>
+            As a team of 3 product designers, our goal was to redesign the live class experience so students could focus on learning instead of fighting the interface—separating doubts from discussion, keeping polls off the whiteboard, and making playback work on weak 3G.
+          </p>
+          <div className="mt-4 grid gap-[50px] md:grid-cols-3">
+            {overviewCols.map(([title, body]) => (
+              <div key={title} className="flex flex-col gap-1">
+                <p className="text-[19.2px] font-medium leading-[32px] tracking-[-0.424px] text-[#2e4150]">{title}</p>
+                <p className="text-[18px] leading-[22px] text-[rgba(46,65,80,0.584)]" style={{ fontFamily: GEIST }}>
+                  {body}
                 </p>
               </div>
+            ))}
+          </div>
+          <p className="mt-8 text-[20px] font-medium leading-[32px] tracking-[-0.4px]" style={{ color: LABEL }}>
+            Target Outcomes
+          </p>
+          <div className="grid gap-6 md:grid-cols-2">
+            {outcomes.map(([label, num]) => (
+              <article key={num} className="flex flex-col gap-2 rounded-[24px] bg-white/40 px-7 py-6">
+                <p className="text-[18px] font-medium leading-[28px] tracking-[-0.32px]" style={{ color: LABEL }}>
+                  {label}
+                </p>
+                <p
+                  className="text-[28px] font-bold leading-[28px] tracking-[-1.2px]"
+                  style={{ color: INK, fontFamily: ARCHIVO }}
+                >
+                  {num}
+                </p>
+              </article>
             ))}
           </div>
         </Section>
@@ -724,37 +618,30 @@ export default function TenMinuteSchool({
           <Label>Problem</Label>
           <H2>Chat spam buries doubts &amp; 3G buffering breaks live learning.</H2>
           <Body>
-            In live education, cognitive continuity is everything—miss 15
-            seconds of a physics derivation and the remaining hour collapses.
-            In 10MS’s legacy mobile classroom, 1,000+ students shared a single
-            unmoderated chat pipe (15 msg/sec) on an HD-locked stream. Genuine
-            academic doubts vanished before Teacher 2 could respond, while
-            rural 3G learners hit constant freezes—forcing 92% doubt loss, 28%
-            rural drop-off, and up to a 24-hour wait for a passive recording.
+            In a 1,000-student live room, one unmoderated chat carried greetings, memes, doubts and quiz answers at 15 messages a second—while HD-locked video froze on rural 3G with no way to rewind. Students weren’t failing to learn; the classroom was failing to let them.
           </Body>
-          <p className="mt-10 text-center text-[12px] font-medium" style={{ color: GREY }}>
-            Continuity breaks here!
-          </p>
-          <div className="mx-auto mt-2 h-3 w-px bg-[#c9bda6]" aria-hidden="true" />
-          <div className="mt-1 grid gap-2 sm:grid-cols-4">
-            {chevrons.map(([text, bg, bold]) => (
-              <div
-                key={text}
-                className="flex items-center justify-center px-5 py-4 text-center"
-                style={{
-                  background: bg,
-                  clipPath:
-                    "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%)",
-                }}
-              >
-                <p
-                  className={`text-[12px] leading-[1.5] ${bold ? "font-bold" : "font-medium"}`}
-                  style={{ color: INK }}
+          <div className="mt-2">
+            <div className="relative grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-0">
+              {chevrons.map(([text, bg, hot], i) => (
+                <div
+                  key={text}
+                  className={`relative flex min-h-[96px] items-center px-5 py-4 text-center text-[13px] font-bold leading-[19px] sm:text-[14px] ${
+                    i > 0 ? "lg:-ml-4 lg:pl-9" : ""
+                  }`}
+                  style={{
+                    background: bg,
+                    color: hot ? "#ca0008" : INK,
+                    clipPath:
+                      "polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%)",
+                  }}
                 >
-                  {text}
-                </p>
-              </div>
-            ))}
+                  <span className="w-full">{text}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-center text-[14px] font-medium italic leading-[21px]" style={{ color: "#ca0008" }}>
+              Continuity breaks here!
+            </p>
           </div>
         </Section>
 
@@ -763,224 +650,242 @@ export default function TenMinuteSchool({
           <Label>Why this problem?</Label>
           <H2>Auditing the legacy live classroom</H2>
           <Body>
-            To validate why serious students were going silent or dropping out
-            mid-lecture, I audited the existing mobile and desktop classroom
-            across 19 physical scanned audit sheets, mapped real student mental
-            models, and tested layout cognition with a live cohort.
+            To better know the reasons behind this problem, my team and I audited the existing live player, mapped where the experience broke for each role, and validated the findings with real students.
           </Body>
 
-          <h3 className="mt-12 text-[17px] font-semibold tracking-[-0.01em] sm:text-[18px]" style={{ color: INK }}>
-            #1 Friction across three incompatible classroom roles
-          </h3>
-          <Body>
-            The legacy classroom forced three distinct roles—each with
-            conflicting cognitive and emotional needs—into one chaotic feed.
-          </Body>
-          <div className="mt-8 grid gap-8 sm:grid-cols-3 sm:gap-5">
-            {stickyNotes.map((note) => (
-              <div key={note.caption}>
-                <figure
-                  className={`relative rounded-[4px] p-5 pt-7 shadow-[0_10px_28px_rgba(23,20,16,0.10)] ${note.rotate}`}
-                  style={{ background: note.bg }}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-1/2 top-2.5 size-2.5 -translate-x-1/2 rounded-full shadow"
-                    style={{ background: note.pin }}
-                  />
-                  <figcaption className="flex items-center gap-2.5">
+          <div className="mt-6 flex flex-col gap-6">
+            <H3>#1 Friction across three incompatible classroom roles</H3>
+            <Body>
+              I first consulted our PM, who closely interacts with Teacher 1, Teacher 2 and students every day. Three roles were sharing one stream—and each one’s needs were breaking the others’.
+            </Body>
+            <div className="grid justify-items-center gap-10 px-2 py-4 md:grid-cols-3 md:gap-6">
+              {stickyNotes.map((note) => (
+                <figure key={note.caption} className="flex w-full max-w-[300px] flex-col items-center gap-5">
+                  <div
+                    className={`flex aspect-square w-full max-w-[264px] flex-col items-center gap-1 px-3 py-6 text-center shadow-[2px_2px_15px_rgba(0,0,0,0.1)] ${note.rotate}`}
+                    style={{ background: note.bg }}
+                  >
                     <span
                       aria-hidden="true"
-                      className="flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
-                      style={{ background: note.avatarBg, color: INK }}
+                      className="flex h-[85px] w-[85px] shrink-0 items-center justify-center rounded-full bg-white/70 text-[30px] font-bold"
+                      style={{ color: INK }}
                     >
                       {note.initial}
                     </span>
-                    <span>
-                      <span className="block text-[14px] font-bold leading-tight" style={{ color: INK }}>
-                        {note.role}
-                      </span>
-                      <span className="block text-[11.5px]" style={{ color: GREY }}>{note.sub}</span>
-                    </span>
+                    <p className="mt-1 text-[20px] font-bold leading-[32px] tracking-[-0.4px]" style={{ color: INK }}>
+                      {note.role}
+                    </p>
+                    <p
+                      className={`text-[14px] font-medium leading-[20px] tracking-[-0.36px] ${note.subItalic ? "italic" : ""}`}
+                      style={{ color: LABEL }}
+                    >
+                      {note.sub}
+                    </p>
+                    <blockquote className="mt-1 text-[15px] font-medium leading-[20px] tracking-[-0.32px] sm:text-[16px]" style={{ color: INK }}>
+                      “{note.quote}”
+                    </blockquote>
+                  </div>
+                  <figcaption
+                    className={`text-center text-[14px] font-medium italic leading-[20px] tracking-[-0.36px] text-[#a8a8a8] ${note.captionRotate}`}
+                  >
+                    {note.caption}
                   </figcaption>
-                  <blockquote className="mt-3.5 text-[13.5px] leading-[1.65]" style={{ color: "#3d372c" }}>
-                    “{note.quote}”
-                  </blockquote>
                 </figure>
-                <p className="mt-3 text-center text-[12px]" style={{ color: LABEL }}>
-                  {note.caption}
-                </p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
 
-          <h3 className="mt-14 text-[17px] font-semibold tracking-[-0.01em] sm:text-[18px]" style={{ color: INK }}>
-            #2 The legacy classroom UI failed human cognition in 5 ways
-          </h3>
-          <Body>
-            Reviewing existing classroom workflows across 19 physical scanned
-            audit sheets, I uncovered five recurring usability and bandwidth
-            failures:
-          </Body>
-          <ol className="mt-6 divide-y border-y" style={{ borderColor: BORDER }}>
-            {frictions.map(([num, title, body]) => (
-              <li key={num} className="flex gap-5 py-4" style={{ borderColor: BORDER }}>
-                <span className="text-[12px] font-medium" style={{ color: LABEL }}>{num}</span>
-                <div>
-                  <p className="text-[15px] font-semibold" style={{ color: INK }}>{title}</p>
-                  <p className="mt-1 max-w-[760px] text-[14px] leading-[1.65]" style={{ color: GREY }}>{body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <h3 className="mt-14 text-[17px] font-semibold tracking-[-0.01em] sm:text-[18px]" style={{ color: INK }}>
-            #3 Validating the breakdown with cognitive laws &amp; cohort testing
-          </h3>
-          <Body>
-            To prove this wasn’t just a visual clutter issue, but a structural
-            mental-model failure, I grounded the audit in cognitive psychology
-            and ran a live A/B preference test.
-          </Body>
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
-            <div className="flex flex-col rounded-[14px] border bg-white/80 p-5 sm:p-6" style={{ borderColor: BORDER }}>
-              <p className="text-[16px] font-semibold" style={{ color: INK }}>
-                Hick-Hyman Law + Jakob’s Law
-              </p>
-              <p className="mt-2 text-[14px] leading-[1.65]" style={{ color: GREY }}>
-                Combining social banter, private doubts, and timed quizzes in
-                one stream multiplies choice latency and mental fatigue.
-                Decoupling them into 3 familiar tabs (Inbox · Discussion ·
-                Quiz) matches existing mental models and eliminates decision
-                friction.
-              </p>
-              <div className="mt-5 rounded-[10px] bg-[#f3efe6] p-3.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#fc373e] px-2.5 py-1 text-[11px] font-semibold text-white">
-                    1 Chaotic Feed
+          <div className="mt-10 flex flex-col gap-6">
+            <H3>#2 Excel, the primary tool, was unsuitable for labeling</H3>
+            <Body>
+              Reviewing existing Excel-based workflows, I identified five cognitive failures that made the legacy live classroom break under real student load:
+            </Body>
+            <div>
+              {frictions.map(([num, title, pill, body], i) => (
+                <article
+                  key={num}
+                  className={`flex gap-6 py-5 ${i < frictions.length - 1 ? "border-b border-[#e3dfd6]" : ""}`}
+                >
+                  <span className="pt-[2px] text-[14px] leading-[26px] text-[#908c83]" style={{ fontFamily: MONO }}>
+                    {num}
                   </span>
-                  <span className="text-[12px]" style={{ color: GREY }}>Cognitive overload</span>
-                </div>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {["Inbox", "Discussion", "Quiz"].map((tab) => (
-                    <span
-                      key={tab}
-                      className="rounded-full px-3 py-1 text-[11.5px] font-semibold text-white"
-                      style={{ background: GREEN }}
-                    >
-                      {tab}
-                    </span>
-                  ))}
-                </div>
-              </div>
+                  <div className="flex flex-col gap-[6px]">
+                    <div className="flex flex-wrap items-center gap-[10px]">
+                      <p className="text-[19px] font-bold leading-[26px] tracking-[-0.35px]" style={{ color: INK }}>
+                        {title}
+                      </p>
+                      {pill && (
+                        <span
+                          className="rounded-[6px] bg-[#ebe7df] px-[9px] py-[3px] text-[12px] leading-[16px] text-[#2e4150]"
+                          style={{ fontFamily: MONO }}
+                        >
+                          {pill}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[17px] font-medium leading-[26px] tracking-[-0.3px]" style={{ color: GREY }}>
+                      {body}
+                    </p>
+                  </div>
+                </article>
+              ))}
             </div>
-            <div className="flex flex-col rounded-[14px] border bg-white/80 p-5 sm:p-6" style={{ borderColor: BORDER }}>
-              <p className="text-[16px] font-semibold" style={{ color: INK }}>
-                <span style={{ color: GREEN }}>78%</span> chose Layout B
-              </p>
-              <p className="mt-2 text-[14px] leading-[1.65]" style={{ color: GREY }}>
-                78% chose Layout B over the single-feed legacy pattern, directly
-                validating the problem hypothesis.
-              </p>
-              <div className="mt-5 space-y-3.5">
-                <div>
-                  <div className="flex justify-between text-[12px]" style={{ color: GREY }}>
-                    <span>Layout A - Single Feed</span>
-                    <span>22%</span>
+          </div>
+
+          <div className="mt-10 flex flex-col gap-6">
+            <H3>#3 Validating the problem before designing the solution</H3>
+            <Body>
+              Before sketching a single screen, I checked the diagnosis against cognitive laws and a quick A/B test with active students.
+            </Body>
+            <div className="grid gap-6 md:grid-cols-2">
+              <article className="flex flex-col gap-4 rounded-[24px] bg-white p-7">
+                <span
+                  className="w-fit rounded-[6px] bg-[#edf2f6] px-[10px] py-1 text-[11px] leading-[16px] text-[#2e4150]"
+                  style={{ fontFamily: MONO }}
+                >
+                  COGNITIVE LAWS
+                </span>
+                <p className="text-[22px] font-bold leading-[28px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>
+                  Hick-Hyman Law + Jakob’s Law
+                </p>
+                <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>
+                  Combining social banter, private doubts, and timed quizzes in one stream multiplies choice latency and mental load. Students already know tabbed patterns from every other app—separating Inbox, Discussion and Quiz into familiar tabs removes decisions instead of adding them.
+                </p>
+                <div className="mt-auto flex items-center justify-between gap-2 rounded-[14px] bg-[#f4f3ef] p-[14px]">
+                  <div className="rounded-[8px] bg-[#ffe1e1] px-[11px] py-2">
+                    <p className="text-[12px] font-bold leading-[16px]" style={{ color: INK }}>1 Chaotic Feed</p>
+                    <p className="text-[11px] font-medium leading-[14px]" style={{ color: GREY }}>Cognitive overload</p>
                   </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#efe8da]">
-                    <div className="h-full w-[22%] rounded-full bg-[#fc373e]" />
+                  <span aria-hidden="true" className="text-[16px] font-bold" style={{ color: INK }}>→</span>
+                  <div className="flex items-center gap-[6px] rounded-[10px] bg-white px-[10px] py-[7px] text-[11px] font-medium">
+                    <span className="rounded-[6px] px-[9px] py-1 font-bold text-white" style={{ background: GREEN }}>Inbox</span>
+                    <span style={{ color: INK }}>Discussion</span>
+                    <span style={{ color: INK }}>Quiz</span>
                   </div>
                 </div>
-                <div>
-                  <div className="flex justify-between text-[12px] font-medium" style={{ color: INK }}>
-                    <span>Layout B - 3-Tab Model</span>
-                    <span>78%</span>
+              </article>
+              <article className="flex flex-col gap-4 rounded-[24px] bg-white p-7">
+                <span
+                  className="w-fit rounded-[6px] bg-[#d4fde5] px-[10px] py-1 text-[11px] leading-[16px] text-[#008234]"
+                  style={{ fontFamily: MONO }}
+                >
+                  GOOGLE FORM A/B TEST
+                </span>
+                <p className="flex items-end gap-[10px]">
+                  <span className="text-[36px] font-bold leading-[38px] tracking-[-1.2px]" style={{ color: INK, fontFamily: ARCHIVO }}>
+                    78%
+                  </span>
+                  <span className="pb-1 text-[22px] font-bold leading-[30px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>
+                    chose Layout B
+                  </span>
+                </p>
+                <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>
+                  78% chose Layout B over the single-feed legacy pattern, directly validating the problem hypothesis:
+                </p>
+                <div className="flex flex-col gap-[6px]">
+                  <div className="flex items-center justify-between text-[14px] leading-[18px]">
+                    <span className="font-medium" style={{ color: GREY }}>Layout A · Single Feed</span>
+                    <span className="font-bold" style={{ color: INK }}>22%</span>
                   </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#efe8da]">
+                  <div className="h-[9px] overflow-hidden rounded-full bg-[#ebe7df]">
+                    <div className="h-full w-[22%] rounded-full bg-[#eeb2ae]" />
+                  </div>
+                </div>
+                <div className="flex flex-col gap-[6px]">
+                  <div className="flex items-center justify-between text-[14px] leading-[18px]">
+                    <span className="font-medium" style={{ color: GREY }}>Layout B · 3-Tab Model</span>
+                    <span className="font-bold" style={{ color: INK }}>78%</span>
+                  </div>
+                  <div className="h-[9px] overflow-hidden rounded-full bg-[#ebe7df]">
                     <div className="h-full w-[78%] rounded-full" style={{ background: GREEN }} />
                   </div>
                 </div>
-              </div>
-              <p className="mt-5 rounded-[10px] bg-[#f0fdf4] px-3.5 py-3 text-[13.5px] italic leading-[1.6]" style={{ color: "#3f4a42" }}>
-                “Minimal cognitive load, familiar pattern, intuitive
-                interaction.”
-              </p>
+                <blockquote className="mt-auto rounded-[10px] bg-[#f1faf6] px-[14px] py-3 text-[14px] font-medium leading-[21px]" style={{ color: INK }}>
+                  “Minimal cognitive load, familiar pattern, intuitive interaction.”
+                </blockquote>
+              </article>
             </div>
           </div>
         </Section>
 
         {/* Opportunity */}
-        <Section>
+        <Section className="pb-[72px] pt-14">
           <Label>Opportunity</Label>
           <H2>Distraction-free focus meets bandwidth resilience.</H2>
           <Body>
-            How might we design a live classroom environment that separates
-            social camaraderie from academic rigor, accelerates Teacher 2
-            response time with AI, and guarantees streaming continuity even in
-            low-bandwidth rural conditions?
+            How might we design a live classroom environment that separates social camaraderie from academic rigor, accelerates doubt resolution, and stays watchable on weak 3G?
           </Body>
-          <Cols3 items={opportunityCols} />
-        </Section>
-
-        {/* Solution */}
-        <Section>
-          <Label>Solution</Label>
-          <H2>Turning live classroom chaos into calm, controllable focus.</H2>
-          <Body>
-            Targeted upgrades across four core surfaces—keeping students
-            focused, connected, and in control.
-          </Body>
-          <div className="mt-8">
-            <Placeholder
-              pill="Hero UI · 16:9"
-              caption="Redesigned Mobile Live Classroom UI (with 01-04 callout tags pointing directly to the UI)"
-              aspect="aspect-[16/9]"
-              ratio="16:9"
-            />
-          </div>
-          <div className="mt-8 grid grid-cols-2 gap-6 lg:grid-cols-4">
-            {solutionCols.map(([num, title]) => (
-              <div key={num}>
-                <p className="text-[13px] font-bold" style={{ color: GREEN }}>{num}</p>
-                <p className="mt-1 text-[14.5px] font-semibold leading-[1.45]" style={{ color: INK }}>
-                  {title}
-                </p>
+          <div className="mt-4 grid gap-7 md:grid-cols-3">
+            {opportunityCols.map(([title, body]) => (
+              <div key={title} className="flex flex-col gap-[6px]">
+                <p className="text-[20px] font-medium leading-[28px]" style={{ color: INK }}>{title}</p>
+                <p className="text-[16px] font-medium leading-[24px]" style={{ color: GREY }}>{body}</p>
               </div>
             ))}
           </div>
         </Section>
 
-        {/* Core Flows */}
-        <Section>
-          <Label>Core Flows</Label>
-          <H2>Four upgrades, one calmer classroom.</H2>
-          <div className="mt-10 space-y-12">
+        {/* Solution + Core Flows */}
+        <Section className="pb-[72px] pt-16">
+          <div className="flex flex-col gap-4">
+            <Label>Solution</Label>
+            <H2>Turning live classroom chaos into calm, controllable focus.</H2>
+            <Body>
+              Targeted upgrades across four core surfaces—keeping students focused, connected, and in control.
+            </Body>
+          </div>
+          <div className="mt-6 flex flex-col gap-5">
+            <Placeholder
+              pill="HERO UI · IMAGE / VIDEO SLOT"
+              caption="Redesigned Mobile Live Classroom UI (with 01–04 callout tags pointing directly to the UI)"
+              dims="880 × 500px · Drop image or video"
+              aspect="aspect-[880/500]"
+            />
+            <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+              {solutionCols.map(([num, where, title]) => (
+                <div key={num} className="border-t border-[#e3dfd6] pt-3">
+                  <p className="flex items-center gap-[6px] pt-2 text-[12px] leading-[16px] text-[#908c83]" style={{ fontFamily: MONO }}>
+                    <span style={{ color: GREEN }}>{num}</span>
+                    <span>{where}</span>
+                  </p>
+                  <p className="mt-1 text-[15px] font-bold leading-[21px]" style={{ color: INK }}>{title}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-14 flex flex-col gap-10">
+            <Label>Core Flows</Label>
             {flows.map((flow) => (
-              <div key={flow.title} className="grid items-center gap-6 md:grid-cols-[55%_1fr] md:gap-10">
+              <article key={flow.label} className="grid items-end gap-9 md:grid-cols-[520px_1fr]">
                 <Placeholder
                   pill={flow.pill}
                   caption={flow.caption}
-                  aspect="aspect-[4/3]"
-                  ratio="4:3"
+                  dims="520 × 500px · Drop image or video"
+                  aspect="aspect-[520/500]"
                 />
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: LABEL }}>
+                <div className="flex flex-col items-start gap-[10px] pb-2">
+                  <p className="text-[12px] leading-[16px] text-[#908c83]" style={{ fontFamily: MONO }}>
                     {flow.label}
                   </p>
-                  <h3 className="mt-2 text-[18px] font-semibold tracking-[-0.01em] sm:text-[19px]" style={{ color: INK }}>
+                  <p
+                    className="rounded-[6px] bg-[#ebe7df] px-[10px] py-[5px] text-[11px] leading-[16px] text-[#2e4150]"
+                    style={{ fontFamily: MONO }}
+                  >
+                    {flow.sub}
+                  </p>
+                  <p className="text-[22px] font-bold leading-[28px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>
                     {flow.title}
-                  </h3>
-                  <p className="mt-2 text-[14.5px] leading-[1.7]" style={{ color: GREY }}>
+                  </p>
+                  <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>
                     {flow.body}
                   </p>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </Section>
 
-        {/* Research → Reflection */}
         <ResearchToReflection />
       </main>
     </div>
