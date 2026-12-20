@@ -675,7 +675,7 @@ export default function TenMsClassroomApp({
         </div>
 
         {/* Right vertical dark dock (74px, #181818) */}
-        <aside className="w-[74px] shrink-0 h-full bg-[#181818] flex flex-col items-center justify-between px-[15px] py-5 z-30">
+        <aside className="w-[74px] shrink-0 h-full bg-[#181818] flex flex-col items-center justify-end gap-[45px] px-[15px] py-5 z-30">
           <div className="flex flex-col items-center gap-[45px]">
             <button
               type="button"
@@ -684,7 +684,7 @@ export default function TenMsClassroomApp({
                 setLastPortraitTab("inbox");
                 onScreenChange("teacher-inbox");
               }}
-              className="size-[44px] rounded-xl flex items-center justify-center text-white/90 hover:text-[#26c163] hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
+              className="size-[44px] rounded-xl flex items-center justify-center text-white hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
             >
               <TeacherInboxIcon size={24} />
             </button>
@@ -695,7 +695,7 @@ export default function TenMsClassroomApp({
                 setLastPortraitTab("discussion");
                 onScreenChange("discussion");
               }}
-              className="size-[44px] rounded-xl flex items-center justify-center text-white/90 hover:text-[#26c163] hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
+              className="size-[44px] rounded-xl flex items-center justify-center text-white hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
             >
               <DiscussionBoxIcon size={24} />
             </button>
@@ -708,7 +708,7 @@ export default function TenMsClassroomApp({
               className={`size-[44px] rounded-xl flex items-center justify-center active:scale-90 transition-all cursor-pointer ${
                 showQuizBar
                   ? "text-[#26c163] bg-[#26c163]/15"
-                  : "text-white/90 hover:text-[#26c163] hover:bg-white/10"
+                  : "text-white hover:bg-white/10"
               }`}
             >
               <QuizTabIcon size={24} />
@@ -719,7 +719,7 @@ export default function TenMsClassroomApp({
             type="button"
             aria-label="Leave class"
             onClick={() => onScreenChange("leave-alert")}
-            className="size-[44px] rounded-xl flex items-center justify-center text-white/90 hover:text-[#eb1f26] hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
+            className="size-[44px] rounded-xl flex items-center justify-center text-white hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
           >
             <LeaveClassIcon size={24} />
           </button>
