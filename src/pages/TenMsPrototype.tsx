@@ -99,6 +99,43 @@ const CANVAS_ROWS: TenMsScreenId[][] = [
   ["leave-alert", "class-rating"],
 ];
 
+/* Animated oceanic blue-green gradient — same vibe as the case-study videos */
+function OceanicGradientBg() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden"
+      style={{ background: "linear-gradient(180deg,#060a1c 0%,#0a1430 55%,#0d1b3d 100%)" }}>
+      <motion.div className="absolute rounded-full"
+        style={{ width: 720, height: 720, right: "-12%", top: "-28%",
+          background: "radial-gradient(circle, rgba(0,190,95,0.42) 0%, rgba(0,190,95,0) 65%)",
+          filter: "blur(60px)" }}
+        animate={{ x: [0, -190, 0], y: [0, 130, 0], scale: [1, 1.14, 1] }}
+        transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }} />
+      <motion.div className="absolute rounded-full"
+        style={{ width: 820, height: 820, left: "-16%", bottom: "-34%",
+          background: "radial-gradient(circle, rgba(0,95,235,0.45) 0%, rgba(0,95,235,0) 65%)",
+          filter: "blur(70px)" }}
+        animate={{ x: [0, 170, 0], y: [0, -120, 0], scale: [1, 1.1, 1] }}
+        transition={{ duration: 17, repeat: Infinity, ease: "easeInOut" }} />
+      <motion.div className="absolute rounded-full"
+        style={{ width: 560, height: 560, left: "38%", top: "34%",
+          background: "radial-gradient(circle, rgba(0,170,190,0.26) 0%, rgba(0,170,190,0) 65%)",
+          filter: "blur(80px)" }}
+        animate={{ x: [0, -240, 120, 0], y: [0, 150, -90, 0] }}
+        transition={{ duration: 21, repeat: Infinity, ease: "easeInOut" }} />
+    </div>
+  );
+}
+
+function ChromeToggle({ show, onToggle }: { show: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" aria-label={show ? "Hide controls" : "Show controls"}
+      onClick={onToggle}
+      className="fixed bottom-4 right-4 z-[70] size-9 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 flex items-center justify-center cursor-pointer opacity-40 hover:opacity-100 transition-all active:scale-90">
+      <span className={`size-1.5 rounded-full transition-colors ${show ? "bg-[#37d675]" : "bg-white/80"}`} />
+    </button>
+  );
+}
+
 export default function TenMsPrototype() {
   const [viewport, setViewport] = useState<{ w: number; h: number }>(() => {
     if (typeof window === "undefined") return { w: 1440, h: 900 };
@@ -113,6 +150,7 @@ export default function TenMsPrototype() {
   });
 
   const [desktopMode, setDesktopMode] = useState<DesktopViewMode>("interactive");
+  const [showChrome, setShowChrome] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
@@ -159,7 +197,8 @@ export default function TenMsPrototype() {
     const shouldRotateLandscape = landscape && isPhonePortrait;
 
     return (
-      <div className="fixed inset-0 w-full h-dvh overflow-hidden bg-black">
+      <div className="fixed inset-0 w-full h-dvh overflow-hidden">
+        <OceanicGradientBg />
         {shouldRotateLandscape ? (
           <div
             className="fixed top-1/2 left-1/2 overflow-hidden bg-white"
@@ -197,7 +236,7 @@ export default function TenMsPrototype() {
   const activePreset = SCREEN_PRESETS.find((p) => p.id === screen) ?? SCREEN_PRESETS[0];
 
   // Auto-scale iPhone bezel so it always fits cleanly inside desktop viewport without clipping
-  const availH = Math.max(420, viewport.h - 148);
+  const availH = Math.max(420, viewport.h - (showChrome ? 148 : 40));
   const availW = Math.max(520, viewport.w - 64);
   const baseW = landscape ? 893 : 445;
   const baseH = landscape ? 445 : 893;
@@ -205,11 +244,14 @@ export default function TenMsPrototype() {
 
   return (
     <div
-      className="min-h-dvh w-full bg-[#242424] text-white flex flex-col justify-between overflow-x-hidden"
+      className="relative min-h-dvh w-full text-white flex flex-col justify-between overflow-x-hidden"
       style={{ fontFamily: "Inter, sans-serif" }}
     >
+      <OceanicGradientBg />
+      <ChromeToggle show={showChrome} onToggle={() => setShowChrome((v) => !v)} />
       {/* Subtle Desktop Studio Header */}
-      <header className="sticky top-0 z-50 w-full px-5 sm:px-7 py-3 flex items-center justify-between gap-4 bg-[#242424]/90 backdrop-blur-md border-b border-white/[0.08]">
+      {showChrome && (
+      <header className="relative z-50 w-full px-5 sm:px-7 py-3 flex items-center justify-between gap-4 bg-black/25 backdrop-blur-md border-b border-white/[0.08]">
         <div className="flex items-center gap-3 min-w-0">
           <a
             href="/"
@@ -274,6 +316,7 @@ export default function TenMsPrototype() {
           </button>
         </div>
       </header>
+      )}
 
       {/* Main Stage */}
       {desktopMode === "interactive" ? (
@@ -297,7 +340,7 @@ export default function TenMsPrototype() {
         </main>
       ) : (
         /* All 12 Screens Canvas Overview (Mirroring Figma Section 1946:1542 "Main Ui's") */
-        <main className="flex-1 w-full bg-[#3c3c3c] px-8 py-10 overflow-y-auto">
+        <main className="relative z-10 flex-1 w-full px-8 py-10 overflow-y-auto">
           <div className="max-w-[1440px] mx-auto flex flex-col gap-12">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
@@ -371,8 +414,8 @@ export default function TenMsPrototype() {
       )}
 
       {/* Bottom Quick-Jump Screen Strip (Interactive Mode) */}
-      {desktopMode === "interactive" && (
-        <footer className="sticky bottom-0 z-50 w-full px-4 py-2.5 bg-[#242424]/95 backdrop-blur-md border-t border-white/[0.08]">
+      {showChrome && desktopMode === "interactive" && (
+        <footer className="relative z-50 w-full px-4 py-2.5 bg-black/25 backdrop-blur-md border-t border-white/[0.08]">
           <div className="max-w-[1400px] mx-auto flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar">
             {SCREEN_PRESETS.map((preset) => {
               const active = screen === preset.id;
