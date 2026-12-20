@@ -358,7 +358,7 @@ export default function TenMsClassroomApp({
             }`}
             style={{
               background:
-                "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.02) 48%, rgba(0,0,0,0.78) 100%)",
+                "linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 53.62%, rgba(0,0,0,0.75) 100%)",
             }}
           />
 
@@ -384,16 +384,16 @@ export default function TenMsClassroomApp({
                   Cardiac Circle
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <div className="h-[22px] px-1.5 rounded-[3px] bg-white flex items-center gap-1 text-[#3d3d3d] shadow-xs">
+                  <div className="h-[21px] p-1 rounded-[2px] bg-white flex items-center gap-1 text-[#3d3d3d]">
                     <UsersJoinedIcon size={12} />
-                    <span className="text-[10.5px] font-semibold tabular-nums">211</span>
+                    <span className="text-[10.1429px] leading-[13px] font-semibold tabular-nums">211</span>
                   </div>
                   <div
-                    className="h-[22px] px-2 rounded-[3px] bg-[#eb1f26] text-white flex items-center gap-1.5 shadow-xs"
+                    className="h-[21px] p-1 rounded-[2px] bg-[#ff000d] text-white flex items-center gap-1"
                     style={{ fontFamily: "Onest, Inter, sans-serif" }}
                   >
-                    <span className="text-[10px] font-extrabold tracking-wide">LIVE</span>
-                    <span className="text-[10.5px] font-medium tabular-nums">
+                    <span className="text-[10.1429px] leading-[13px] font-extrabold">LIVE</span>
+                    <span className="text-[10.1429px] leading-[13px] font-medium tabular-nums">
                       {formatElapsed(elapsedSec)}
                     </span>
                   </div>
@@ -410,7 +410,7 @@ export default function TenMsClassroomApp({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.18 }}
-                className="absolute inset-0 z-10 flex items-center justify-center gap-[32%] pointer-events-none"
+                className="absolute inset-0 z-10 flex items-center pointer-events-none"
               >
                 <button
                   type="button"
@@ -419,12 +419,12 @@ export default function TenMsClassroomApp({
                     e.stopPropagation();
                     handleSeek("back");
                   }}
-                  className={`pointer-events-auto size-[78px] rounded-full flex flex-col items-center justify-center gap-1 text-white backdrop-blur-[2px] transition-transform active:scale-90 cursor-pointer ${
-                    seekFeedback === "back" ? "bg-white/30 scale-105" : "bg-[#4f4f4f]/55 hover:bg-[#4f4f4f]/70"
+                  className={`pointer-events-auto mx-auto size-[81.88px] shrink-0 rounded-full flex flex-col items-center justify-center gap-0 text-white transition-transform active:scale-90 cursor-pointer ${
+                    seekFeedback === "back" ? "bg-[rgba(78,78,78,0.78)] scale-105" : "bg-[rgba(78,78,78,0.56)]"
                   }`}
                 >
-                  <SeekBackward5Icon size={20} />
-                  <span className="text-[12px] font-medium leading-none" style={{ fontFamily: "Inter, sans-serif" }}>
+                  <SeekBackward5Icon size={27} />
+                  <span className="text-[13.277px] font-medium leading-[16px]" style={{ fontFamily: "Inter, sans-serif" }}>
                     5 Sec
                   </span>
                 </button>
@@ -436,12 +436,12 @@ export default function TenMsClassroomApp({
                     e.stopPropagation();
                     handleSeek("fwd");
                   }}
-                  className={`pointer-events-auto size-[78px] rounded-full flex flex-col items-center justify-center gap-1 text-white backdrop-blur-[2px] transition-transform active:scale-90 cursor-pointer ${
-                    seekFeedback === "fwd" ? "bg-white/30 scale-105" : "bg-[#4f4f4f]/55 hover:bg-[#4f4f4f]/70"
+                  className={`pointer-events-auto mx-auto size-[81.88px] shrink-0 rounded-full flex flex-col items-center justify-center gap-0 text-white transition-transform active:scale-90 cursor-pointer ${
+                    seekFeedback === "fwd" ? "bg-[rgba(78,78,78,0.78)] scale-105" : "bg-[rgba(78,78,78,0.56)]"
                   }`}
                 >
-                  <SeekForward5Icon size={20} />
-                  <span className="text-[12px] font-medium leading-none" style={{ fontFamily: "Inter, sans-serif" }}>
+                  <SeekForward5Icon size={27} />
+                  <span className="text-[13.277px] font-medium leading-[16px]" style={{ fontFamily: "Inter, sans-serif" }}>
                     5 Sec
                   </span>
                 </button>
@@ -458,13 +458,13 @@ export default function TenMsClassroomApp({
                 exit={{ opacity: 0, y: 8, scale: 0.96 }}
                 transition={{ duration: 0.16 }}
                 onClick={(e) => e.stopPropagation()}
-                className="absolute right-[24px] bottom-[56px] z-30 w-[104px] bg-white rounded-[6px] shadow-xl overflow-hidden text-left"
+                className="absolute right-[18px] bottom-[54px] z-30 w-[95.83px] bg-white rounded-[5px] shadow-xl overflow-hidden text-left"
                 style={{ fontFamily: "Inter, sans-serif" }}
               >
                 <button
                   type="button"
                   onClick={() => setShowQualityMenu(false)}
-                  className="w-full px-2.5 py-1.5 flex items-center gap-1 border-b border-[#d7dae0] text-[12px] font-medium text-[#292929] hover:bg-[#f7f8f8] cursor-pointer"
+                  className="w-full h-[24px] pl-1 pr-2.5 py-[5px] flex items-center gap-[2px] border-b-[0.5px] border-[#d6dae1] text-[12px] leading-[14px] font-medium text-[#292929] cursor-pointer"
                 >
                   <span className="text-[13px] leading-none">‹</span>
                   <span>Quality</span>
@@ -477,7 +477,7 @@ export default function TenMsClassroomApp({
                       setQuality(q);
                       setShowQualityMenu(false);
                     }}
-                    className={`w-full px-3.5 py-1.5 text-left text-[12px] transition-colors flex items-center justify-between cursor-pointer ${
+                    className={`w-full h-[24px] px-[15px] py-[5px] text-left text-[12px] leading-[14px] transition-colors flex items-center justify-between cursor-pointer ${
                       quality === q
                         ? "bg-[#e9fbf0] text-[#1bab54] font-semibold"
                         : "text-[#656565] hover:bg-[#f7f8f8]"
@@ -500,20 +500,20 @@ export default function TenMsClassroomApp({
                 exit={{ opacity: 0, y: 8 }}
                 transition={{ duration: 0.18 }}
                 onClick={(e) => e.stopPropagation()}
-                className="absolute bottom-[18px] left-4 right-4 z-20 flex items-center gap-3"
+                className="absolute bottom-[18px] left-0 right-0 z-20 flex items-center gap-3 px-4"
               >
                 {/* Teacher identity */}
                 <div className="flex items-center gap-2 shrink-0">
                   <img
                     src="/10ms/teacher-avatar.png"
                     alt="Tanmay Dhar"
-                    className="size-[32px] rounded-full object-cover ring-1 ring-white/30"
+                    className="size-[31px] rounded-full object-cover"
                   />
                   <div className="leading-tight">
-                    <div className="text-[13px] font-semibold text-white whitespace-nowrap">
+                    <div className="text-[14px] leading-[19px] font-[669] text-white whitespace-nowrap">
                       Tanmay Dhar
                     </div>
-                    <div className="text-[10px] text-[#b5b9c4] leading-none">
+                    <div className="text-[9.26872px] leading-[12px] text-[#b4b9c5]">
                       Teacher
                     </div>
                   </div>
@@ -521,9 +521,9 @@ export default function TenMsClassroomApp({
 
                 {/* Live dot + Scrubber */}
                 <div className="flex-1 flex items-center gap-2 min-w-0">
-                  <span className="flex items-center gap-1 text-[10.5px] font-semibold text-[#ededf1] shrink-0">
+                  <span className="flex items-center gap-[2.7px] text-[10.4916px] font-semibold text-[#ededf1] shrink-0">
                     Live
-                    <span className="size-[6px] rounded-full bg-[#eb1f26]" />
+                    <span className="size-[5.41px] rounded-full bg-[#ff000d]" />
                   </span>
                   <div
                     className="relative flex-1 h-[18px] flex items-center cursor-pointer group"
@@ -533,13 +533,16 @@ export default function TenMsClassroomApp({
                       setProgress(Math.max(0.05, Math.min(1, ratio)));
                     }}
                   >
-                    <div className="w-full h-[4px] rounded-full bg-white/30 relative">
+                    <div className="w-full h-[5.41px] rounded-full bg-[#dcdcdc] relative">
                       <div
-                        className="h-full rounded-full bg-[#eb1f26]"
-                        style={{ width: `${progress * 100}%` }}
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${progress * 100}%`,
+                          background: "linear-gradient(90deg, #d70000 0%, #ff0031 100%)",
+                        }}
                       />
                       <div
-                        className="size-[13px] rounded-full bg-[#eb1f26] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 shadow"
+                        className="size-[16.22px] rounded-full bg-[#ff000d] absolute top-1/2 -translate-y-1/2 -translate-x-1/2"
                         style={{ left: `${progress * 100}%` }}
                       />
                     </div>
@@ -547,7 +550,7 @@ export default function TenMsClassroomApp({
                 </div>
 
                 {/* Settings Gear + Exit Fullscreen */}
-                <div className="flex items-center gap-2.5 shrink-0">
+                <div className="flex items-center gap-[13px] shrink-0">
                   <button
                     type="button"
                     aria-label="Video quality settings"
@@ -626,8 +629,8 @@ export default function TenMsClassroomApp({
         </div>
 
         {/* Right vertical dark dock (74px, #181818) */}
-        <aside className="w-[70px] shrink-0 h-full bg-[#181818] flex flex-col items-center justify-between py-6 z-30 border-l border-white/5">
-          <div className="flex flex-col items-center gap-6">
+        <aside className="w-[74px] shrink-0 h-full bg-[#181818] flex flex-col items-center justify-between px-[15px] py-5 z-30">
+          <div className="flex flex-col items-center gap-[45px]">
             <button
               type="button"
               aria-label="Open Teacher Inbox"
@@ -808,16 +811,18 @@ export default function TenMsClassroomApp({
         )}
       </div>
 
-      {/* 3-Tab Controller (56px, exact Figma colors & indicator) */}
+      {/* 3-Tab Controller — exact Figma Tab/Properties: 393×56, pad 17/0/0,
+          gap 17, fixed tab widths 125/132/76, column gap 12, icon 24,
+          label 12.2346/15, active #00C457, inactive #677185, indicator 63×3 */}
       <div
-        className="relative w-full h-[56px] shrink-0 bg-white border-b border-black/[0.06] flex items-stretch justify-between px-2 z-10"
-        style={{ fontFamily: "Inter, sans-serif" }}
+        className="relative w-full h-[56px] shrink-0 bg-white flex items-start justify-center gap-[17px] pt-[17px] z-10 shadow-[0_4px_15.1px_rgba(0,0,0,0.04)]"
+        style={{ fontFamily: "'SF Pro Display', Inter, sans-serif" }}
       >
         {(
           [
-            { id: "inbox" as TenMsTab, label: "Teacher Inbox", icon: TeacherInboxIcon },
-            { id: "discussion" as TenMsTab, label: "Discussion Box", icon: DiscussionBoxIcon },
-            { id: "quiz" as TenMsTab, label: "Quiz", icon: QuizTabIcon },
+            { id: "inbox" as TenMsTab, label: "Teacher Inbox", icon: TeacherInboxIcon, width: 125 },
+            { id: "discussion" as TenMsTab, label: "Discussion Box", icon: DiscussionBoxIcon, width: 132 },
+            { id: "quiz" as TenMsTab, label: "Quiz", icon: QuizTabIcon, width: 76 },
           ] as const
         ).map((tab) => {
           const isActive = activeTab === tab.id;
@@ -827,18 +832,23 @@ export default function TenMsClassroomApp({
               key={tab.id}
               type="button"
               onClick={() => handleTabSelect(tab.id)}
-              className={`relative flex-1 flex items-center justify-center gap-1.5 text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap px-1 ${
-                isActive ? "text-[#26c163]" : "text-[#697183] hover:text-[#24262d]"
+              style={{ width: tab.width }}
+              className={`flex shrink-0 flex-col items-center gap-3 cursor-pointer whitespace-nowrap transition-colors ${
+                isActive ? "text-[#00c457]" : "text-[#677185] hover:text-[#24262d]"
               }`}
             >
-              <Icon size={20} className="shrink-0" />
-              <span>{tab.label}</span>
-              {isActive && (
-                <motion.div
+              <span className="flex h-[24px] items-center gap-[7px] px-[10px]">
+                <Icon size={24} className="shrink-0" />
+                <span className="text-[12.2346px] font-medium leading-[15px]">{tab.label}</span>
+              </span>
+              {isActive ? (
+                <motion.span
                   layoutId={`${instanceId}-tab-indicator`}
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[63px] h-[3px] rounded-full bg-[#26c163]"
+                  className="block h-[3px] w-[63px] rounded-full bg-[#00c457]"
                 />
+              ) : (
+                <span aria-hidden="true" className="block h-[3px] w-[63px] rounded-full opacity-0" />
               )}
             </button>
           );
