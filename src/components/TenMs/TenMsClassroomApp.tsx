@@ -75,6 +75,34 @@ function generateAiReply(prompt: string, askAiActive: boolean): string {
   return "Thanks for your question! Nayeem Bhai has queued this doubt and will cover it right after Rule-01.";
 }
 
+function generateTeacherReply(prompt: string): string {
+  const q = prompt.toLowerCase();
+  if (q.includes("leave") || q.includes("absent") || q.includes("chuti"))
+    return "Leave nile problem nai, recorded class ta routine theke dekhe nio. Tobe regular thakle live quiz-e practice ta beshi hobe.";
+  if (q.includes("verb") || q.includes("s/es") || q.includes("tense") || q.includes("3rd") || q.includes("rule"))
+    return "Bhalo question! Rule-4 ta kheyal koro — sentence-e be verb na thakle negative ba interrogative korte tense onujayi do/does/did boshe. Example ta board-e abar dekhacchi, dekho.";
+  if (q.includes("quiz") || q.includes("mcq") || q.includes("ans"))
+    return "Quiz tab-e live poll ashtese ekhoni. Answer deyar age subject ta singular naki plural, sheta age check koro.";
+  if (q.includes("bujhi") || q.includes("abar") || q.includes("line") || q.includes("repeat") || q.includes("bujhlam"))
+    return "Acha, line ta abar bujhai. 'Ram goes to school' — Ram singular bole go-er shathe es jog hoise. Ebar bujhso?";
+  if (q.includes("hello") || q.includes("hi") || q.includes("assalamu") || q.includes("salam"))
+    return "Wa alaikum assalam! Class-e monojog dao, doubt thakle ekhane likho, ami reply dibo.";
+  return "Question ta peyechi. Class shesh howar agei eta cover kore dibo, ekhon slide-er dike kheyal rakho.";
+}
+
+function generateClassmateReply(prompt: string): string {
+  const q = prompt.toLowerCase();
+  if (q.includes("verb") || q.includes("s/es") || q.includes("rule") || q.includes("tense"))
+    return "Vaiya Rule-4 tai to ekhon bujhailo, be verb na thakle do/does/did boshe";
+  if (q.includes("bujhi") || q.includes("abar") || q.includes("line"))
+    return "Amio bujhi nai prothome, sir abar bujhaise ekhon clear";
+  if (q.includes("quiz") || q.includes("mcq"))
+    return "Quiz tab check koro, poll ashche mone hoy";
+  if (q.includes("hello") || q.includes("hi") || q.includes("salam"))
+    return "Assalamu alaikum vaiya, class ta joss hocche ajke";
+  return "Same doubt amar o chilo, sir ekhoni bollo kheyal koro";
+}
+
 /* Real 30s 10 Minute School class clip, looped in the prototype frame.
    Base64 asset in public/videos/ (repo pushes are UTF-8 only), played from
    a Blob URL like a direct MP4 embed. Quality is artificial: lower quality
@@ -276,21 +304,26 @@ export default function TenMsClassroomApp({
       },
     ]);
     setDraftInbox("");
+    const useAi = askAiMode;
     setIsAiTyping(true);
     window.setTimeout(() => {
       setIsAiTyping(false);
       setInboxMessages((prev) => [
         ...prev,
         {
-          id: `in-ai-${Date.now()}`,
+          id: `in-reply-${Date.now()}`,
           sender: "teacher",
-          isAi: true,
+          isAi: useAi,
           text: attachmentLabel
-            ? "Got your note image! I scanned Rule-01 on your notebook — looks great. Remember to add 's/es' with singular subjects."
-            : generateAiReply(text, askAiMode),
+            ? useAi
+              ? "Got your note image! I scanned Rule-01 on your notebook — looks great. Remember to add 's/es' with singular subjects."
+              : "Note-er chobi ta peyechi, sundor kore likhso. Singular subject hole s/es dite bhulo na, thik ache?"
+            : useAi
+              ? generateAiReply(text, true)
+              : generateTeacherReply(text),
         },
       ]);
-    }, 900);
+    }, useAi ? 900 : 1700);
   };
 
   const handleSendDiscussion = () => {
@@ -304,6 +337,12 @@ export default function TenMsClassroomApp({
     if (screen === "discussion-input") {
       onScreenChange("discussion");
     }
+    window.setTimeout(() => {
+      setDiscussionMessages((prev) => [
+        ...prev,
+        { id: `ds-reply-${Date.now()}`, sender: "teacher", text: generateClassmateReply(text) },
+      ]);
+    }, 1300);
   };
 
   const handleSelectQuizOption = (quizId: string, optionKey: "A" | "B" | "C" | "D") => {
@@ -1065,22 +1104,39 @@ export default function TenMsClassroomApp({
               className="relative z-10 flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-5 flex flex-col gap-3.5"
               style={{ fontFamily: "Inter, sans-serif" }}
             >
-              {discussionMessages.map((msg) => (
-                <motion.div
-                  key={msg.id}
-                  initial={staticPreview ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="self-end max-w-[82%] bg-white rounded-tl-[12px] rounded-bl-[12px] rounded-br-[12px] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
-                >
-                  <div className="text-[12.5px] font-bold text-[#8c94a4] text-right mb-0.5 leading-snug">
-                    You
-                  </div>
-                  <p className="text-[15.5px] font-medium text-[#24262d] leading-[1.35]">
-                    {msg.text}
-                  </p>
-                </motion.div>
-              ))}
+              {discussionMessages.map((msg) =>
+                msg.sender === "you" ? (
+                  <motion.div
+                    key={msg.id}
+                    initial={staticPreview ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="self-end max-w-[82%] bg-white rounded-tl-[12px] rounded-bl-[12px] rounded-br-[12px] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                  >
+                    <div className="text-[12.5px] font-bold text-[#8c94a4] text-right mb-0.5 leading-snug">
+                      You
+                    </div>
+                    <p className="text-[15.5px] font-medium text-[#24262d] leading-[1.35]">
+                      {msg.text}
+                    </p>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={msg.id}
+                    initial={staticPreview ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="self-start max-w-[78%] bg-[#242629] rounded-tr-[12px] rounded-bl-[12px] rounded-br-[12px] px-3.5 py-2.5 shadow-sm"
+                  >
+                    <div className="text-[12px] font-bold text-[#8c94a4] mb-0.5 leading-snug">
+                      Classmate
+                    </div>
+                    <p className="text-[15px] font-medium text-[#f7f8f8] leading-[1.35]">
+                      {msg.text}
+                    </p>
+                  </motion.div>
+                )
+              )}
             </div>
 
             {/* Bottom Message Bar (opens simulated iOS keyboard on Desktop; native keyboard on Phone) */}

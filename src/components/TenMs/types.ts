@@ -56,42 +56,9 @@ export const SCREEN_PRESETS: ScreenPreset[] = [
   { id: "class-rating", label: "Class Rating", shortLabel: "Rating", orientation: "portrait", figmaNodeId: "1190:1681" },
 ];
 
-export const INITIAL_INBOX_MESSAGES: ChatMessage[] = [
-  {
-    id: "in-1",
-    sender: "you",
-    text: "Tell me about the leave class",
-  },
-  {
-    id: "in-2",
-    sender: "teacher",
-    isAi: true,
-    text: "If a student takes frequent leaves, it could impact their participation and rating in the course.",
-  },
-  {
-    id: "in-3",
-    sender: "you",
-    text: "Oh, Ok Thanks for this....",
-  },
-];
+export const INITIAL_INBOX_MESSAGES: ChatMessage[] = [];
 
-export const INITIAL_DISCUSSION_MESSAGES: ChatMessage[] = [
-  {
-    id: "ds-1",
-    sender: "you",
-    text: "How is the josss !!",
-  },
-  {
-    id: "ds-2",
-    sender: "you",
-    text: "Vaiya... Ektu side e jas...Screen Dekha jay na",
-  },
-  {
-    id: "ds-3",
-    sender: "you",
-    text: "5 no. line ta bujhi nia, Abar bujhai den....",
-  },
-];
+export const INITIAL_DISCUSSION_MESSAGES: ChatMessage[] = [];
 
 export const INITIAL_QUIZZES: QuizItem[] = [
   {
