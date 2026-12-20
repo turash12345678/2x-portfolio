@@ -25,12 +25,14 @@ function Placeholder({
   dims,
   aspect,
   underline,
+  hidePill,
 }: {
   pill: string;
   caption: string;
   dims: string;
   aspect: string;
   underline?: string;
+  hidePill?: boolean;
 }) {
   return (
     <div
@@ -43,12 +45,14 @@ function Placeholder({
         <circle cx="9" cy="10" r="1.8" />
         <path d="m4.5 18 4.8-4.8 3.2 3.2 3-3 4 4" />
       </svg>
-      <span
-        className="whitespace-nowrap rounded-[6px] bg-[#f9f8f5] px-[10px] py-1 text-[11px] leading-[16px] tracking-[0.04em] text-[#908c83]"
-        style={{ fontFamily: MONO }}
-      >
-        {pill}
-      </span>
+      {!hidePill && (
+        <span
+          className="whitespace-nowrap rounded-[6px] bg-[#f9f8f5] px-[10px] py-1 text-[11px] leading-[16px] tracking-[0.04em] text-[#908c83]"
+          style={{ fontFamily: MONO }}
+        >
+          {pill}
+        </span>
+      )}
       <p className="max-w-[822px] text-[15px] font-semibold leading-[22px] tracking-[-0.2px] sm:text-[16px] sm:leading-[24px]" style={{ color: "#4c4a44" }}>
         {caption}
       </p>
@@ -814,6 +818,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
                     caption={flow.caption}
                     dims="520 × 500px · Drop image or video"
                     aspect="aspect-[520/500]"
+                    hidePill
                   />
                 )}
                 <div className="flex flex-col items-start gap-[10px] pb-2">
