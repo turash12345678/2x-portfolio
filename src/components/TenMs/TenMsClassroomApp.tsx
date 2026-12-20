@@ -131,7 +131,7 @@ export default function TenMsClassroomApp({
   const [classVideoSrc, setClassVideoSrc] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [quality, setQuality] = useState<VideoQuality>("1080p");
-  const [showQualityMenu, setShowQualityMenu] = useState(screen === "fullscreen-controls");
+  const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [showPortraitControls, setShowPortraitControls] = useState(screen === "teacher-inbox-upload");
   const [seekFeedback, setSeekFeedback] = useState<"back" | "fwd" | null>(null);
 
@@ -159,11 +159,8 @@ export default function TenMsClassroomApp({
 
   // Sync preset-driven transient states when user clicks a preset pill
   useEffect(() => {
-    if (screen === "fullscreen-controls") {
-      setShowQualityMenu(true);
-    } else {
-      setShowQualityMenu(false);
-    }
+    // Quality menu never opens by itself — only the gear click toggles it.
+    setShowQualityMenu(false);
     if (screen === "teacher-inbox-upload") {
       setShowPortraitControls(true);
     } else if (screen === "teacher-inbox" || screen === "discussion" || screen === "quiz") {
@@ -200,10 +197,10 @@ export default function TenMsClassroomApp({
 
   useEffect(() => {
     const v = videoRef.current;
-    if (v) v.playbackRate = behindLiveSec > 0 ? 1.12 : 1;
+    if (v) v.playbackRate = behindLiveSec > 0 ? 1.05 : 1;
     if (behindLiveSec <= 0) return;
     const t = window.setInterval(() => {
-      setBehindLiveSec((b) => Math.max(0, +(b - 0.12).toFixed(2)));
+      setBehindLiveSec((b) => Math.max(0, +(b - 0.05).toFixed(2)));
     }, 1000);
     return () => window.clearInterval(t);
   }, [behindLiveSec]);

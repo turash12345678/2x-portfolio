@@ -107,19 +107,19 @@ function OceanicGradientBg() {
       <motion.div className="absolute rounded-full"
         style={{ width: 720, height: 720, right: "-12%", top: "-28%",
           background: "radial-gradient(circle, rgba(0,190,95,0.42) 0%, rgba(0,190,95,0) 65%)",
-          filter: "blur(60px)" }}
+          willChange: "transform" }}
         animate={{ x: [0, -190, 0], y: [0, 130, 0], scale: [1, 1.14, 1] }}
         transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }} />
       <motion.div className="absolute rounded-full"
         style={{ width: 820, height: 820, left: "-16%", bottom: "-34%",
           background: "radial-gradient(circle, rgba(0,95,235,0.45) 0%, rgba(0,95,235,0) 65%)",
-          filter: "blur(70px)" }}
+          willChange: "transform" }}
         animate={{ x: [0, 170, 0], y: [0, -120, 0], scale: [1, 1.1, 1] }}
         transition={{ duration: 17, repeat: Infinity, ease: "easeInOut" }} />
       <motion.div className="absolute rounded-full"
         style={{ width: 560, height: 560, left: "38%", top: "34%",
           background: "radial-gradient(circle, rgba(0,170,190,0.26) 0%, rgba(0,170,190,0) 65%)",
-          filter: "blur(80px)" }}
+          willChange: "transform" }}
         animate={{ x: [0, -240, 120, 0], y: [0, 150, -90, 0] }}
         transition={{ duration: 21, repeat: Infinity, ease: "easeInOut" }} />
     </div>
