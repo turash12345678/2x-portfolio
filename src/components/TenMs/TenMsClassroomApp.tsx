@@ -75,6 +75,32 @@ function generateAiReply(prompt: string, askAiActive: boolean): string {
   return "Thanks for your question! Tanmay Bhai has queued this doubt and will cover it right after Rule-01.";
 }
 
+/* Real 30s 10 Minute School class clip, looped in the prototype frame.
+   Base64 asset in public/videos/ (repo pushes are UTF-8 only), played from
+   a Blob URL like a direct MP4 embed. Quality is artificial: lower quality
+   really blurs/pixelates the picture. */
+let classVideoPromise: Promise<string> | null = null;
+function loadClassVideo(): Promise<string> {
+  if (!classVideoPromise) {
+    classVideoPromise = fetch("/videos/class30.b64.txt")
+      .then((r) => r.text())
+      .then((b64) => {
+        const bin = atob(b64.trim());
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+      });
+  }
+  return classVideoPromise;
+}
+
+const QUALITY_FILTER: Record<VideoQuality, string> = {
+  "1080p": "none",
+  "720p": "blur(0.7px) contrast(0.97)",
+  "360p": "blur(2.2px) contrast(0.92) saturate(0.85)",
+  Auto: "none",
+};
+
 export default function TenMsClassroomApp({
   screen,
   onScreenChange,
@@ -83,7 +109,9 @@ export default function TenMsClassroomApp({
   instanceId = "main",
 }: TenMsClassroomAppProps) {
   const [elapsedSec, setElapsedSec] = useState(11 * 60 + 23);
-  const [progress, setProgress] = useState(0.92);
+  const [progress, setProgress] = useState(0);
+  const [classVideoSrc, setClassVideoSrc] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [quality, setQuality] = useState<VideoQuality>("1080p");
   const [showQualityMenu, setShowQualityMenu] = useState(screen === "fullscreen-controls");
   const [showPortraitControls, setShowPortraitControls] = useState(screen === "teacher-inbox-upload");
@@ -146,6 +174,12 @@ export default function TenMsClassroomApp({
     };
   }, [screen, staticPreview, onScreenChange]);
 
+  useEffect(() => {
+    let live = true;
+    loadClassVideo().then((url) => { if (live) setClassVideoSrc(url); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
   // Live ticking class timer
   useEffect(() => {
     if (staticPreview) return;
@@ -205,9 +239,12 @@ export default function TenMsClassroomApp({
   const handleSeek = (dir: "back" | "fwd") => {
     if (staticPreview) return;
     setSeekFeedback(dir);
-    setProgress((p) =>
-      Math.max(0.15, Math.min(1, dir === "back" ? p - 0.08 : p + 0.08))
-    );
+    const v = videoRef.current;
+    if (v && v.duration) {
+      const next = v.currentTime + (dir === "back" ? -5 : 5);
+      v.currentTime = ((next % v.duration) + v.duration) % v.duration;
+      setProgress(v.currentTime / v.duration);
+    }
     setElapsedSec((s) => Math.max(0, dir === "back" ? s - 5 : s + 5));
     window.setTimeout(() => setSeekFeedback((cur) => (cur === dir ? null : cur)), 650);
   };
@@ -342,13 +379,20 @@ export default function TenMsClassroomApp({
             onScreenChange(showControls ? "fullscreen-clean" : "fullscreen-controls");
           }}
         >
-          <img
-            src="/10ms/teacher-video.png"
-            alt="Tanmoy Dhar teaching Right Forms of Verb"
-            className={`w-full h-full object-cover object-center transition-all duration-300 ${
-              quality === "360p" ? "blur-[0.6px] contrast-95" : ""
-            }`}
-            draggable={false}
+          <video
+            ref={videoRef}
+            src={classVideoSrc ?? undefined}
+            poster="/10ms/teacher-video.png"
+            autoPlay
+            muted
+            loop
+            playsInline
+            onTimeUpdate={(e) => {
+              const v = e.currentTarget;
+              if (v.duration) setProgress(v.currentTime / v.duration);
+            }}
+            className="w-full h-full object-cover object-center transition-[filter] duration-300"
+            style={{ filter: QUALITY_FILTER[quality] }}
           />
 
           {/* Top & Bottom cinema scrim */}
@@ -529,8 +573,10 @@ export default function TenMsClassroomApp({
                     className="relative flex-1 h-[18px] flex items-center cursor-pointer group"
                     onClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
-                      const ratio = (e.clientX - rect.left) / rect.width;
-                      setProgress(Math.max(0.05, Math.min(1, ratio)));
+                      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                      setProgress(ratio);
+                      const v = videoRef.current;
+                      if (v && v.duration) v.currentTime = ratio * v.duration;
                     }}
                   >
                     <div className="w-full h-[5.41px] rounded-full bg-[#dcdcdc] relative">
@@ -704,13 +750,16 @@ export default function TenMsClassroomApp({
           setShowPortraitControls((v) => !v);
         }}
       >
-        <img
-          src="/10ms/teacher-video.png"
-          alt="Tanmoy Dhar teaching Right Forms of Verb"
-          className={`w-full h-full object-cover object-left-top transition-all ${
-            quality === "360p" ? "blur-[0.6px] contrast-95" : ""
-          }`}
-          draggable={false}
+        <video
+          ref={videoRef}
+          src={classVideoSrc ?? undefined}
+          poster="/10ms/teacher-video.png"
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="w-full h-full object-cover object-center transition-[filter] duration-300"
+          style={{ filter: QUALITY_FILTER[quality] }}
         />
 
         {/* Subtle gradient scrim for readable status bar & HUD */}
