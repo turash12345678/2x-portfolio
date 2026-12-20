@@ -804,14 +804,18 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
 
           <div className="mt-14 flex flex-col gap-10">
             <Label>Core Flows</Label>
-            {flows.map((flow) => (
+            {flows.map((flow, i) => (
               <article key={flow.label} className="grid items-end gap-9 lg:grid-cols-[620px_1fr]">
-                <Placeholder
-                  pill={flow.pill}
-                  caption={flow.caption}
-                  dims="520 × 500px · Drop image or video"
-                  aspect="aspect-[520/500]"
-                />
+                {i === 0 ? (
+                  <SolutionVideo variant="flow01" className="aspect-[520/500] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
+                ) : (
+                  <Placeholder
+                    pill={flow.pill}
+                    caption={flow.caption}
+                    dims="520 × 500px · Drop image or video"
+                    aspect="aspect-[520/500]"
+                  />
+                )}
                 <div className="flex flex-col items-start gap-[10px] pb-2">
                   <p className="text-[12px] leading-[16px] text-[#908c83]" style={{ fontFamily: MONO }}>
                     {flow.label}
