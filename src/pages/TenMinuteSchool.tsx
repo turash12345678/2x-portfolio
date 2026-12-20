@@ -816,6 +816,8 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
                   <SolutionVideo variant="flow02" className="aspect-[520/500] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
                 ) : i === 2 ? (
                   <SolutionVideo variant="flow03" className="aspect-[520/500] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
+                ) : i === 3 ? (
+                  <SolutionVideo variant="flow04" className="aspect-[520/500] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
                 ) : (
                   <Placeholder
                     pill={flow.pill}
