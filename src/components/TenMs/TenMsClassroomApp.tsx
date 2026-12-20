@@ -72,7 +72,7 @@ function generateAiReply(prompt: string, askAiActive: boolean): string {
   if (askAiActive) {
     return "Great question! Based on today's Right Forms of Verb slide, identify the tense first, then match the verb with a singular or plural subject.";
   }
-  return "Thanks for your question! Tanmay Bhai has queued this doubt and will cover it right after Rule-01.";
+  return "Thanks for your question! Nayeem Bhai has queued this doubt and will cover it right after Rule-01.";
 }
 
 /* Real 30s 10 Minute School class clip, looped in the prototype frame.
@@ -94,6 +94,8 @@ function loadClassVideo(): Promise<string> {
   return classVideoPromise;
 }
 
+const TEACHER_AVATAR = "data:image/jpeg;base64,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";
+
 const QUALITY_FILTER: Record<VideoQuality, string> = {
   "1080p": "none",
   "720p": "blur(0.7px) contrast(0.97)",
@@ -109,7 +111,8 @@ export default function TenMsClassroomApp({
   instanceId = "main",
 }: TenMsClassroomAppProps) {
   const [elapsedSec, setElapsedSec] = useState(11 * 60 + 23);
-  const [progress, setProgress] = useState(0);
+  const [progress, setProgress] = useState(1);
+  const [behindLiveSec, setBehindLiveSec] = useState(0);
   const [classVideoSrc, setClassVideoSrc] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [quality, setQuality] = useState<VideoQuality>("1080p");
@@ -180,6 +183,16 @@ export default function TenMsClassroomApp({
     return () => { live = false; };
   }, []);
 
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v) v.playbackRate = behindLiveSec > 0 ? 1.12 : 1;
+    if (behindLiveSec <= 0) return;
+    const t = window.setInterval(() => {
+      setBehindLiveSec((b) => Math.max(0, +(b - 0.12).toFixed(2)));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [behindLiveSec]);
+
   // Live ticking class timer
   useEffect(() => {
     if (staticPreview) return;
@@ -243,8 +256,8 @@ export default function TenMsClassroomApp({
     if (v && v.duration) {
       const next = v.currentTime + (dir === "back" ? -5 : 5);
       v.currentTime = ((next % v.duration) + v.duration) % v.duration;
-      setProgress(v.currentTime / v.duration);
     }
+    setBehindLiveSec((b) => (dir === "back" ? Math.min(25, b + 5) : Math.max(0, b - 5)));
     setElapsedSec((s) => Math.max(0, dir === "back" ? s - 5 : s + 5));
     window.setTimeout(() => setSeekFeedback((cur) => (cur === dir ? null : cur)), 650);
   };
@@ -387,9 +400,9 @@ export default function TenMsClassroomApp({
             muted
             loop
             playsInline
-            onTimeUpdate={(e) => {
-              const v = e.currentTarget;
-              if (v.duration) setProgress(v.currentTime / v.duration);
+            onTimeUpdate={() => {
+              // Live edge: bar stays at live; only seek-back pulls it behind.
+              setProgress(1 - behindLiveSec / 30);
             }}
             className="w-full h-full object-cover object-center transition-[filter] duration-300"
             style={{ filter: QUALITY_FILTER[quality] }}
@@ -549,13 +562,13 @@ export default function TenMsClassroomApp({
                 {/* Teacher identity */}
                 <div className="flex items-center gap-2 shrink-0">
                   <img
-                    src="/10ms/teacher-avatar.png"
-                    alt="Tanmay Dhar"
+                    src={TEACHER_AVATAR}
+                    alt="Nayeem Durjoy"
                     className="size-[31px] rounded-full object-cover"
                   />
                   <div className="leading-tight">
                     <div className="text-[14px] leading-[19px] font-[669] text-white whitespace-nowrap">
-                      Tanmay Dhar
+                      Nayeem Durjoy
                     </div>
                     <div className="text-[9.26872px] leading-[12px] text-[#b4b9c5]">
                       Teacher
@@ -574,9 +587,14 @@ export default function TenMsClassroomApp({
                     onClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
                       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                      setProgress(ratio);
+                      const behind = Math.round((1 - ratio) * 30);
                       const v = videoRef.current;
-                      if (v && v.duration) v.currentTime = ratio * v.duration;
+                      if (v && v.duration) {
+                        const delta = behindLiveSec - behind;
+                        v.currentTime = (((v.currentTime + delta) % v.duration) + v.duration) % v.duration;
+                      }
+                      setBehindLiveSec(behind);
+                      setProgress(ratio);
                     }}
                   >
                     <div className="w-full h-[5.41px] rounded-full bg-[#dcdcdc] relative">
