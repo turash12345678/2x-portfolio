@@ -90,19 +90,6 @@ function generateTeacherReply(prompt: string): string {
   return "Question ta peyechi. Class shesh howar agei eta cover kore dibo, ekhon slide-er dike kheyal rakho.";
 }
 
-function generateClassmateReply(prompt: string): string {
-  const q = prompt.toLowerCase();
-  if (q.includes("verb") || q.includes("s/es") || q.includes("rule") || q.includes("tense"))
-    return "Vaiya Rule-4 tai to ekhon bujhailo, be verb na thakle do/does/did boshe";
-  if (q.includes("bujhi") || q.includes("abar") || q.includes("line"))
-    return "Amio bujhi nai prothome, sir abar bujhaise ekhon clear";
-  if (q.includes("quiz") || q.includes("mcq"))
-    return "Quiz tab check koro, poll ashche mone hoy";
-  if (q.includes("hello") || q.includes("hi") || q.includes("salam"))
-    return "Assalamu alaikum vaiya, class ta joss hocche ajke";
-  return "Same doubt amar o chilo, sir ekhoni bollo kheyal koro";
-}
-
 /* Real 30s 10 Minute School class clip, looped in the prototype frame.
    Base64 asset in public/videos/ (repo pushes are UTF-8 only), played from
    a Blob URL like a direct MP4 embed. Quality is artificial: lower quality
@@ -337,12 +324,6 @@ export default function TenMsClassroomApp({
     if (screen === "discussion-input") {
       onScreenChange("discussion");
     }
-    window.setTimeout(() => {
-      setDiscussionMessages((prev) => [
-        ...prev,
-        { id: `ds-reply-${Date.now()}`, sender: "teacher", text: generateClassmateReply(text) },
-      ]);
-    }, 1300);
   };
 
   const handleSelectQuizOption = (quizId: string, optionKey: "A" | "B" | "C" | "D") => {
