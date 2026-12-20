@@ -261,16 +261,16 @@ export default function TenMsClassroomApp({
 
   const activeQuiz = quizzes.find((q) => q.id === activeQuizId) ?? quizzes[0];
 
-  const handleSeek = (dir: "back" | "fwd") => {
+  const handleSeek = (dir: "back" | "fwd", seconds = 5) => {
     if (staticPreview) return;
     setSeekFeedback(dir);
     const v = videoRef.current;
     if (v && v.duration) {
-      const next = v.currentTime + (dir === "back" ? -5 : 5);
+      const next = v.currentTime + (dir === "back" ? -seconds : seconds);
       v.currentTime = ((next % v.duration) + v.duration) % v.duration;
     }
-    setBehindLiveSec((b) => (dir === "back" ? Math.min(25, b + 5) : Math.max(0, b - 5)));
-    setElapsedSec((s) => Math.max(0, dir === "back" ? s - 5 : s + 5));
+    setBehindLiveSec((b) => (dir === "back" ? Math.min(25, b + seconds) : Math.max(0, b - seconds)));
+    setElapsedSec((s) => Math.max(0, dir === "back" ? s - seconds : s + seconds));
     window.setTimeout(() => setSeekFeedback((cur) => (cur === dir ? null : cur)), 650);
   };
 
@@ -854,10 +854,42 @@ export default function TenMsClassroomApp({
                 </div>
               </div>
 
+              {/* Center 10 Sec seek (portrait) */}
+              <div className="flex items-center justify-center gap-[26%] pointer-events-none">
+                <button type="button" aria-label="Rewind 10 seconds"
+                  onClick={(e) => { e.stopPropagation(); handleSeek("back", 10); }}
+                  className={`pointer-events-auto size-[64px] rounded-full flex flex-col items-center justify-center text-white transition-transform active:scale-90 cursor-pointer ${seekFeedback === "back" ? "bg-[rgba(78,78,78,0.78)] scale-105" : "bg-[rgba(78,78,78,0.56)]"}`}>
+                  <SeekBackward5Icon size={22} />
+                  <span className="text-[11px] font-medium leading-[14px]" style={{ fontFamily: "Inter, sans-serif" }}>10 Sec</span>
+                </button>
+                <button type="button" aria-label="Forward 10 seconds"
+                  onClick={(e) => { e.stopPropagation(); handleSeek("fwd", 10); }}
+                  className={`pointer-events-auto size-[64px] rounded-full flex flex-col items-center justify-center text-white transition-transform active:scale-90 cursor-pointer ${seekFeedback === "fwd" ? "bg-[rgba(78,78,78,0.78)] scale-105" : "bg-[rgba(78,78,78,0.56)]"}`}>
+                  <SeekForward5Icon size={22} />
+                  <span className="text-[11px] font-medium leading-[14px]" style={{ fontFamily: "Inter, sans-serif" }}>10 Sec</span>
+                </button>
+              </div>
+
               <div
-                className="flex items-center gap-2.5 pointer-events-auto"
+                className="relative flex items-center gap-2.5 pointer-events-auto"
                 onClick={(e) => e.stopPropagation()}
               >
+                {showQualityMenu && (
+                  <div className="absolute right-[34px] bottom-[30px] z-30 w-[95.83px] bg-white rounded-[5px] shadow-xl overflow-hidden text-left"
+                    style={{ fontFamily: "Inter, sans-serif" }}>
+                    <button type="button" onClick={() => setShowQualityMenu(false)}
+                      className="w-full h-[24px] pl-1 pr-2.5 py-[5px] flex items-center gap-[2px] border-b-[0.5px] border-[#d6dae1] text-[12px] leading-[14px] font-medium text-[#292929] cursor-pointer">
+                      <span className="text-[13px] leading-none">‹</span><span>Quality</span>
+                    </button>
+                    {(["1080p", "720p", "360p", "Auto"] as VideoQuality[]).map((q) => (
+                      <button key={q} type="button"
+                        onClick={() => { setQuality(q); setShowQualityMenu(false); }}
+                        className={`w-full h-[24px] px-[15px] py-[5px] text-left text-[12px] leading-[14px] flex items-center justify-between cursor-pointer ${quality === q ? "bg-[#e9fbf0] text-[#1bab54] font-semibold" : "text-[#656565] hover:bg-[#f7f8f8]"}`}>
+                        <span>{q}</span>{quality === q && <span className="text-[10px]">✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <span className="flex items-center gap-1 text-[9.5px] font-semibold text-white/95 shrink-0">
                   Live
                   <span className="size-[5px] rounded-full bg-[#eb1f26]" />
@@ -871,7 +903,7 @@ export default function TenMsClassroomApp({
                 <button
                   type="button"
                   aria-label="Toggle quality menu"
-                  onClick={() => onScreenChange("fullscreen-controls")}
+                  onClick={() => setShowQualityMenu((v) => !v)}
                   className="text-white hover:opacity-80 cursor-pointer p-0.5"
                 >
                   <SettingsGearIcon size={18} />
