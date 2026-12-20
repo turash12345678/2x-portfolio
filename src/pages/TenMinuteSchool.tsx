@@ -827,12 +827,6 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
                   <p className="text-[12px] leading-[16px] text-[#908c83]" style={{ fontFamily: MONO }}>
                     {flow.label}
                   </p>
-                  <p
-                    className="rounded-[6px] bg-[#ebe7df] px-[10px] py-[5px] text-[11px] leading-[16px] text-[#2e4150]"
-                    style={{ fontFamily: MONO }}
-                  >
-                    {flow.sub}
-                  </p>
                   <p className="text-[22px] font-bold leading-[28px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>
                     {flow.title}
                   </p>
