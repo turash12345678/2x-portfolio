@@ -812,6 +812,8 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
               <article key={flow.label} className="grid items-end gap-9 lg:grid-cols-[620px_1fr]">
                 {i === 0 ? (
                   <SolutionVideo variant="flow01" className="aspect-[520/500] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
+                ) : i === 1 ? (
+                  <SolutionVideo variant="flow02" className="aspect-[520/500] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
                 ) : (
                   <Placeholder
                     pill={flow.pill}
