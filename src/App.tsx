@@ -37,6 +37,7 @@ const Build = lazy(() => import("@/pages/Build"));
 const CaseStory = lazy(() => import("@/pages/CaseStory"));
 const TenMinuteSchool = lazy(() => import("@/pages/TenMinuteSchool"));
 const TenMsPrototype = lazy(() => import("@/pages/TenMsPrototype"));
+const TenMsProblems = lazy(() => import("@/pages/TenMsProblems"));
 
 const ACCESS_KEY = "200836";
 
@@ -84,6 +85,12 @@ function isCaseStoryLocation(): boolean {
   const path = window.location.pathname.toLowerCase();
   const hash = window.location.hash.toLowerCase();
   return path === "/case-story" || hash === "#case-story";
+}
+
+function isTenMsProblemsLocation(): boolean {
+  if (typeof window === "undefined") return false;
+  const cleanPath = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+  return cleanPath === "/10ms/problems" || window.location.hash.toLowerCase() === "#10ms/problems";
 }
 
 function isTenMsPrototypeLocation(): boolean {
@@ -142,8 +149,11 @@ export default function App() {
     | "case-story"
     | "ten-minute-school"
     | "tenms-prototype"
+    | "tenms-problems"
   >(() =>
-    isTenMsPrototypeLocation()
+    isTenMsProblemsLocation()
+      ? "tenms-problems"
+      : isTenMsPrototypeLocation()
       ? "tenms-prototype"
       : isMinecraftDetailLocation()
       ? "minecraft-detail"
@@ -252,7 +262,9 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       setPage(
-        isTenMsPrototypeLocation()
+        isTenMsProblemsLocation()
+          ? "tenms-problems"
+          : isTenMsPrototypeLocation()
           ? "tenms-prototype"
           : isMinecraftDetailLocation()
           ? "minecraft-detail"
@@ -352,6 +364,14 @@ export default function App() {
     (t) => t && t.image && !t.image.startsWith("blob:")
   );
   const displayTweets = validUserTweets.length > 0 ? validUserTweets : DEMO_TWEETS;
+
+  if (page === "tenms-problems") {
+    return (
+      <Suspense fallback={<div className="fixed inset-0 bg-[#04121f]" />}>
+        <TenMsProblems />
+      </Suspense>
+    );
+  }
 
   if (page === "tenms-prototype") {
     return (
