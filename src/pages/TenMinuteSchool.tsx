@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import SolutionVideo from "@/components/SolutionVideo";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { FigmaIcon, PlayIcon } from "@hugeicons/core-free-icons";
+import { FigmaIcon, PlayIcon, SparklesIcon } from "@hugeicons/core-free-icons";
 import { Pill, FIGMA_URL } from "@/components/Navbar/NavbarV2";
 
 type TenMinuteSchoolProps = {
@@ -552,6 +552,15 @@ export default function TenMinuteSchool(_props: TenMinuteSchoolProps) {
             <h1 className="text-[36px] font-medium leading-[42px] tracking-[-1.12px] text-[#2e4150] sm:text-[56px] sm:leading-[64px]">
               How I Turned a 1,000-Student Chat Flood into Focus — 78% Chose a Calmer Live Classroom
             </h1>
+            <div>
+              <Pill
+                label="Interactive Story · 4 min"
+                shortLabel="Interactive · 4 min"
+                icon={pillIcon(SparklesIcon)}
+                href="/case-story/10-minute-school/interactive"
+                newTab={false}
+              />
+            </div>
           </div>
           <SolutionVideo variant="cover" className="aspect-[1200/671] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
           <div className="grid grid-cols-2 gap-9 lg:grid-cols-4 lg:px-[120px]">

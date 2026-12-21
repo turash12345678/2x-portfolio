@@ -37,6 +37,7 @@ const Build = lazy(() => import("@/pages/Build"));
 const CaseStory = lazy(() => import("@/pages/CaseStory"));
 const TenMinuteSchool = lazy(() => import("@/pages/TenMinuteSchool"));
 const TenMsPrototype = lazy(() => import("@/pages/TenMsPrototype"));
+const TenMinuteSchoolInteractive = lazy(() => import("@/pages/TenMinuteSchoolInteractive"));
 
 const ACCESS_KEY = "200836";
 
@@ -77,6 +78,12 @@ function isTenMinuteSchoolLocation(): boolean {
     path === "/10-minute-school" ||
     hash === "#case-story/10-minute-school"
   );
+}
+
+function isTenMinuteSchoolInteractiveLocation(): boolean {
+  if (typeof window === "undefined") return false;
+  const path = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+  return path === "/case-story/10-minute-school/interactive";
 }
 
 function isCaseStoryLocation(): boolean {
@@ -142,6 +149,7 @@ export default function App() {
     | "case-story"
     | "ten-minute-school"
     | "tenms-prototype"
+    | "ten-minute-school-interactive"
   >(() =>
     isTenMsPrototypeLocation()
       ? "tenms-prototype"
@@ -153,9 +161,11 @@ export default function App() {
           ? "depth-plus"
           : isBuildLocation()
             ? "build"
-            : isTenMinuteSchoolLocation()
-              ? "ten-minute-school"
-              : isCaseStoryLocation()
+            : isTenMinuteSchoolInteractiveLocation()
+              ? "ten-minute-school-interactive"
+              : isTenMinuteSchoolLocation()
+                ? "ten-minute-school"
+                : isCaseStoryLocation()
                 ? "case-story"
                 : "home"
   );
@@ -262,8 +272,10 @@ export default function App() {
               ? "depth-plus"
               : isBuildLocation()
                 ? "build"
-                : isTenMinuteSchoolLocation()
-                  ? "ten-minute-school"
+                : isTenMinuteSchoolInteractiveLocation()
+                  ? "ten-minute-school-interactive"
+                  : isTenMinuteSchoolLocation()
+                    ? "ten-minute-school"
                   : isCaseStoryLocation()
                     ? "case-story"
                     : "home"
@@ -455,6 +467,20 @@ export default function App() {
           onPlayground={returnToPlayground}
           onBuild={openBuild}
         />
+      </Suspense>
+    );
+  }
+
+  if (page === "ten-minute-school-interactive") {
+    return (
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 bg-[#f4f3ef] flex items-center justify-center text-[13px] text-[#666] font-medium">
+            Loading Interactive Story...
+          </div>
+        }
+      >
+        <TenMinuteSchoolInteractive />
       </Suspense>
     );
   }
