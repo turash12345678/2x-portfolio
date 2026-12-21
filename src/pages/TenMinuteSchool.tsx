@@ -363,8 +363,8 @@ function ResearchToReflection() {
         <div className="mt-6 grid gap-x-6 gap-y-12 md:grid-cols-2">
           {decisions.map(([pill, caption, title, body], i) => (
             <article key={pill} className="flex flex-col gap-[14px]">
-              {i === 0 || i === 2 || i === 3 ? (
-                <SolutionVideo variant={i === 0 ? "decision01" : i === 2 ? "decision03" : "decision04"} className="aspect-[426/440] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
+              {i === 0 || i === 1 || i === 2 || i === 3 ? (
+                <SolutionVideo variant={i === 0 ? "decision01" : i === 1 ? "decision02" : i === 2 ? "decision03" : "decision04"} className="aspect-[426/440] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
               ) : (
                 <Placeholder pill={pill} caption={caption} dims="426 × 440px · Drop media" aspect="aspect-[426/440]" />
               )}
