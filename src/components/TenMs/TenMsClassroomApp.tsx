@@ -40,6 +40,9 @@ interface TenMsClassroomAppProps {
   staticPreview?: boolean;
   /** Optional unique id prefix so layoutId indicators never clash across canvas previews */
   instanceId?: string;
+  /** Optional seeded messages (story scenes); defaults keep prototype behaviour */
+  initialInboxMessages?: ChatMessage[];
+  initialDiscussionMessages?: ChatMessage[];
 }
 
 const IOS_ROWS: string[][] = [
@@ -124,6 +127,8 @@ export default function TenMsClassroomApp({
   isFramedDesktop = false,
   staticPreview = false,
   instanceId = "main",
+  initialInboxMessages,
+  initialDiscussionMessages,
 }: TenMsClassroomAppProps) {
   const [elapsedSec, setElapsedSec] = useState(11 * 60 + 23);
   const [progress, setProgress] = useState(1);
@@ -135,8 +140,8 @@ export default function TenMsClassroomApp({
   const [showPortraitControls, setShowPortraitControls] = useState(screen === "teacher-inbox-upload");
   const [seekFeedback, setSeekFeedback] = useState<"back" | "fwd" | null>(null);
 
-  const [inboxMessages, setInboxMessages] = useState<ChatMessage[]>(INITIAL_INBOX_MESSAGES);
-  const [discussionMessages, setDiscussionMessages] = useState<ChatMessage[]>(INITIAL_DISCUSSION_MESSAGES);
+  const [inboxMessages, setInboxMessages] = useState<ChatMessage[]>(initialInboxMessages ?? INITIAL_INBOX_MESSAGES);
+  const [discussionMessages, setDiscussionMessages] = useState<ChatMessage[]>(initialDiscussionMessages ?? INITIAL_DISCUSSION_MESSAGES);
   const [draftInbox, setDraftInbox] = useState("");
   const [draftDiscussion, setDraftDiscussion] = useState("");
   const [askAiMode, setAskAiMode] = useState(false);
