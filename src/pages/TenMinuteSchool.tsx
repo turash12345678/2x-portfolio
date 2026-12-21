@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import SolutionVideo from "@/components/SolutionVideo";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { FigmaIcon, PlayIcon } from "@hugeicons/core-free-icons";
+import { Pill, FIGMA_URL } from "@/components/Navbar/NavbarV2";
 
 type TenMinuteSchoolProps = {
   onBack: () => void;
@@ -496,44 +499,44 @@ function ResearchToReflection() {
   );
 }
 
-export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMinuteSchoolProps) {
-  const navItems = [
-    { label: "Work", active: true, onClick: onBack },
-    { label: "About", active: false, onClick: onPlayground },
-    { label: "Play", active: false, onClick: onBuild },
-  ];
+export default function TenMinuteSchool(_props: TenMinuteSchoolProps) {
+  const pillIcon = (icon: typeof FigmaIcon) => (
+    <HugeiconsIcon icon={icon} size={14} strokeWidth={1.75} color="#707070" />
+  );
   return (
     <div
       className="relative min-h-screen w-full bg-[#f4f3ef] text-left"
       style={{ fontFamily: "'DM Sans', sans-serif" }}
     >
-      {/* F2 pill nav: 353 × 49, rgba(231,227,220,.9), top 31, Work = black pill */}
-      <header className="absolute left-1/2 top-[31px] z-20 -translate-x-1/2">
-        <nav
-          aria-label="Case study"
-          className="flex items-center gap-1 rounded-full bg-[rgba(231,227,220,0.9)] p-2 backdrop-blur-md"
-        >
-          {navItems.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={item.onClick}
-              className={`h-[33px] rounded-[24px] px-5 text-[16px] font-medium leading-[25px] transition-colors ${
-                item.active ? "bg-[#1a1a19] text-white" : "text-[#1a1a19] hover:bg-white/60"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+      {/* Minimal top nav in the home screen's pill-button style:
+          2x. logo left, only View Design File + View Prototype right. */}
+      <header className="absolute inset-x-0 top-0 z-20">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-7">
           <a
-            href="/Turash_Ahsan_resume.pdf"
-            target="_blank"
-            rel="noreferrer"
-            className="flex h-[33px] items-center rounded-[24px] px-5 text-[16px] font-medium leading-[25px] text-[#1a1a19] transition-colors hover:bg-white/60"
+            href="/"
+            aria-label="2x. home"
+            className="shrink-0 text-center text-[22px] font-bold leading-none tracking-[-1.1755px] text-black transition-opacity hover:opacity-80 sm:text-[29px]"
+            style={{ fontFamily: "'Inclusive Sans', sans-serif" }}
           >
-            Resume
+            <span>2x</span>
+            <span className="text-[#ff5100]">.</span>
           </a>
-        </nav>
+          <nav aria-label="Case study" className="flex items-center gap-2 sm:gap-3">
+            <Pill
+              label="View Design File"
+              shortLabel="Design File"
+              icon={pillIcon(FigmaIcon)}
+              href={FIGMA_URL}
+            />
+            <Pill
+              label="View Prototype"
+              shortLabel="Prototype"
+              icon={pillIcon(PlayIcon)}
+              href="/10ms"
+              newTab={false}
+            />
+          </nav>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-[1440px] px-5 pt-[140px] sm:px-8 sm:pt-[192px]">
