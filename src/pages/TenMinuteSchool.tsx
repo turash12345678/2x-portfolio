@@ -414,15 +414,16 @@ function ResearchToReflection() {
                 ["AFTER · IMAGE / VIDEO", `${name} — After`, "After", after, GREEN],
               ].map(([pill, caption, heading, text, line], sideIndex) => (
                 <article key={pill} className="flex flex-col gap-[14px]">
-                  {groupIndex === 0 ? (
-                    <IterationImage
-                      src={sideIndex === 0 ? "/images/iteration-asking-doubts-before.b64.txt" : "/images/iteration-asking-doubts-after.b64.txt"}
-                      alt={caption}
-                      underline={line}
-                    />
-                  ) : (
-                    <Placeholder pill={pill} caption={caption} dims="428 × 340px · Drop media" aspect="aspect-[428/340]" underline={line} />
-                  )}
+                  <IterationImage
+                    src={[
+                      ["/images/iteration-asking-doubts-before.b64.txt", "/images/iteration-asking-doubts-after.b64.txt"],
+                      ["/images/iteration-live-polls-before.b64.txt", "/images/iteration-live-polls-after.b64.txt"],
+                      ["/images/iteration-discussion-box-before.b64.txt", "/images/iteration-discussion-box-after.b64.txt"],
+                      ["/images/iteration-video-player-before.b64.txt", "/images/iteration-video-player-after.b64.txt"],
+                    ][groupIndex][sideIndex]}
+                    alt={caption}
+                    underline={line}
+                  />
                   <div className="flex flex-col gap-[6px]">
                     <p className="text-[20px] font-bold leading-[26px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>{heading}</p>
                     <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>{text}</p>
