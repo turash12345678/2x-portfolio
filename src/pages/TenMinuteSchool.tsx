@@ -362,9 +362,13 @@ function ResearchToReflection() {
           Designing for thousands of live students—from city Wi-Fi to shaky rural 3G—meant every solution came with a trade-off I had to own.
         </Body>
         <div className="mt-6 grid gap-x-6 gap-y-12 md:grid-cols-2">
-          {decisions.map(([pill, caption, title, body]) => (
+          {decisions.map(([pill, caption, title, body], i) => (
             <article key={pill} className="flex flex-col gap-[14px]">
-              <Placeholder pill={pill} caption={caption} dims="426 × 440px · Drop media" aspect="aspect-[426/440]" />
+              {i === 2 ? (
+                <SolutionVideo variant="decision03" className="aspect-[426/440] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
+              ) : (
+                <Placeholder pill={pill} caption={caption} dims="426 × 440px · Drop media" aspect="aspect-[426/440]" />
+              )}
               <div className="flex flex-col gap-[6px]">
                 <p className="text-[20px] font-medium leading-[28px]" style={{ color: INK }}>{title}</p>
                 <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>{body}</p>
