@@ -86,7 +86,7 @@ export default function CaseStory({
           >
             <div className="flex flex-col gap-2">
               <Eyebrow />
-              <Title>10 Minute School: Live Class UI Redesign</Title>
+              <Title>How I Turned a 1,000-Student Chat Flood into Focus — 78% Chose a Calmer Live Classroom</Title>
             </div>
             <button
               type="button"

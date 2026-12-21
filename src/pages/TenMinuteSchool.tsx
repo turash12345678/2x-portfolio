@@ -547,7 +547,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
               10 Minute School • Live Class Experience Redesign
             </p>
             <h1 className="text-[36px] font-medium leading-[42px] tracking-[-1.12px] text-[#2e4150] sm:text-[56px] sm:leading-[64px]">
-              10 Minute School: Live Class UI Redesign
+              How I Turned a 1,000-Student Chat Flood into Focus — 78% Chose a Calmer Live Classroom
             </h1>
           </div>
           <SolutionVideo variant="cover" className="aspect-[1200/671] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
