@@ -43,6 +43,18 @@ interface TenMsClassroomAppProps {
   /** Optional seeded messages (story scenes); defaults keep prototype behaviour */
   initialInboxMessages?: ChatMessage[];
   initialDiscussionMessages?: ChatMessage[];
+  /* Story-deck live control (interactive case story): when provided, these
+     drive the exact same UI from outside. Defaults = prototype behaviour. */
+  controlledInboxMessages?: ChatMessage[];
+  controlledDiscussionMessages?: ChatMessage[];
+  storyTyping?: boolean;
+  storyAskAiMode?: boolean;
+  storyDraftInbox?: string;
+  storyDraftDiscussion?: string;
+  storyQuality?: VideoQuality;
+  storyQualityMenu?: boolean;
+  storySeekFeedback?: "back" | "fwd" | null;
+  storyQuizSelected?: "A" | "B" | "C" | "D" | null;
 }
 
 const IOS_ROWS: string[][] = [
@@ -129,25 +141,52 @@ export default function TenMsClassroomApp({
   instanceId = "main",
   initialInboxMessages,
   initialDiscussionMessages,
+  controlledInboxMessages,
+  controlledDiscussionMessages,
+  storyTyping,
+  storyAskAiMode,
+  storyDraftInbox,
+  storyDraftDiscussion,
+  storyQuality,
+  storyQualityMenu,
+  storySeekFeedback,
+  storyQuizSelected,
 }: TenMsClassroomAppProps) {
   const [elapsedSec, setElapsedSec] = useState(11 * 60 + 23);
   const [progress, setProgress] = useState(1);
   const [behindLiveSec, setBehindLiveSec] = useState(0);
   const [classVideoSrc, setClassVideoSrc] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [quality, setQuality] = useState<VideoQuality>("1080p");
-  const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const [qualityState, setQuality] = useState<VideoQuality>("1080p");
+  const quality = storyQuality ?? qualityState;
+  const [showQualityMenuState, setShowQualityMenu] = useState(false);
+  const showQualityMenu = storyQualityMenu ?? showQualityMenuState;
   const [showPortraitControls, setShowPortraitControls] = useState(screen === "teacher-inbox-upload");
-  const [seekFeedback, setSeekFeedback] = useState<"back" | "fwd" | null>(null);
+  const [seekFeedbackState, setSeekFeedback] = useState<"back" | "fwd" | null>(null);
+  const seekFeedback = storySeekFeedback !== undefined ? storySeekFeedback : seekFeedbackState;
 
-  const [inboxMessages, setInboxMessages] = useState<ChatMessage[]>(initialInboxMessages ?? INITIAL_INBOX_MESSAGES);
-  const [discussionMessages, setDiscussionMessages] = useState<ChatMessage[]>(initialDiscussionMessages ?? INITIAL_DISCUSSION_MESSAGES);
-  const [draftInbox, setDraftInbox] = useState("");
-  const [draftDiscussion, setDraftDiscussion] = useState("");
-  const [askAiMode, setAskAiMode] = useState(false);
-  const [isAiTyping, setIsAiTyping] = useState(false);
+  const [inboxMessagesState, setInboxMessages] = useState<ChatMessage[]>(initialInboxMessages ?? INITIAL_INBOX_MESSAGES);
+  const inboxMessages = controlledInboxMessages ?? inboxMessagesState;
+  const [discussionMessagesState, setDiscussionMessages] = useState<ChatMessage[]>(initialDiscussionMessages ?? INITIAL_DISCUSSION_MESSAGES);
+  const discussionMessages = controlledDiscussionMessages ?? discussionMessagesState;
+  const [draftInboxState, setDraftInbox] = useState("");
+  const draftInbox = storyDraftInbox ?? draftInboxState;
+  const [draftDiscussionState, setDraftDiscussion] = useState("");
+  const draftDiscussion = storyDraftDiscussion ?? draftDiscussionState;
+  const [askAiModeState, setAskAiMode] = useState(false);
+  const askAiMode = storyAskAiMode ?? askAiModeState;
+  const [isAiTypingState, setIsAiTyping] = useState(false);
+  const isAiTyping = storyTyping ?? isAiTypingState;
 
-  const [quizzes, setQuizzes] = useState<QuizItem[]>(INITIAL_QUIZZES);
+  const [quizzesState, setQuizzes] = useState<QuizItem[]>(INITIAL_QUIZZES);
+  const quizzes =
+    storyQuizSelected === undefined
+      ? quizzesState
+      : quizzesState.map((q, i) =>
+          i === 0
+            ? { ...q, selectedKey: storyQuizSelected, status: storyQuizSelected === q.correctKey ? ("correct" as const) : ("wrong" as const) }
+            : q
+        );
   const [activeQuizId, setActiveQuizId] = useState<string>("q1");
   const [quizTimerPct, setQuizTimerPct] = useState(100);
   const [landscapeQuizChoice, setLandscapeQuizChoice] = useState<"A" | "B" | "C" | "D" | null>(null);

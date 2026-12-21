@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import SolutionVideo from "@/components/SolutionVideo";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { FigmaIcon, PlayIcon, SparklesIcon } from "@hugeicons/core-free-icons";
+import { FigmaIcon, PlayIcon, SparklesIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Pill, FIGMA_URL } from "@/components/Navbar/NavbarV2";
 
 type TenMinuteSchoolProps = {
@@ -499,6 +499,157 @@ function ResearchToReflection() {
   );
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Scroll-aware story prompt — SHORIF's idea: the page notices when a   */
+/* visitor is fast-scrolling instead of reading, and gently offers    */
+/* the 4-minute interactive story (deep-linked to where they are).    */
+/* Readers (dwell / back-scroll) never see it. Shown once, ever:      */
+/* dismiss or accept is remembered in localStorage.                   */
+/* ------------------------------------------------------------------ */
+const STORY_PROMPT_KEY = "10ms-story-prompt";
+
+function beatForProgress(progress: number): number {
+  if (progress < 0.4) return 4; // chat flood
+  if (progress < 0.55) return 10; // audit
+  if (progress < 0.7) return 12; // three rooms
+  if (progress < 0.85) return 19; // 78% vote
+  return 21; // before/after slider
+}
+
+function ScrollStoryPrompt() {
+  const [show, setShow] = useState(false);
+  const [beat, setBeat] = useState(4);
+  const [avatar, setAvatar] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    let remembered = false;
+    try { remembered = !!localStorage.getItem(STORY_PROMPT_KEY); } catch { /* private mode */ }
+    const forced = new URLSearchParams(location.search).has("storyprompt");
+    if (remembered && !forced) return;
+    if (forced) {
+      setBeat(beatForProgress(0.45));
+      const t = window.setTimeout(() => setShow(true), 600);
+      return () => clearTimeout(t);
+    }
+
+    const start = performance.now();
+    let lastY = scrollY;
+    let fastDistance = 0; // px travelled at reading-impossible speed
+    let readingMs = 0; // time spent moving slowly (actually reading)
+    let backDistance = 0; // px scrolled back up (re-reading signal)
+    let done = false;
+
+    // Sample scroll position on a timer (not only on scroll events), so a
+    // fast scroller who stops mid-page still gets evaluated.
+    const tick = () => {
+      if (done) return;
+      const y = scrollY;
+      const dy = y - lastY;
+      const velocity = (Math.abs(dy) / 250) * 1000; // px per second
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - innerHeight;
+      const progress = max > 0 ? y / max : 0;
+
+      if (dy > 0 && velocity > 900) fastDistance += dy;
+      if (dy < 0) backDistance += -dy;
+      if (progress > 0.04 && velocity < 220) readingMs += 250;
+      lastY = y;
+
+      const elapsed = performance.now() - start;
+      const isFastScroller =
+        progress > 0.3 && progress < 0.88 && // around mid-page, not at the end
+        elapsed > 4000 &&
+        fastDistance > innerHeight * 2.2 && // flew through multiple screens
+        readingMs < 9000 && // barely paused to read
+        backDistance < innerHeight * 0.6; // never went back to re-read
+
+      if (isFastScroller) {
+        done = true;
+        setBeat(beatForProgress(progress));
+        setShow(true);
+      }
+    };
+    const iv = window.setInterval(tick, 250);
+    return () => clearInterval(iv);
+  }, []);
+
+  useEffect(() => {
+    if (!show || avatar) return;
+    let live = true;
+    import("../assets/avatar.b64.json")
+      .then((mod) => { if (live) setAvatar((mod.default as Record<string, string>).happy); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [show, avatar]);
+
+  const remember = (value: "dismissed" | "accepted") => {
+    try { localStorage.setItem(STORY_PROMPT_KEY, value); } catch { /* ignore */ }
+  };
+
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.aside
+          role="complementary"
+          aria-label="Interactive story suggestion"
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 36, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.97 }}
+          transition={{ type: "spring", stiffness: 210, damping: 24 }}
+          className="fixed z-40 bottom-5 left-4 right-4 sm:left-auto sm:right-7 sm:bottom-7 sm:w-[360px] rounded-[24px] bg-[#14100b] text-white p-5 shadow-[0_30px_80px_rgba(20,16,11,0.45)]"
+          style={{ fontFamily: "'DM Sans', sans-serif" }}
+        >
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => { remember("dismissed"); setShow(false); }}
+            className="absolute top-3.5 right-3.5 flex items-center justify-center w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
+          >
+            <HugeiconsIcon icon={Cancel01Icon} size={15} strokeWidth={2} color="#ffffff" />
+          </button>
+          <div className="flex items-start gap-4">
+            {avatar ? (
+              <img
+                src={`data:image/webp;base64,${avatar}`}
+                alt=""
+                className="shrink-0 w-[62px] h-[62px] object-contain -mt-1"
+                draggable={false}
+              />
+            ) : (
+              <div className="shrink-0 w-[62px] h-[62px]" aria-hidden />
+            )}
+            <div className="min-w-0 pr-6">
+              <p className="text-[17px] font-bold leading-[23px] tracking-[-0.3px]">
+                Scrolling fast?
+              </p>
+              <p className="mt-1 text-[14.5px] leading-[21px] text-white/75">
+                Experience the story in 4 minutes instead — no reading required.
+              </p>
+            </div>
+          </div>
+          <a
+            href={`/case-story/10-minute-school/interactive?beat=${beat}`}
+            onClick={() => remember("accepted")}
+            className="mt-4 flex items-center justify-center gap-2 w-full rounded-full bg-[#00a63d] hover:bg-[#009136] transition-colors py-3 text-[15px] font-bold text-white"
+          >
+            <HugeiconsIcon icon={PlayIcon} size={15} strokeWidth={2} color="#ffffff" />
+            Experience the story
+          </a>
+          <button
+            type="button"
+            onClick={() => { remember("dismissed"); setShow(false); }}
+            className="mt-2 w-full py-1.5 text-[13.5px] font-medium text-white/55 hover:text-white/85 transition-colors cursor-pointer"
+          >
+            Keep scrolling
+          </button>
+        </motion.aside>
+      )}
+    </AnimatePresence>
+  );
+}
+
 export default function TenMinuteSchool(_props: TenMinuteSchoolProps) {
   const pillIcon = (icon: typeof FigmaIcon) => (
     <HugeiconsIcon icon={icon} size={14} strokeWidth={1.75} color="#707070" />
@@ -875,6 +1026,7 @@ export default function TenMinuteSchool(_props: TenMinuteSchoolProps) {
 
         <ResearchToReflection />
       </main>
+      <ScrollStoryPrompt />
     </div>
   );
 }
