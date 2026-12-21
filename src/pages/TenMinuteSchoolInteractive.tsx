@@ -34,6 +34,11 @@ const AI_REPLY = m("a2", "teacher",
   "Rule-01: 3rd Person Singular (he/she/Ram) হলে verb-এর শেষে s/es যোগ হয় — Ram goes to school.", { isAi: true });
 const TEACHER_REPLY = m("t2", "teacher",
   "Note-er chobi peyechi. Ram singular bole go-er shathe es jog hoise. Ebar bujhso?");
+const SELF_ONLY: ChatMessage[] = [
+  m("s1", "you", "5 no. line ta bujhi nai, abar bujhai den...."),
+  m("s2", "you", "How is the josss !!"),
+  m("s3", "you", "Sir, why does Ram go — not goes?"),
+];
 const CALM: ChatMessage[] = [
   m("c1", "teacher", "Ram goes — bujhlam!"),
   m("c2", "teacher", "same, clear ekhon"),
@@ -79,6 +84,7 @@ interface Beat {
   focus: number; delta: string | null; goal: number; mood: Mood;
   bubble?: React.ReactNode;
   live?: LiveScript;
+  asset?: string; // his supplied old-state iteration image (public/images/*.b64.txt)
   present?: Presentation;
   sticky?: string; stickyTop?: string; pin?: string;
   insight?: Insight;
@@ -96,35 +102,26 @@ const BEATS: Beat[] = [
   {
     layout: "story", focus: 70, delta: "−15", goal: 1, mood: "worried", present: "landscape",
     live: { init: { screen: "loading" }, steps: [], loop: 0 },
-    bubble: <>7pm. Weak 3G. Class starts in… <b>loading.</b></>, sticky: "weak 3G 😭", stickyTop: "16%",
+    bubble: <>Imagine you: 7pm, weak 3G, HD locked. Class starts in… <b>loading.</b></>, sticky: "weak 3G", stickyTop: "16%",
   },
   {
     layout: "story", focus: 78, delta: "+8", goal: 2, mood: "happy", present: "landscape",
     live: { init: { screen: "fullscreen-clean" }, steps: [], loop: 0 },
-    bubble: <>I'm in! Teacher's mid-sentence. <b>One doubt.</b></>,
+    bubble: <>Imagine you finally get in. Teacher's mid-sentence. <b>One doubt.</b></>,
   },
   {
     layout: "story", focus: 74, delta: "−4", goal: 2, mood: "thinking",
-    live: {
-      init: { screen: "discussion-input", discussion: FLOOD.slice(0, 3), draftDiscussion: "" },
-      steps: [
-        [600, { draftDiscussion: "Sir, why" }],
-        [1300, { draftDiscussion: "Sir, why does Ram go" }],
-        [2000, { draftDiscussion: "Sir, why does Ram go — not goes?" }],
-        [2900, { screen: "discussion", draftDiscussion: "", discussion: FLOOD.slice(0, 4) }],
-      ],
-      loop: 5600,
-    },
-    bubble: <>I type it carefully. <b>Send.</b></>, sticky: "my one question",
+    asset: "/images/iteration-asking-doubts-before.b64.txt",
+    bubble: <>Imagine you typing a full formula in plain text. <b>No photo. No Drive.</b></>, sticky: "zero rich input",
   },
   {
     layout: "story", focus: 42, delta: "−32", goal: 2, mood: "frustrated", live: floodScript(4, 18, 380),
-    bubble: <>Wait — <b>everyone</b> hit send at once?!</>, sticky: "1,000 typists!", pin: "1",
+    bubble: <>Imagine you hit send — and <b>1,000 classmates</b> do too.</>, sticky: "15 msg/sec!", pin: "1",
   },
   {
     layout: "insight", focus: 20, delta: "−22", goal: 2, mood: "frustrated", present: "zoom-chat",
     live: floodScript(8, 18, 420),
-    bubble: <>Gone. Buried in <b>ten seconds.</b></>,
+    bubble: <>Imagine your question, gone. Buried in <b>ten seconds.</b></>,
     insight: {
       tag: "#PSYCHOLOGY INSIGHT", color: PSYCH, title: "Cognitive Load",
       body: "Watch the teacher, read the flood, copy notes — three jobs, one working memory. Something drops. It's always the lesson.",
@@ -133,25 +130,13 @@ const BEATS: Beat[] = [
   },
   {
     layout: "story", focus: 15, delta: "−5", goal: 2, mood: "confused", present: "landscape",
-    live: {
-      init: { screen: "fullscreen-quiz", quizSel: null },
-      steps: [[2200, { quizSel: "B" }]],
-      loop: 5200,
-    },
-    bubble: <>And a quiz pops <b>over the derivation?!</b></>, sticky: "right over the board!", stickyTop: "12%",
+    asset: "/images/iteration-live-polls-before.b64.txt",
+    bubble: <>Imagine you mid-derivation — a quiz takes <b>the whole screen.</b></>, sticky: "board blocked", stickyTop: "8%",
   },
   {
-    layout: "insight", focus: 15, delta: null, goal: 2, mood: "thinking", present: "zoom-tabs",
-    live: {
-      init: { screen: "teacher-inbox", inbox: [], discussion: FLOOD.slice(0, 6) },
-      steps: [
-        [1400, { screen: "discussion" }],
-        [2800, { screen: "quiz" }],
-        [4200, { screen: "teacher-inbox" }],
-      ],
-      loop: 5600,
-    },
-    bubble: <>Teacher, classmates, quiz — <b>one feed, zero rooms.</b></>,
+    layout: "insight", focus: 15, delta: null, goal: 2, mood: "thinking",
+    asset: "/images/iteration-discussion-box-before.b64.txt",
+    bubble: <>Imagine you sorting greetings, spam and doubts — <b>one feed, zero rooms.</b></>,
     insight: {
       tag: "#PSYCHOLOGY INSIGHT", color: PSYCH, title: "Hick's Law",
       body: "Every message asks a tiny question: read me? Hundreds of micro-decisions per class, each one stealing from the lesson.",
@@ -161,12 +146,12 @@ const BEATS: Beat[] = [
   {
     layout: "story", focus: 10, delta: "−5", goal: 2, mood: "worried", shake: true,
     live: { init: { screen: "leave-alert" }, steps: [], loop: 0 },
-    bubble: <>My thumb hovers over <b>Leave.</b></>, sticky: "don't leave!", stickyTop: "10%",
+    bubble: <>Imagine your thumb hovering over <b>Leave.</b></>, sticky: "don't leave", stickyTop: "10%",
   },
   {
     layout: "insight", focus: 10, delta: null, goal: 2, mood: "worried", present: "zoom-center",
     live: { init: { screen: "leave-alert" }, steps: [], loop: 0 },
-    bubble: <>Leaving feels easier than <b>staying lost.</b></>,
+    bubble: <>Imagine you: leaving feels easier than <b>staying lost.</b></>,
     insight: {
       tag: "#PSYCHOLOGY INSIGHT", color: PSYCH, title: "Loss Aversion",
       body: "Feeling lost hurts more than the class helps. Pile up enough confusion and quitting becomes the brain's cheapest escape.",
@@ -175,13 +160,13 @@ const BEATS: Beat[] = [
   },
   {
     layout: "story", focus: 32, delta: "+22", goal: 3, mood: "thinking",
-    live: { init: { screen: "teacher-inbox-upload", inbox: [] }, steps: [], loop: 0 },
-    bubble: <>So I stopped guessing. <b>I audited the whole class.</b></>, sticky: "19 sheets!", pin: "2",
+    asset: "/images/iteration-video-player-before.b64.txt",
+    bubble: <>Auditing the 19 sheets, <b>four failures</b> kept repeating.</>, sticky: "19 legacy screens", pin: "2",
   },
   {
     layout: "insight", focus: 38, delta: "+6", goal: 3, mood: "thinking",
-    live: { init: { screen: "quiz" }, steps: [], loop: 0 },
-    bubble: <>Students don't hire a chat. They hire <b>an answer.</b></>,
+    live: { init: { screen: "teacher-inbox", inbox: [QUESTION] }, steps: [], loop: 0 },
+    bubble: <>The interesting thing: nobody hires a chat. The job is <b>an answer.</b></>,
     insight: {
       tag: "#DATA INSIGHT", color: DATA, title: "Jobs To Be Done",
       body: "19 audit sheets, 5 failure modes, one job underneath: get my doubt answered without losing the class.",
@@ -199,23 +184,23 @@ const BEATS: Beat[] = [
       ],
       loop: 6400,
     },
-    bubble: <>My fix: <b>three rooms.</b> One job each. Watch.</>, sticky: "3 tabs!", pin: "3",
+    bubble: <>The fix splits one feed into <b>three rooms.</b> Watch.</>, sticky: "3 tabs", pin: "3",
   },
   {
-    layout: "insight", focus: 64, delta: "+6", goal: 4, mood: "proud", present: "zoom-chat",
+    layout: "insight", focus: 64, delta: "+6", goal: 4, mood: "proud", present: "zoom-tabs",
     live: {
-      init: { screen: "discussion", discussion: CALM.slice(0, 2) },
+      init: { screen: "teacher-inbox", inbox: [QUESTION, AI_REPLY], askAi: true, discussion: SELF_ONLY },
       steps: [
-        [1200, { discussion: CALM.slice(0, 3) }],
-        [2400, { discussion: CALM.slice(0, 4) }],
-        [3600, { discussion: CALM }],
+        [2000, { screen: "discussion" }],
+        [4000, { screen: "quiz" }],
+        [6000, { screen: "teacher-inbox" }],
       ],
-      loop: 6400,
+      loop: 8000,
     },
-    bubble: <>The flood can't reach <b>the lesson</b> anymore.</>,
+    bubble: <>Teacher Inbox. Discussion. Quiz. <b>One job each.</b></>,
     insight: {
       tag: "#PSYCHOLOGY INSIGHT", color: PSYCH, title: "Progressive Disclosure",
-      body: "Teacher Inbox, Discussion, Quiz — each room shows only its own job. Complexity appears on tap, never all at once.",
+      body: "Private doubts, self-only discussion, compact polls — each room reveals only its own job, on tap. The flood never reaches the lesson.",
       foot: "¹ Hide complexity until it's needed — Nielsen, 2006.",
     },
   },
@@ -230,7 +215,7 @@ const BEATS: Beat[] = [
       ],
       loop: 6200,
     },
-    bubble: <>Stuck mid-class? <b>Ask AI first.</b> Instant.</>, sticky: "instant answer",
+    bubble: <>Stuck mid-class, <b>Ask AI</b> answers instantly — opt-in backup.</>, sticky: "instant answer",
   },
   {
     layout: "story", focus: 78, delta: "+6", goal: 4, mood: "relieved",
@@ -243,16 +228,16 @@ const BEATS: Beat[] = [
       ],
       loop: 6600,
     },
-    bubble: <>Real doubt? Teacher sees it. <b>Privately.</b></>, sticky: "no flood here",
+    bubble: <>Real doubts reach Teacher 2 <b>privately</b>, photo attached.</>, sticky: "no flood here",
   },
   {
     layout: "story", focus: 83, delta: "+5", goal: 4, mood: "happy",
     live: {
-      init: { screen: "discussion", discussion: CALM.slice(0, 1) },
-      steps: CALM.slice(1).map((_, i) => [900 + i * 1100, { discussion: CALM.slice(0, i + 2) }] as [number, Partial<LiveState>]),
-      loop: 7200,
+      init: { screen: "discussion", discussion: SELF_ONLY.slice(0, 1) },
+      steps: SELF_ONLY.slice(1).map((_, i) => [1100 + i * 1300, { discussion: SELF_ONLY.slice(0, i + 2) }] as [number, Partial<LiveState>]),
+      loop: 6800,
     },
-    bubble: <>Classmates talk here. <b>Only here.</b> Calmly.</>, sticky: "one calm view",
+    bubble: <>Discussion defaults to <b>Self-Only</b> — only own messages show.</>, sticky: "self-only",
   },
   {
     layout: "story", focus: 87, delta: "+4", goal: 4, mood: "proud",
@@ -261,7 +246,7 @@ const BEATS: Beat[] = [
       steps: [[2000, { quizSel: "B" }]],
       loop: 5000,
     },
-    bubble: <>Polls live in their room. <b>One tap.</b> Done.</>, sticky: "live poll!",
+    bubble: <>Polls shrink to a <b>compact sheet.</b> The board stays visible.</>, sticky: "board 100% visible",
   },
   {
     layout: "story", focus: 90, delta: "+3", goal: 4, mood: "relieved", present: "landscape",
@@ -276,25 +261,25 @@ const BEATS: Beat[] = [
       ],
       loop: 7200,
     },
-    bubble: <>Missed a line? Seek back. 3G? <b>360p, my choice.</b></>, sticky: "360p on 3G", stickyTop: "12%",
+    bubble: <>Manual <b>360p</b> and live seek keep 3G students synced.</>, sticky: "360p on 3G", stickyTop: "12%",
   },
-  { layout: "duo", focus: 93, delta: "+3", goal: 5, mood: "proud", bubble: <>Then I tested both. <b>Students voted.</b></> },
+  { layout: "duo", focus: 93, delta: "+3", goal: 5, mood: "proud", bubble: <>Then both layouts faced <b>real students.</b></> },
   {
     layout: "insight", focus: 93, delta: null, goal: 5, mood: "thinking",
     live: { init: { screen: "class-rating" }, steps: [], loop: 0 },
     bubble: <>No streaks. No fake urgency. <b>No dark patterns.</b></>,
     insight: {
       tag: "#ETHICAL DESIGN", color: ETHIC, title: "Calm Is the Feature",
-      body: "I could have gamified attention. Instead I removed noise — students stay because the class makes sense, not because a streak guilts them.",
+      body: "Attention could have been gamified. Instead the noise was removed — students stay because the class makes sense, not because a streak guilts them.",
       foot: "¹ 78% is a Layout B preference share, not retention.",
     },
   },
-  { layout: "slider", focus: 96, delta: "+3", goal: 5, mood: "proud", bubble: <>Same class. <b>Drag it.</b> Feel the difference.</> },
-  { layout: "cheat", focus: 98, delta: "+2", goal: 5, mood: "proud", bubble: <>Steal my <b>cheat sheet.</b></> },
+  { layout: "slider", focus: 96, delta: "+3", goal: 5, mood: "proud", bubble: <>Same <b>Discussion Box.</b> Drag it. Feel the difference.</> },
+  { layout: "cheat", focus: 98, delta: "+2", goal: 5, mood: "proud", bubble: <>The <b>cheat sheet</b>, all five fixes.</> },
   {
     layout: "secret", focus: 99, delta: "+1", goal: 5, mood: "happy", present: "landscape",
     live: { init: { screen: "fullscreen-clean" }, steps: [], loop: 0 },
-    bubble: <>Psst — this is <b>really live.</b> Try it yourself.</>, sticky: "secret slide 🎁", stickyTop: "12%",
+    bubble: <>Psst — the prototype is <b>really live.</b></>, sticky: "secret slide", stickyTop: "12%",
   },
   { layout: "cta", focus: 100, delta: "+1", goal: 5, mood: "proud" },
 ];
@@ -341,7 +326,7 @@ function useLive(script?: LiveScript): LiveState {
 /* Native-coordinate crops of the exact component (zoom presentations). */
 const CROPS: Record<string, { x: number; y: number; w: number; h: number }> = {
   "zoom-chat": { x: 0, y: 300, w: 393, h: 470 },
-  "zoom-tabs": { x: 0, y: 238, w: 393, h: 330 },
+  "zoom-tabs": { x: 0, y: 330, w: 393, h: 430 },
   "zoom-center": { x: 24, y: 250, w: 345, h: 420 },
 };
 
@@ -356,11 +341,15 @@ function Phone({
 }) {
   const landscape = present === "landscape";
   const crop = CROPS[present];
-  const W = landscape ? 852 : 393;
-  const H = landscape ? 393 : 852;
-  const dispW = crop ? crop.w * scale * 1.18 : W * scale;
-  const dispH = crop ? crop.h * scale * 1.18 : H * scale;
-  const innerScale = crop ? (dispW / crop.w) : scale;
+  /* Real bezel, copied from TenMsPrototype Iphone16ProMaxFrame:
+     frame image 445x893 around the 393x852 screen, /10ms/iphone-16-pro-max.png */
+  const frameW = landscape ? 893 : 445;
+  const frameH = landscape ? 445 : 893;
+  const dispW = frameW * scale;
+  const dispH = frameH * scale;
+  const vp = landscape
+    ? { left: 15, top: 21, width: 860, height: 399 }
+    : { left: 25, top: 15, width: 399, height: 860 };
 
   const app = (
     <TenMsClassroomApp
@@ -384,40 +373,48 @@ function Phone({
   return (
     <motion.div
       className="relative shrink-0"
-      style={{ width: dispW, height: dispH }}
+      style={{ width: dispW, height: dispH, filter: "drop-shadow(0 44px 70px rgba(0,0,0,.6))" }}
       animate={shake ? { x: [0, -3, 3, -2, 2, 0] } : { x: 0 }}
       transition={shake ? { duration: 0.5, repeat: Infinity, repeatDelay: 2.4 } : undefined}
     >
-      <div
-        className="absolute top-0 left-0 overflow-hidden bg-white"
-        style={{
-          width: dispW, height: dispH,
-          borderRadius: crop ? 36 : landscape ? 40 : 54,
-          boxShadow: "0 50px 110px rgba(0,0,0,.65), 0 0 0 10px #1b1b1f, 0 0 0 12px rgba(255,255,255,.14)",
-        }}
-      >
-        <div
-          className="absolute top-0 left-0 origin-top-left"
-          style={{
-            width: W, height: H,
-            transform: crop
-              ? `translate(${-crop.x * innerScale}px, ${-crop.y * innerScale}px) scale(${innerScale})`
-              : `scale(${scale})`,
-          }}
-        >
-          {app}
+      <div className="absolute top-0 left-0 origin-top-left" style={{ width: frameW, height: frameH, transform: `scale(${scale})` }}>
+        <div className="absolute overflow-hidden bg-white" style={{ ...vp, borderRadius: 54 }}>
+          {crop ? (
+            <div
+              className="absolute top-0 left-0 origin-top-left"
+              style={{
+                width: 393, height: 852,
+                transform: `translate(${-crop.x * (vp.width / crop.w)}px, ${-crop.y * (vp.width / crop.w)}px) scale(${vp.width / crop.w})`,
+              }}
+            >
+              {app}
+            </div>
+          ) : (
+            app
+          )}
         </div>
+        <img
+          src="/10ms/iphone-16-pro-max.png"
+          alt=""
+          className="absolute pointer-events-none select-none z-40"
+          draggable={false}
+          style={
+            landscape
+              ? { width: 445, height: 893, left: (893 - 445) / 2, top: (445 - 893) / 2, transform: "rotate(-90deg)" }
+              : { width: 445, height: 893, left: 0, top: 0 }
+          }
+        />
       </div>
       {sticky && (
         <motion.div
           initial={{ opacity: 0, rotate: 4, y: -14, scale: 0.8 }}
-          animate={{ opacity: 1, rotate: -4, y: 0, scale: 1 }}
+          animate={{ opacity: 1, rotate: -3, y: 0, scale: 1 }}
           transition={{ type: "spring", stiffness: 260, damping: 17, delay: 0.15 }}
-          className="absolute z-40 px-4 py-2 text-[#241a12] whitespace-nowrap"
+          className="absolute z-50 px-3 py-1.5 text-[#4a3d1e] whitespace-nowrap"
           style={{
-            top: stickyTop ?? "30%", right: mobile ? -8 : -36, background: "#f6bf1d",
-            fontFamily: "Caveat, cursive", fontSize: mobile ? 25 : 34, fontWeight: 700, lineHeight: 1,
-            boxShadow: "0 10px 24px rgba(0,0,0,.4)",
+            top: stickyTop ?? "30%", right: mobile ? -8 : -30, background: "#ead9a0",
+            fontFamily: "Caveat, cursive", fontSize: mobile ? 20 : 26, fontWeight: 600, lineHeight: 1,
+            boxShadow: "0 8px 18px rgba(0,0,0,.35)",
           }}
         >
           {sticky}
@@ -428,22 +425,63 @@ function Phone({
           <motion.div
             initial={{ scale: 0 }} animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 320, damping: 14, delay: 0.25 }}
-            className="absolute z-40 flex items-center justify-center rounded-full font-extrabold text-[#241a12]"
+            className="absolute z-50 flex items-center justify-center rounded-full font-extrabold text-[#4a3d1e]"
             style={{
-              top: "46%", left: mobile ? -10 : -20, width: mobile ? 36 : 44, height: mobile ? 36 : 44,
-              background: "#f6bf1d", fontSize: mobile ? 16 : 20,
+              top: "46%", left: mobile ? -10 : -20, width: mobile ? 34 : 40, height: mobile ? 34 : 40,
+              background: "#ead9a0", fontSize: mobile ? 15 : 18,
               boxShadow: "0 8px 20px rgba(0,0,0,.45)", border: "3px solid #14100b",
             }}
           >
             {pin}
           </motion.div>
-          <div className="absolute z-40 pointer-events-none"
-            style={{ top: "44.5%", left: mobile ? 30 : 34, fontSize: mobile ? 30 : 40, transform: "rotate(12deg)", filter: "drop-shadow(0 6px 10px rgba(0,0,0,.4))" }}>
+          <div className="absolute z-50 pointer-events-none"
+            style={{ top: "44.5%", left: mobile ? 28 : 30, fontSize: mobile ? 28 : 36, transform: "rotate(12deg)", filter: "drop-shadow(0 6px 10px rgba(0,0,0,.4))" }}>
             👉
           </div>
         </>
       )}
     </motion.div>
+  );
+}
+
+/* His supplied old-state iteration image (same b64 asset the case page uses). */
+function OldStateAsset({ src, width, sticky, stickyTop, pin, mobile }: {
+  src: string; width: number; sticky?: string; stickyTop?: string; pin?: string; mobile: boolean;
+}) {
+  const [dataUri, setDataUri] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(src).then((r) => r.text()).then((b64) => { if (live) setDataUri(`data:image/webp;base64,${b64.trim()}`); }).catch(() => {});
+    return () => { live = false; };
+  }, [src]);
+  return (
+    <div className="relative shrink-0" style={{ width, aspectRatio: "856/680" }}>
+      <div className="absolute inset-0 overflow-hidden bg-[#0b0f1e]" style={{ borderRadius: 24, boxShadow: "0 44px 90px rgba(0,0,0,.6)" }}>
+        {dataUri && <img src={dataUri} alt="" className="h-full w-full object-cover" draggable={false} />}
+      </div>
+      <span className="absolute top-4 left-4 z-40 px-3 py-1 rounded-full bg-[#ff6568] text-white font-extrabold text-[11px] tracking-[.14em] shadow-lg">OLD STATE</span>
+      {sticky && (
+        <motion.div
+          initial={{ opacity: 0, rotate: 4, y: -12, scale: 0.85 }}
+          animate={{ opacity: 1, rotate: -3, y: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 260, damping: 17, delay: 0.15 }}
+          className="absolute z-50 px-3 py-1.5 text-[#4a3d1e] whitespace-nowrap"
+          style={{
+            top: stickyTop ?? "10%", right: mobile ? -6 : -26, background: "#ead9a0",
+            fontFamily: "Caveat, cursive", fontSize: mobile ? 20 : 26, fontWeight: 600, lineHeight: 1,
+            boxShadow: "0 8px 18px rgba(0,0,0,.35)",
+          }}
+        >
+          {sticky}
+        </motion.div>
+      )}
+      {pin && (
+        <div className="absolute z-50 flex items-center justify-center rounded-full font-extrabold text-[#4a3d1e]"
+          style={{ top: "46%", left: mobile ? -10 : -20, width: 40, height: 40, background: "#ead9a0", fontSize: 18, border: "3px solid #14100b", boxShadow: "0 8px 20px rgba(0,0,0,.45)" }}>
+          {pin}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -458,8 +496,8 @@ function BeforeAfter({ scale, mobile }: { scale: number; mobile: boolean }) {
   const [pos, setPos] = useState(50);
   const [touched, setTouched] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const W = 393 * scale;
-  const H = 852 * scale;
+  const W = 445 * scale;
+  const H = 893 * scale;
   const flood = useLive(floodScript(6, 18, 500));
 
   useEffect(() => {
@@ -492,16 +530,16 @@ function BeforeAfter({ scale, mobile }: { scale: number; mobile: boolean }) {
         onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); move(e.clientX); }}
         onPointerMove={(e) => { if (e.buttons) move(e.clientX); }}
       >
-        {/* After (calm rooms) underneath */}
+        {/* After: same Discussion Box, Self-Only — only own messages */}
         <div className="absolute inset-0">
-          <Phone live={{ screen: "teacher-inbox", inbox: [QUESTION, AI_REPLY], askAi: true }} scale={scale} mobile={mobile} instanceId="ba-after" />
+          <Phone live={{ screen: "discussion", discussion: SELF_ONLY }} scale={scale} mobile={mobile} instanceId="ba-after" />
         </div>
-        {/* Before (flood) clipped on top */}
+        {/* Before: same Discussion Box, everyone flooding — clipped on top */}
         <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
           <Phone live={flood} scale={scale} mobile={mobile} instanceId="ba-before" />
         </div>
-        <span className="absolute top-4 left-4 z-40 px-3.5 py-1.5 rounded-full bg-[#ff6568] text-white font-extrabold text-[12px] tracking-wide shadow-lg">BEFORE</span>
-        <span className="absolute top-4 right-4 z-40 px-3.5 py-1.5 rounded-full bg-[#00bb7f] text-white font-extrabold text-[12px] tracking-wide shadow-lg">AFTER</span>
+        <span className="absolute top-5 left-5 z-40 px-3.5 py-1.5 rounded-full bg-[#ff6568] text-white font-extrabold text-[12px] tracking-wide shadow-lg">{mobile ? "BEFORE" : "BEFORE · EVERYONE"}</span>
+        <span className="absolute top-5 right-5 z-40 px-3.5 py-1.5 rounded-full bg-[#00bb7f] text-white font-extrabold text-[12px] tracking-wide shadow-lg">{mobile ? "AFTER" : "AFTER · SELF-ONLY"}</span>
         <div className="absolute top-0 bottom-0 z-40" style={{ left: `${pos}%` }}>
           <div className="absolute top-0 bottom-0 -left-[2px] w-[4px] bg-white shadow-[0_0_18px_rgba(0,0,0,.6)]" />
           <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex items-center justify-center rounded-full bg-white text-[#14100b] font-extrabold shadow-[0_14px_34px_rgba(0,0,0,.5)]"
@@ -595,12 +633,13 @@ export default function TenMinuteSchoolInteractive() {
   const mobile = vw < 820;
   const landscape = b.present === "landscape";
   const phoneScale = mobile
-    ? b.layout === "insight" ? 0.40 : b.layout === "duo" ? 0.38 : b.layout === "slider" ? 0.50 : Math.min(0.54, (vh - 340) / 852)
-    : b.layout === "insight" ? Math.min(0.76, (vh - 140) / 852)
-    : b.layout === "duo" ? Math.min(0.54, (vh - 320) / 852)
-    : b.layout === "slider" ? Math.min(0.80, (vh - 170) / 852)
-    : Math.min(0.88, (vh - 120) / 852);
-  const landScale = mobile ? Math.min(0.42, (vw - 32) / 852) : Math.min(0.92, (vw - 640) / 852, (vh - 220) / 393);
+    ? b.layout === "insight" ? 0.36 : b.layout === "duo" ? 0.34 : b.layout === "slider" ? 0.46 : Math.min(0.50, (vh - 340) / 893)
+    : b.layout === "insight" ? Math.min(0.72, (vh - 150) / 893)
+    : b.layout === "duo" ? Math.min(0.50, (vh - 330) / 893)
+    : b.layout === "slider" ? Math.min(0.76, (vh - 180) / 893)
+    : Math.min(0.84, (vh - 130) / 893);
+  const landScale = mobile ? Math.min(0.40, (vw - 32) / 893) : Math.min(0.88, (vw - 660) / 893, (vh - 240) / 445);
+  const assetW = mobile ? Math.min(vw - 40, 400) : b.layout === "insight" ? 500 : 680;
 
   const bubbleCol = (
     <div className={`flex flex-col ${mobile ? "items-center px-5" : "items-start shrink-0"}`} style={mobile ? undefined : { width: b.layout === "insight" ? 350 : 440 }}>
@@ -634,7 +673,7 @@ export default function TenMinuteSchoolInteractive() {
       style={{
         fontFamily: "Inter, sans-serif",
         background:
-          "radial-gradient(1100px 720px at 72% 38%, rgba(0,187,127,.42), transparent 62%), radial-gradient(900px 700px at 12% 85%, rgba(48,128,255,.30), transparent 60%), radial-gradient(700px 500px at 45% 0%, rgba(246,191,29,.14), transparent 60%), #14100b",
+          "radial-gradient(1100px 720px at 72% 38%, rgba(0,187,127,.42), transparent 62%), radial-gradient(900px 700px at 12% 85%, rgba(48,128,255,.30), transparent 60%), radial-gradient(700px 500px at 45% 0%, rgba(234,217,160,.05), transparent 60%), #14100b",
       }}
       onTouchStart={(e) => ((e.currentTarget as any)._tx = e.touches[0].clientX)}
       onTouchEnd={(e) => {
@@ -695,8 +734,8 @@ export default function TenMinuteSchoolInteractive() {
               {!mobile && (
                 <div className="mt-8 flex items-end gap-5">
                   <Avatar mood="happy" height={168} />
-                  <div className="px-5 py-4 text-[#241a12]" style={{ background: "#f6bf1d", transform: "rotate(-3deg)", boxShadow: "0 16px 34px rgba(0,0,0,.45)" }}>
-                    <div style={{ fontFamily: "Caveat, cursive", fontSize: 32, fontWeight: 700, lineHeight: 1.05 }}>Use your keyboard arrows</div>
+                  <div className="px-5 py-4 text-[#241a12]" style={{ background: "#ead9a0", transform: "rotate(-3deg)", boxShadow: "0 16px 34px rgba(0,0,0,.45)" }}>
+                    <div style={{ fontFamily: "Caveat, cursive", fontSize: 27, fontWeight: 600, lineHeight: 1.05, color: "#4a3d1e" }}>Use your keyboard arrows</div>
                     <div className="flex gap-2 mt-2">
                       {["←", "→"].map((k) => (
                         <span key={k} className="flex items-center justify-center w-10 h-10 rounded-lg bg-[#241a12] text-white text-lg font-bold shadow-[0_4px_0_rgba(0,0,0,.55)]">{k}</span>
@@ -713,9 +752,13 @@ export default function TenMinuteSchoolInteractive() {
           <>
             {bubbleCol}
             <motion.div key={`phone-${beat}`} initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col items-center gap-4">
-              <LivePhone script={b.live} scale={landscape ? landScale : phoneScale} present={b.present} sticky={b.sticky} stickyTop={b.stickyTop} pin={b.pin} mobile={mobile} instanceId={`story-${beat}`} shake={b.shake} />
+              {b.asset ? (
+                <OldStateAsset src={b.asset} width={assetW} sticky={b.sticky} stickyTop={b.stickyTop} pin={b.pin} mobile={mobile} />
+              ) : (
+                <LivePhone script={b.live} scale={landscape ? landScale : phoneScale} present={b.present} sticky={b.sticky} stickyTop={b.stickyTop} pin={b.pin} mobile={mobile} instanceId={`story-${beat}`} shake={b.shake} />
+              )}
               {b.layout === "secret" && (
-                <a href="/10ms" className="px-6 py-3 rounded-full bg-[#f6bf1d] text-[#241a12] font-extrabold text-[15px] shadow-[0_14px_34px_rgba(0,0,0,.45)] hover:scale-[1.03] transition-transform">
+                <a href="/10ms" className="px-6 py-3 rounded-full bg-[#00bb7f] text-white font-extrabold text-[15px] shadow-[0_14px_34px_rgba(0,0,0,.45)] hover:scale-[1.03] transition-transform">
                   Open the live prototype →
                 </a>
               )}
@@ -727,7 +770,11 @@ export default function TenMinuteSchoolInteractive() {
           <>
             {bubbleCol}
             <motion.div key={`phone-${beat}`} initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
-              <LivePhone script={b.live} scale={phoneScale} present={b.present} mobile={mobile} instanceId={`story-${beat}`} />
+              {b.asset ? (
+                <OldStateAsset src={b.asset} width={assetW} mobile={mobile} />
+              ) : (
+                <LivePhone script={b.live} scale={phoneScale} present={b.present} mobile={mobile} instanceId={`story-${beat}`} />
+              )}
             </motion.div>
             <motion.aside
               key={`card-${beat}`}
@@ -784,7 +831,7 @@ export default function TenMinuteSchoolInteractive() {
                   ["Jobs To Be Done", "design for the answer"],
                 ].map(([t, d], i) => (
                   <li key={t} className="flex items-baseline gap-3">
-                    <span className="flex items-center justify-center rounded-full bg-[#f6bf1d] text-[#241a12] font-extrabold shrink-0" style={{ width: 26, height: 26, fontSize: 14 }}>{i + 1}</span>
+                    <span className="flex items-center justify-center rounded-full bg-[#ead9a0] text-[#241a12] font-extrabold shrink-0" style={{ width: 26, height: 26, fontSize: 14 }}>{i + 1}</span>
                     <span><b>{t}</b> — {d}</span>
                   </li>
                 ))}

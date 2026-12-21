@@ -504,10 +504,31 @@ function ResearchToReflection() {
 /* Scroll-aware story prompt — SHORIF's idea: the page notices when a   */
 /* visitor is fast-scrolling instead of reading, and gently offers    */
 /* the 4-minute interactive story (deep-linked to where they are).    */
-/* Readers (dwell / back-scroll) never see it. Shown once, ever:      */
-/* dismiss or accept is remembered in localStorage.                   */
+/* Readers (dwell / back-scroll) never see it. Dismiss = hidden for   */
+/* this session + 7-day cooldown, then eligible again. Accept = never */
+/* again. Stored as JSON {state, at} in localStorage.                 */
 /* ------------------------------------------------------------------ */
 const STORY_PROMPT_KEY = "10ms-story-prompt";
+const STORY_PROMPT_SESSION_KEY = "10ms-story-prompt-session";
+const STORY_PROMPT_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // dismiss -> eligible again after 7 days
+
+function storyPromptEligible(): boolean {
+  try {
+    if (sessionStorage.getItem(STORY_PROMPT_SESSION_KEY)) return false; // dismissed this session
+    const raw = localStorage.getItem(STORY_PROMPT_KEY);
+    if (!raw) return true;
+    if (raw === "accepted") return false;
+    if (raw === "dismissed") return true; // legacy permanent flag had no timestamp -> treat as expired
+    const saved = JSON.parse(raw) as { state?: string; at?: number };
+    if (saved.state === "accepted") return false;
+    if (saved.state === "dismissed" && typeof saved.at === "number") {
+      return Date.now() - saved.at >= STORY_PROMPT_COOLDOWN_MS;
+    }
+    return true;
+  } catch {
+    return true; // private mode: still offer once per session via in-memory guard
+  }
+}
 
 function beatForProgress(progress: number): number {
   if (progress < 0.4) return 4; // chat flood
@@ -524,10 +545,8 @@ function ScrollStoryPrompt() {
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    let remembered = false;
-    try { remembered = !!localStorage.getItem(STORY_PROMPT_KEY); } catch { /* private mode */ }
     const forced = new URLSearchParams(location.search).has("storyprompt");
-    if (remembered && !forced) return;
+    if (!storyPromptEligible() && !forced) return;
     if (forced) {
       setBeat(beatForProgress(0.45));
       const t = window.setTimeout(() => setShow(true), 600);
@@ -585,7 +604,10 @@ function ScrollStoryPrompt() {
   }, [show, avatar]);
 
   const remember = (value: "dismissed" | "accepted") => {
-    try { localStorage.setItem(STORY_PROMPT_KEY, value); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(STORY_PROMPT_KEY, JSON.stringify({ state: value, at: Date.now() }));
+      if (value === "dismissed") sessionStorage.setItem(STORY_PROMPT_SESSION_KEY, "1");
+    } catch { /* ignore */ }
   };
 
   return (
