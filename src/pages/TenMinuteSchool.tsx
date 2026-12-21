@@ -211,13 +211,6 @@ const flows = [
   },
 ] as const;
 
-const auditSheets = [
-  ["SHEET 02 / 19", "Chat Flood", "15 msg/sec buries doubts before Teacher 2 sees them."],
-  ["SHEET 06 / 19", "No Photo Input", "Students can’t type math or Bangla formulas."],
-  ["SHEET 10 / 19", "Blocking Polls", "Fullscreen modal covers Teacher 1’s board."],
-  ["SHEET 14 / 19", "Locked HD Stream", "No 360p or live seek breaks 3G sessions."],
-] as const;
-
 const personas = [
   {
     badge: "Silent Achiever", badgeBg: "#d4fde5", name: "Prothom Das Turjo · 17, Chittagong",
@@ -265,26 +258,15 @@ function ResearchToReflection() {
         <Label>Research</Label>
         <H2>How I uncovered what was really breaking live classes.</H2>
         <Body>
-          Before designing a single screen, I audited the existing player on paper, spoke with active 10MS students, and validated the problem before jumping to solutions.
+          Before designing a screen, I audited the player on paper, spoke with active 10MS students, and validated the problem first.
         </Body>
         <p className="mt-4 text-[13px] leading-[20px] text-[#908c83]" style={{ fontFamily: MONO }}>
           01 · HEURISTIC SNAPSHOT
         </p>
         <p className="text-[17px] font-medium leading-[28px] sm:text-[19px] sm:leading-[30px]" style={{ color: LABEL }}>
-          I printed out 19 screens of the legacy player (Scanned_20250213) and marked where students lost focus or dropped off. Four failure points kept repeating:
+          I printed 19 legacy screens (Scanned_20250213) and marked where students lost focus. Four failures kept repeating — chat flood, no photo input, blocking polls, and a locked HD stream.
         </p>
-        <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
-          {auditSheets.map(([sheet, title, body]) => (
-            <div key={sheet} className="flex flex-col gap-3">
-              <Placeholder pill="AUDIT SHEET" caption={sheet} dims="206 × 260px · Drop media" aspect="aspect-[206/260]" />
-              <div>
-                <p className="text-[11px] leading-[16px] text-[#908c83]" style={{ fontFamily: MONO }}>{sheet}</p>
-                <p className="mt-1.5 text-[19px] font-semibold leading-[25px] tracking-[-0.3px]" style={{ color: INK }}>{title}</p>
-                <p className="mt-1 text-[15px] font-medium leading-[22px]" style={{ color: GREY }}>{body}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <SolutionVideo variant="audit" className="mt-2 aspect-video w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
 
         <h3 className="mt-10 text-[24px] font-bold leading-[32px] tracking-[-1.2px] sm:text-[28px] sm:leading-[36px]" style={{ color: INK, fontFamily: ARCHIVO }}>
           Interesting insights
@@ -364,8 +346,8 @@ function ResearchToReflection() {
         <div className="mt-6 grid gap-x-6 gap-y-12 md:grid-cols-2">
           {decisions.map(([pill, caption, title, body], i) => (
             <article key={pill} className="flex flex-col gap-[14px]">
-              {i === 2 ? (
-                <SolutionVideo variant="decision03" className="aspect-[426/440] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
+              {i === 2 || i === 3 ? (
+                <SolutionVideo variant={i === 2 ? "decision03" : "decision04"} className="aspect-[426/440] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
               ) : (
                 <Placeholder pill={pill} caption={caption} dims="426 × 440px · Drop media" aspect="aspect-[426/440]" />
               )}
