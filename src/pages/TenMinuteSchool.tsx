@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import SolutionVideo from "@/components/SolutionVideo";
 
@@ -63,6 +63,28 @@ function Placeholder({
       {underline && (
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: underline }} />
       )}
+    </div>
+  );
+}
+
+function IterationImage({ src, alt, underline }: { src: string; alt: string; underline: string }) {
+  const [dataUri, setDataUri] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(src)
+      .then((r) => r.text())
+      .then((b64) => {
+        if (live) setDataUri(`data:image/webp;base64,${b64.trim()}`);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return (
+    <div className="relative aspect-[428/340] w-full overflow-hidden rounded-[12px] bg-[#0b0f1e] shadow-[0_18px_44px_rgba(26,26,25,0.14)]">
+      {dataUri && <img src={dataUri} alt={alt} width={856} height={680} loading="lazy" className="h-full w-full object-cover" />}
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: underline }} />
     </div>
   );
 }
@@ -383,16 +405,24 @@ function ResearchToReflection() {
         <Body>
           I tested early layouts with active 10MS students to evaluate focus, clarity, and how smoothly they could ask doubts without losing the lecture.
         </Body>
-        {iterations.map(([group, name, before, after]) => (
+        {iterations.map(([group, name, before, after], groupIndex) => (
           <div key={group} className="mt-6 flex flex-col gap-[14px]">
             <p className="text-[12px] leading-[18px] text-[#908c83]" style={{ fontFamily: MONO }}>{group}</p>
             <div className="grid gap-6 md:grid-cols-2">
               {[
                 ["BEFORE · IMAGE / VIDEO", `${name} — Before`, "Before", before, "#ff2b3a"],
                 ["AFTER · IMAGE / VIDEO", `${name} — After`, "After", after, GREEN],
-              ].map(([pill, caption, heading, text, line]) => (
+              ].map(([pill, caption, heading, text, line], sideIndex) => (
                 <article key={pill} className="flex flex-col gap-[14px]">
-                  <Placeholder pill={pill} caption={caption} dims="428 × 340px · Drop media" aspect="aspect-[428/340]" underline={line} />
+                  {groupIndex === 0 ? (
+                    <IterationImage
+                      src={sideIndex === 0 ? "/images/iteration-asking-doubts-before.b64.txt" : "/images/iteration-asking-doubts-after.b64.txt"}
+                      alt={caption}
+                      underline={line}
+                    />
+                  ) : (
+                    <Placeholder pill={pill} caption={caption} dims="428 × 340px · Drop media" aspect="aspect-[428/340]" underline={line} />
+                  )}
                   <div className="flex flex-col gap-[6px]">
                     <p className="text-[20px] font-bold leading-[26px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>{heading}</p>
                     <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>{text}</p>
