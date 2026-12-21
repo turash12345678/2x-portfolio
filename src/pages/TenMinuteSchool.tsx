@@ -259,7 +259,7 @@ const validationStats = [
 ] as const;
 
 const decisions = [
-  ["DECISION 01 · IMAGE / VIDEO", "Exit Confirmation Modal & 2-Second Emoji Rating UI", "Adding friction instead of removing it", "We usually cut extra steps, but leaving a live class shouldn’t be impulsive. Adding a gentle exit pause and a 2-second emoji rating trades a 1-tap exit for better retention and honest feedback."],
+  ["DECISION 01 · IMAGE / VIDEO", "Exit Confirmation Modal & 2-Second Emoji Rating UI", "Adding friction instead of removing it", "I usually cut extra steps, but leaving a live class shouldn’t be impulsive. Adding a gentle exit pause and a 2-second emoji rating trades a 1-tap exit for better retention and honest feedback."],
   ["DECISION 02 · IMAGE / VIDEO", "Teacher 1 Live Discussion Visibility Toggle UI", "Controllable chat over total silence", "Turning off the Discussion Box completely kills classroom energy. Letting Teacher 1 toggle visibility live trades permanent quiet for focus exactly when the lesson needs it."],
   ["DECISION 03 · IMAGE / VIDEO", "Opt-in Ask AI Backup Interaction in Teacher Inbox", "AI as a backup, not a replacement", "During exam prep, students trust human teachers over bots. Keeping Ask AI opt-in trades automatic replies for academic trust."],
   ["DECISION 04 · IMAGE / VIDEO", "Manual 360p Quality Switcher & Quick Rewind Controls", "Uninterrupted class over HD clarity", "Flawless 1080p breaks on rural 3G. Prioritizing manual quality control and quick rewind trades crisp pixels for staying synced with the teacher."],
@@ -353,26 +353,6 @@ function ResearchToReflection() {
               <p className="text-[14px] font-medium leading-[21px]" style={{ color: GREY }}>{body}</p>
             </article>
           ))}
-        </div>
-        <div className="grid gap-8 pt-2 md:grid-cols-2">
-          <figure className="flex flex-col gap-2">
-            <p className="text-[19px] font-medium leading-[26px]" style={{ color: INK }}>No more typing equations</p>
-            <blockquote className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>
-              “Ekhon math er chobi tule pathano jay, type kora lagena... Bhaiya class er majhe amr doubt er uttor diyeche.”
-            </blockquote>
-            <figcaption className="text-[12px] leading-[18px] text-[#908c83]" style={{ fontFamily: MONO }}>
-              — Turjo cohort · HSC Science
-            </figcaption>
-          </figure>
-          <figure className="flex flex-col gap-2">
-            <p className="text-[19px] font-medium leading-[26px]" style={{ color: INK }}>Smooth on 3G + clear board</p>
-            <blockquote className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>
-              “Buffer korle 360p te diye shunte pari, class miss hoy na. Ar quiz ashle video bondho hoy na.”
-            </blockquote>
-            <figcaption className="text-[12px] leading-[18px] text-[#908c83]" style={{ fontFamily: MONO }}>
-              — Zayed cohort · Tangail
-            </figcaption>
-          </figure>
         </div>
       </Section>
 
@@ -601,7 +581,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
             Reimagining Bangladesh’s largest live classroom experience.
           </h2>
           <p className="text-[18px] leading-[22px] text-[rgba(46,65,80,0.584)]" style={{ fontFamily: GEIST }}>
-            As a team of 3 product designers, our goal was to redesign the live class experience so students could focus on learning instead of fighting the interface—separating doubts from discussion, keeping polls off the whiteboard, and making playback work on weak 3G.
+            As a solo product designer, my goal was to redesign the live class experience so students could focus on learning instead of fighting the interface—separating doubts from discussion, keeping polls off the whiteboard, and making playback work on weak 3G.
           </p>
           <div className="mt-4 grid gap-[50px] md:grid-cols-3">
             {overviewCols.map(([title, body]) => (
@@ -670,7 +650,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
           <Label>Why this problem?</Label>
           <H2>Auditing the legacy live classroom</H2>
           <Body>
-            To better know the reasons behind this problem, my team and I audited the existing live player, mapped where the experience broke for each role, and validated the findings with real students.
+            To better know the reasons behind this problem, I audited the existing live player, mapped where the experience broke for each role, and validated the findings with real students.
           </Body>
 
           <div className="mt-6 flex flex-col gap-6">
@@ -678,12 +658,17 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
             <Body>
               The legacy classroom forced three distinct roles—each with conflicting cognitive and emotional needs—into one chaotic feed.
             </Body>
-            <img
-              src="/images/sticky-notes.svg"
-              alt="Sticky notes from the three classroom roles: Doubt solver (Teacher 2), Student (Introverted - persona 1) and Student (Rural Ambition - persona 2)"
-              className="h-auto w-full"
-              loading="lazy"
-            />
+            <div className="-mx-5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
+              <img
+                src="/images/sticky-notes.svg"
+                alt="Sticky notes from the three classroom roles: Doubt solver (Teacher 2), Student (Introverted - persona 1) and Student (Rural Ambition - persona 2)"
+                className="-ml-[118px] h-auto w-full min-w-[920px] sm:-ml-[96px] sm:min-w-[760px] lg:ml-0 lg:min-w-0"
+                loading="lazy"
+              />
+            </div>
+            <p className="text-[12px] leading-[18px] text-[#908c83] lg:hidden" style={{ fontFamily: MONO }}>
+              SWIPE TO READ ALL THREE NOTES →
+            </p>
           </div>
 
           <div className="mt-10 flex flex-col gap-6">
@@ -728,40 +713,37 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
             <Body>
               Before sketching a single screen, I checked the diagnosis against cognitive laws and a quick A/B test with active students.
             </Body>
-            <div className="grid gap-6 md:grid-cols-2">
-              <article className="flex flex-col gap-4 rounded-[24px] border border-black/[0.04] bg-white p-7 shadow-[0_10px_30px_rgba(26,26,25,0.05)]">
-                <span
-                  className="w-fit rounded-[6px] bg-[#edf2f6] px-[10px] py-1 text-[11px] leading-[16px] text-[#2e4150]"
-                  style={{ fontFamily: MONO }}
-                >
-                  COGNITIVE LAWS
-                </span>
+            <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
+              <article className="flex flex-col gap-4 border-t-2 pt-5" style={{ borderColor: INK }}>
+                <p className="text-[12px] leading-[18px] text-[#908c83]" style={{ fontFamily: MONO }}>
+                  <span style={{ color: GREEN }}>01</span>
+                  <span> · COGNITIVE LAWS</span>
+                </p>
                 <p className="text-[22px] font-bold leading-[28px] tracking-[-0.8px]" style={{ color: INK, fontFamily: ARCHIVO }}>
                   Hick-Hyman Law + Jakob’s Law
                 </p>
                 <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>
                   Combining social banter, private doubts, and timed quizzes in one stream multiplies choice latency and mental load. Students already know tabbed patterns from every other app—separating Inbox, Discussion and Quiz into familiar tabs removes decisions instead of adding them.
                 </p>
-                <div className="mt-auto flex items-center justify-between gap-2 rounded-[14px] bg-[#f4f3ef] p-[14px]">
-                  <div className="rounded-[8px] bg-[#ffe1e1] px-[11px] py-2">
-                    <p className="text-[12px] font-bold leading-[16px]" style={{ color: INK }}>1 Chaotic Feed</p>
-                    <p className="text-[11px] font-medium leading-[14px]" style={{ color: GREY }}>Cognitive overload</p>
+                <div className="mt-auto flex flex-col">
+                  <div className="flex items-baseline justify-between gap-4 border-t border-[#e3dfd6] py-3">
+                    <p className="text-[15px] font-bold leading-[20px]" style={{ color: "#ca0008" }}>1 Chaotic Feed</p>
+                    <p className="text-[13px] font-medium leading-[18px]" style={{ color: GREY }}>Cognitive overload</p>
                   </div>
-                  <span aria-hidden="true" className="text-[16px] font-bold" style={{ color: INK }}>→</span>
-                  <div className="flex items-center gap-[6px] rounded-[10px] bg-white px-[10px] py-[7px] text-[11px] font-medium">
-                    <span className="rounded-[6px] px-[9px] py-1 font-bold text-white" style={{ background: GREEN }}>Inbox</span>
-                    <span style={{ color: INK }}>Discussion</span>
-                    <span style={{ color: INK }}>Quiz</span>
+                  <div className="flex items-baseline justify-between gap-4 border-t border-[#e3dfd6] py-3">
+                    <p className="text-[15px] font-bold leading-[20px]" style={{ color: INK }}>
+                      <span style={{ color: GREEN }}>Inbox</span>
+                      <span style={{ color: GREY }}> · Discussion · Quiz</span>
+                    </p>
+                    <p className="text-[13px] font-medium leading-[18px]" style={{ color: GREY }}>Familiar tabs</p>
                   </div>
                 </div>
               </article>
-              <article className="flex flex-col gap-4 rounded-[24px] border border-black/[0.04] bg-white p-7 shadow-[0_10px_30px_rgba(26,26,25,0.05)]">
-                <span
-                  className="w-fit rounded-[6px] bg-[#d4fde5] px-[10px] py-1 text-[11px] leading-[16px] text-[#008234]"
-                  style={{ fontFamily: MONO }}
-                >
-                  GOOGLE FORM A/B TEST
-                </span>
+              <article className="flex flex-col gap-4 border-t-2 pt-5" style={{ borderColor: INK }}>
+                <p className="text-[12px] leading-[18px] text-[#908c83]" style={{ fontFamily: MONO }}>
+                  <span style={{ color: GREEN }}>02</span>
+                  <span> · GOOGLE FORM A/B TEST</span>
+                </p>
                 <p className="flex items-end gap-[10px]">
                   <span className="text-[36px] font-bold leading-[38px] tracking-[-1.2px]" style={{ color: INK, fontFamily: ARCHIVO }}>
                     78%
@@ -773,25 +755,27 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
                 <p className="text-[16px] font-medium leading-[25px]" style={{ color: GREY }}>
                   78% chose Layout B over the single-feed legacy pattern, directly validating the problem hypothesis:
                 </p>
-                <div className="flex flex-col gap-[6px]">
-                  <div className="flex items-center justify-between text-[14px] leading-[18px]">
-                    <span className="font-medium" style={{ color: GREY }}>Layout A · Single Feed</span>
-                    <span className="font-bold" style={{ color: INK }}>22%</span>
+                <div className="flex flex-col">
+                  <div className="border-t border-[#e3dfd6] py-3">
+                    <div className="flex items-baseline justify-between text-[14px] leading-[18px]">
+                      <span className="font-medium" style={{ color: GREY }}>Layout A · Single Feed</span>
+                      <span className="font-bold" style={{ color: INK }}>22%</span>
+                    </div>
+                    <div className="mt-2 h-[3px] bg-[#ebe7df]">
+                      <div className="h-full w-[22%] bg-[#ca0008]" />
+                    </div>
                   </div>
-                  <div className="h-[9px] overflow-hidden rounded-full bg-[#ebe7df]">
-                    <div className="h-full w-[22%] rounded-full bg-[#eeb2ae]" />
+                  <div className="border-t border-[#e3dfd6] py-3">
+                    <div className="flex items-baseline justify-between text-[14px] leading-[18px]">
+                      <span className="font-medium" style={{ color: GREY }}>Layout B · 3-Tab Model</span>
+                      <span className="font-bold" style={{ color: INK }}>78%</span>
+                    </div>
+                    <div className="mt-2 h-[3px] bg-[#ebe7df]">
+                      <div className="h-full w-[78%]" style={{ background: GREEN }} />
+                    </div>
                   </div>
                 </div>
-                <div className="flex flex-col gap-[6px]">
-                  <div className="flex items-center justify-between text-[14px] leading-[18px]">
-                    <span className="font-medium" style={{ color: GREY }}>Layout B · 3-Tab Model</span>
-                    <span className="font-bold" style={{ color: INK }}>78%</span>
-                  </div>
-                  <div className="h-[9px] overflow-hidden rounded-full bg-[#ebe7df]">
-                    <div className="h-full w-[78%] rounded-full" style={{ background: GREEN }} />
-                  </div>
-                </div>
-                <blockquote className="mt-auto rounded-[10px] bg-[#f1faf6] px-[14px] py-3 text-[14px] font-medium leading-[21px]" style={{ color: INK }}>
+                <blockquote className="mt-auto border-l-[3px] py-1 pl-4 text-[15px] font-medium leading-[23px]" style={{ borderColor: INK, color: INK }}>
                   “Minimal cognitive load, familiar pattern, intuitive interaction.”
                 </blockquote>
               </article>
@@ -804,7 +788,7 @@ export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMi
           <Label>Opportunity</Label>
           <H2>Distraction-free focus meets bandwidth resilience.</H2>
           <Body>
-            How might we design a live classroom environment that separates social camaraderie from academic rigor, accelerates doubt resolution, and stays watchable on weak 3G?
+            How might I design a live classroom environment that separates social camaraderie from academic rigor, accelerates doubt resolution, and stays watchable on weak 3G?
           </Body>
           <div className="mt-4 grid gap-7 md:grid-cols-3">
             {opportunityCols.map(([title, body]) => (
