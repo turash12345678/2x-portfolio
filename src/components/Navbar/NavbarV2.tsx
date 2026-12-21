@@ -12,7 +12,7 @@ import { BorderBeam } from "border-beam";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 export const FIGMA_URL =
-  "https://www.figma.com/proto/UIakmdXF7sal4uNvHR9whI/Turash-Ahsan-%E2%9C%A7-Design-File?page-id=134%3A14390&node-id=180-3183&viewport=60%2C222%2C0.04&t=30tNU6cmMi4KHq28-1&scaling=min-zoom&content-scaling=fixed";
+  "https://www.figma.com/design/kBvZLppUwO1tbdklBQXikp/10-MS-UI-Design?node-id=191-2518&t=Lq1h454oMBtkQiGJ-1";
 
 type PillProps = {
   label: string;
