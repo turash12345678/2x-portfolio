@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 /* Case-study videos, streamed like a direct MP4 embed: poster shows instantly,
    the MP4 loads in the background and plays from a Blob URL — no lag.
@@ -36,9 +36,11 @@ function loadVideo(url: string): Promise<string> {
 export default function SolutionVideo({
   variant = "solution",
   className = "",
+  videoRef,
 }: {
   variant?: "cover" | "solution" | "flow01" | "flow02" | "flow03" | "flow04" | "decision03" | "decision04" | "audit";
   className?: string;
+  videoRef?: RefObject<HTMLVideoElement | null>;
 }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
@@ -52,6 +54,7 @@ export default function SolutionVideo({
   }, [variant]);
   return (
     <video
+      ref={videoRef}
       src={src ?? undefined}
       poster={POSTERS[variant]}
       className={className}

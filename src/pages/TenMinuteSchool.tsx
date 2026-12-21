@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { motion } from "framer-motion";
 import SolutionVideo from "@/components/SolutionVideo";
 
@@ -252,6 +253,22 @@ const iterations = [
 /* ----------------------------- sections ---------------------------- */
 
 function ResearchToReflection() {
+  const auditVideoRef = useRef<HTMLVideoElement | null>(null);
+  const seekAudit = (seconds: number) => {
+    const video = auditVideoRef.current;
+    if (!video) return;
+    video.currentTime = seconds;
+    void video.play();
+  };
+  const auditItem = (label: string, seconds: number) => (
+    <button
+      type="button"
+      onClick={() => seekAudit(seconds)}
+      className="cursor-pointer font-bold text-[#1a1a19] underline-offset-4 hover:underline"
+    >
+      {label}
+    </button>
+  );
   return (
     <>
       <Section>
@@ -264,9 +281,9 @@ function ResearchToReflection() {
           01 · HEURISTIC SNAPSHOT
         </p>
         <p className="text-[17px] font-medium leading-[28px] sm:text-[19px] sm:leading-[30px]" style={{ color: LABEL }}>
-          I printed 19 legacy screens (Scanned_20250213) and marked where students lost focus. Four failures kept repeating — chat flood, no photo input, blocking polls, and a locked HD stream.
+          I printed 19 legacy screens and marked where students lost focus. Four failures kept repeating — {auditItem("Chat flood", 17)}, {auditItem("Late reply", 11)}, {auditItem("Blocking polls", 0)}, and a {auditItem("Locked HD stream", 4)}.
         </p>
-        <SolutionVideo variant="audit" className="mt-2 aspect-video w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
+        <SolutionVideo variant="audit" videoRef={auditVideoRef} className="mt-2 aspect-video w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
 
         <h3 className="mt-10 text-[24px] font-bold leading-[32px] tracking-[-1.2px] sm:text-[28px] sm:leading-[36px]" style={{ color: INK, fontFamily: ARCHIVO }}>
           Interesting insights
