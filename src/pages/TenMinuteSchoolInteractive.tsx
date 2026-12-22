@@ -102,26 +102,26 @@ const BEATS: Beat[] = [
   {
     layout: "story", focus: 70, delta: "−15", goal: 1, mood: "worried", present: "landscape",
     live: { init: { screen: "loading" }, steps: [], loop: 0 },
-    bubble: <>Imagine you: 7pm, weak 3G, HD locked. Class starts in… <b>loading.</b></>, sticky: "weak 3G", stickyTop: "16%",
+    bubble: <>7pm. Weak 3G. Class starts in… <b>loading.</b></>, sticky: "weak 3G 😭", stickyTop: "16%",
   },
   {
     layout: "story", focus: 78, delta: "+8", goal: 2, mood: "happy", present: "landscape",
     live: { init: { screen: "fullscreen-clean" }, steps: [], loop: 0 },
-    bubble: <>Imagine you finally get in. Teacher's mid-sentence. <b>One doubt.</b></>,
+    bubble: <>I'm in! Teacher's mid-sentence. <b>One doubt.</b></>,
   },
   {
     layout: "story", focus: 74, delta: "−4", goal: 2, mood: "thinking",
     asset: "/images/iteration-asking-doubts-before.b64.txt",
-    bubble: <>Imagine you typing a full formula in plain text. <b>No photo. No Drive.</b></>, sticky: "zero rich input",
+    bubble: <>I type my formula in plain text. <b>No photo. No Drive.</b></>, sticky: "my one question",
   },
   {
     layout: "story", focus: 42, delta: "−32", goal: 2, mood: "frustrated", live: floodScript(4, 18, 380),
-    bubble: <>Imagine you hit send — and <b>1,000 classmates</b> do too.</>, sticky: "15 msg/sec!", pin: "1",
+    bubble: <>Wait — <b>everyone</b> hit send at once?!</>, sticky: "1,000 typists!", pin: "1",
   },
   {
     layout: "insight", focus: 20, delta: "−22", goal: 2, mood: "frustrated", present: "zoom-chat",
     live: floodScript(8, 18, 420),
-    bubble: <>Imagine your question, gone. Buried in <b>ten seconds.</b></>,
+    bubble: <>Gone. Buried in <b>ten seconds.</b></>,
     insight: {
       tag: "#PSYCHOLOGY INSIGHT", color: PSYCH, title: "Cognitive Load",
       body: "Watch the teacher, read the flood, copy notes — three jobs, one working memory. Something drops. It's always the lesson.",
@@ -131,12 +131,12 @@ const BEATS: Beat[] = [
   {
     layout: "story", focus: 15, delta: "−5", goal: 2, mood: "confused", present: "landscape",
     asset: "/images/iteration-live-polls-before.b64.txt",
-    bubble: <>Imagine you mid-derivation — a quiz takes <b>the whole screen.</b></>, sticky: "board blocked", stickyTop: "8%",
+    bubble: <>And a quiz pops <b>over the derivation?!</b></>, sticky: "right over the board!", stickyTop: "8%",
   },
   {
     layout: "insight", focus: 15, delta: null, goal: 2, mood: "thinking",
     asset: "/images/iteration-discussion-box-before.b64.txt",
-    bubble: <>Imagine you sorting greetings, spam and doubts — <b>one feed, zero rooms.</b></>,
+    bubble: <>Teacher, classmates, quiz — <b>one feed, zero rooms.</b></>,
     insight: {
       tag: "#PSYCHOLOGY INSIGHT", color: PSYCH, title: "Hick's Law",
       body: "Every message asks a tiny question: read me? Hundreds of micro-decisions per class, each one stealing from the lesson.",
@@ -146,12 +146,12 @@ const BEATS: Beat[] = [
   {
     layout: "story", focus: 10, delta: "−5", goal: 2, mood: "worried", shake: true,
     live: { init: { screen: "leave-alert" }, steps: [], loop: 0 },
-    bubble: <>Imagine your thumb hovering over <b>Leave.</b></>, sticky: "don't leave", stickyTop: "10%",
+    bubble: <>My thumb hovers over <b>Leave.</b></>, sticky: "don't leave!", stickyTop: "10%",
   },
   {
     layout: "insight", focus: 10, delta: null, goal: 2, mood: "worried", present: "zoom-center",
     live: { init: { screen: "leave-alert" }, steps: [], loop: 0 },
-    bubble: <>Imagine you: leaving feels easier than <b>staying lost.</b></>,
+    bubble: <>Leaving feels easier than <b>staying lost.</b></>,
     insight: {
       tag: "#PSYCHOLOGY INSIGHT", color: PSYCH, title: "Loss Aversion",
       body: "Feeling lost hurts more than the class helps. Pile up enough confusion and quitting becomes the brain's cheapest escape.",
@@ -161,12 +161,12 @@ const BEATS: Beat[] = [
   {
     layout: "story", focus: 32, delta: "+22", goal: 3, mood: "thinking",
     asset: "/images/iteration-video-player-before.b64.txt",
-    bubble: <>Auditing the 19 sheets, <b>four failures</b> kept repeating.</>, sticky: "19 legacy screens", pin: "2",
+    bubble: <>So I stopped guessing. <b>I audited all 19 sheets.</b></>, sticky: "19 sheets!", pin: "2",
   },
   {
     layout: "insight", focus: 38, delta: "+6", goal: 3, mood: "thinking",
     live: { init: { screen: "teacher-inbox", inbox: [QUESTION] }, steps: [], loop: 0 },
-    bubble: <>The interesting thing: nobody hires a chat. The job is <b>an answer.</b></>,
+    bubble: <>Students don't hire a chat. They hire <b>an answer.</b></>,
     insight: {
       tag: "#DATA INSIGHT", color: DATA, title: "Jobs To Be Done",
       body: "19 audit sheets, 5 failure modes, one job underneath: get my doubt answered without losing the class.",
@@ -184,7 +184,7 @@ const BEATS: Beat[] = [
       ],
       loop: 6400,
     },
-    bubble: <>The fix splits one feed into <b>three rooms.</b> Watch.</>, sticky: "3 tabs", pin: "3",
+    bubble: <>My fix: <b>three rooms.</b> One job each. Watch.</>, sticky: "3 tabs!", pin: "3",
   },
   {
     layout: "insight", focus: 64, delta: "+6", goal: 4, mood: "proud", present: "zoom-tabs",
@@ -197,10 +197,10 @@ const BEATS: Beat[] = [
       ],
       loop: 8000,
     },
-    bubble: <>Teacher Inbox. Discussion. Quiz. <b>One job each.</b></>,
+    bubble: <>Three rooms — and the flood can't reach <b>my lesson</b> anymore.</>,
     insight: {
       tag: "#PSYCHOLOGY INSIGHT", color: PSYCH, title: "Progressive Disclosure",
-      body: "Private doubts, self-only discussion, compact polls — each room reveals only its own job, on tap. The flood never reaches the lesson.",
+      body: "Teacher Inbox, Discussion, Quiz — each room shows only its own job. Complexity appears on tap, never all at once.",
       foot: "¹ Hide complexity until it's needed — Nielsen, 2006.",
     },
   },
@@ -215,7 +215,7 @@ const BEATS: Beat[] = [
       ],
       loop: 6200,
     },
-    bubble: <>Stuck mid-class, <b>Ask AI</b> answers instantly — opt-in backup.</>, sticky: "instant answer",
+    bubble: <>Stuck mid-class? <b>Ask AI first.</b> Instant.</>, sticky: "instant answer",
   },
   {
     layout: "story", focus: 78, delta: "+6", goal: 4, mood: "relieved",
@@ -228,7 +228,7 @@ const BEATS: Beat[] = [
       ],
       loop: 6600,
     },
-    bubble: <>Real doubts reach Teacher 2 <b>privately</b>, photo attached.</>, sticky: "no flood here",
+    bubble: <>Real doubt? Teacher sees it. <b>Privately.</b></>, sticky: "no flood here",
   },
   {
     layout: "story", focus: 83, delta: "+5", goal: 4, mood: "happy",
@@ -237,7 +237,7 @@ const BEATS: Beat[] = [
       steps: SELF_ONLY.slice(1).map((_, i) => [1100 + i * 1300, { discussion: SELF_ONLY.slice(0, i + 2) }] as [number, Partial<LiveState>]),
       loop: 6800,
     },
-    bubble: <>Discussion defaults to <b>Self-Only</b> — only own messages show.</>, sticky: "self-only",
+    bubble: <>Now I only see <b>my own messages.</b> Finally, calm.</>, sticky: "self-only",
   },
   {
     layout: "story", focus: 87, delta: "+4", goal: 4, mood: "proud",
@@ -246,7 +246,7 @@ const BEATS: Beat[] = [
       steps: [[2000, { quizSel: "B" }]],
       loop: 5000,
     },
-    bubble: <>Polls shrink to a <b>compact sheet.</b> The board stays visible.</>, sticky: "board 100% visible",
+    bubble: <>A poll pops up — but <b>my board stays.</b> One tap. Done.</>, sticky: "live poll!",
   },
   {
     layout: "story", focus: 90, delta: "+3", goal: 4, mood: "relieved", present: "landscape",
@@ -261,25 +261,25 @@ const BEATS: Beat[] = [
       ],
       loop: 7200,
     },
-    bubble: <>Manual <b>360p</b> and live seek keep 3G students synced.</>, sticky: "360p on 3G", stickyTop: "12%",
+    bubble: <>Missed a line? Seek back. 3G? <b>360p, my choice.</b></>, sticky: "360p on 3G", stickyTop: "12%",
   },
-  { layout: "duo", focus: 93, delta: "+3", goal: 5, mood: "proud", bubble: <>Then both layouts faced <b>real students.</b></> },
+  { layout: "duo", focus: 93, delta: "+3", goal: 5, mood: "proud", bubble: <>Then I tested both. <b>Students voted.</b></> },
   {
     layout: "insight", focus: 93, delta: null, goal: 5, mood: "thinking",
     live: { init: { screen: "class-rating" }, steps: [], loop: 0 },
     bubble: <>No streaks. No fake urgency. <b>No dark patterns.</b></>,
     insight: {
       tag: "#ETHICAL DESIGN", color: ETHIC, title: "Calm Is the Feature",
-      body: "Attention could have been gamified. Instead the noise was removed — students stay because the class makes sense, not because a streak guilts them.",
+      body: "I could have gamified attention. Instead I removed noise — students stay because the class makes sense, not because a streak guilts them.",
       foot: "¹ 78% is a Layout B preference share, not retention.",
     },
   },
-  { layout: "slider", focus: 96, delta: "+3", goal: 5, mood: "proud", bubble: <>Same <b>Discussion Box.</b> Drag it. Feel the difference.</> },
-  { layout: "cheat", focus: 98, delta: "+2", goal: 5, mood: "proud", bubble: <>The <b>cheat sheet</b>, all five fixes.</> },
+  { layout: "slider", focus: 96, delta: "+3", goal: 5, mood: "proud", bubble: <>Same box. <b>Drag it.</b> Feel the difference.</> },
+  { layout: "cheat", focus: 98, delta: "+2", goal: 5, mood: "proud", bubble: <>Steal my <b>cheat sheet.</b></> },
   {
     layout: "secret", focus: 99, delta: "+1", goal: 5, mood: "happy", present: "landscape",
     live: { init: { screen: "fullscreen-clean" }, steps: [], loop: 0 },
-    bubble: <>Psst — the prototype is <b>really live.</b></>, sticky: "secret slide", stickyTop: "12%",
+    bubble: <>Psst — this is <b>really live.</b> Try it yourself.</>, sticky: "secret slide 🎁", stickyTop: "12%",
   },
   { layout: "cta", focus: 100, delta: "+1", goal: 5, mood: "proud" },
 ];
