@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import SolutionVideo from "@/components/SolutionVideo";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { FigmaIcon, PlayIcon, SparklesIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
-import { Pill, FIGMA_URL } from "@/components/Navbar/NavbarV2";
 
 type TenMinuteSchoolProps = {
   onBack: () => void;
@@ -156,7 +153,7 @@ function H3({ children }: { children: string }) {
 
 const meta = [
   ["Role", ["Product Designer"]],
-  ["Timeline", ["January - February 2025"]],
+  ["Timeline", ["June 2026"]],
   ["Team", ["Solo Designer"]],
   ["Skills", ["Product Design", "Product Strategy", "Prototyping"]],
 ] as const;
@@ -499,217 +496,44 @@ function ResearchToReflection() {
   );
 }
 
-
-/* ------------------------------------------------------------------ */
-/* Scroll-aware story prompt — SHORIF's idea: the page notices when a   */
-/* visitor is fast-scrolling instead of reading, and gently offers    */
-/* the 4-minute interactive story (deep-linked to where they are).    */
-/* Readers (dwell / back-scroll) never see it. Dismiss = hidden for   */
-/* this session + 7-day cooldown, then eligible again. Accept = never */
-/* again. Stored as JSON {state, at} in localStorage.                 */
-/* ------------------------------------------------------------------ */
-const STORY_PROMPT_KEY = "10ms-story-prompt";
-const STORY_PROMPT_SESSION_KEY = "10ms-story-prompt-session";
-const STORY_PROMPT_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // dismiss -> eligible again after 7 days
-
-function storyPromptEligible(): boolean {
-  try {
-    if (sessionStorage.getItem(STORY_PROMPT_SESSION_KEY)) return false; // dismissed this session
-    const raw = localStorage.getItem(STORY_PROMPT_KEY);
-    if (!raw) return true;
-    if (raw === "accepted") return false;
-    if (raw === "dismissed") return true; // legacy permanent flag had no timestamp -> treat as expired
-    const saved = JSON.parse(raw) as { state?: string; at?: number };
-    if (saved.state === "accepted") return false;
-    if (saved.state === "dismissed" && typeof saved.at === "number") {
-      return Date.now() - saved.at >= STORY_PROMPT_COOLDOWN_MS;
-    }
-    return true;
-  } catch {
-    return true; // private mode: still offer once per session via in-memory guard
-  }
-}
-
-function beatForProgress(progress: number): number {
-  if (progress < 0.4) return 4; // chat flood
-  if (progress < 0.55) return 10; // audit
-  if (progress < 0.7) return 12; // three rooms
-  if (progress < 0.85) return 19; // 78% vote
-  return 21; // before/after slider
-}
-
-function ScrollStoryPrompt() {
-  const [show, setShow] = useState(false);
-  const [beat, setBeat] = useState(4);
-  const [avatar, setAvatar] = useState<string | null>(null);
-  const reduceMotion = useReducedMotion();
-
-  useEffect(() => {
-    const forced = new URLSearchParams(location.search).has("storyprompt");
-    if (!storyPromptEligible() && !forced) return;
-    if (forced) {
-      setBeat(beatForProgress(0.45));
-      const t = window.setTimeout(() => setShow(true), 600);
-      return () => clearTimeout(t);
-    }
-
-    const start = performance.now();
-    let lastY = scrollY;
-    let fastDistance = 0; // px travelled at reading-impossible speed
-    let readingMs = 0; // time spent moving slowly (actually reading)
-    let backDistance = 0; // px scrolled back up (re-reading signal)
-    let done = false;
-
-    // Sample scroll position on a timer (not only on scroll events), so a
-    // fast scroller who stops mid-page still gets evaluated.
-    const tick = () => {
-      if (done) return;
-      const y = scrollY;
-      const dy = y - lastY;
-      const velocity = (Math.abs(dy) / 250) * 1000; // px per second
-      const doc = document.documentElement;
-      const max = doc.scrollHeight - innerHeight;
-      const progress = max > 0 ? y / max : 0;
-
-      if (dy > 0 && velocity > 900) fastDistance += dy;
-      if (dy < 0) backDistance += -dy;
-      if (progress > 0.04 && velocity < 220) readingMs += 250;
-      lastY = y;
-
-      const elapsed = performance.now() - start;
-      const isFastScroller =
-        progress > 0.3 && progress < 0.88 && // around mid-page, not at the end
-        elapsed > 4000 &&
-        fastDistance > innerHeight * 2.2 && // flew through multiple screens
-        readingMs < 9000 && // barely paused to read
-        backDistance < innerHeight * 0.6; // never went back to re-read
-
-      if (isFastScroller) {
-        done = true;
-        setBeat(beatForProgress(progress));
-        setShow(true);
-      }
-    };
-    const iv = window.setInterval(tick, 250);
-    return () => clearInterval(iv);
-  }, []);
-
-  useEffect(() => {
-    if (!show || avatar) return;
-    let live = true;
-    import("../assets/avatar.b64.json")
-      .then((mod) => { if (live) setAvatar((mod.default as Record<string, string>).happy); })
-      .catch(() => {});
-    return () => { live = false; };
-  }, [show, avatar]);
-
-  const remember = (value: "dismissed" | "accepted") => {
-    try {
-      localStorage.setItem(STORY_PROMPT_KEY, JSON.stringify({ state: value, at: Date.now() }));
-      if (value === "dismissed") sessionStorage.setItem(STORY_PROMPT_SESSION_KEY, "1");
-    } catch { /* ignore */ }
-  };
-
-  return (
-    <AnimatePresence>
-      {show && (
-        <motion.aside
-          role="complementary"
-          aria-label="Interactive story suggestion"
-          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 36, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.97 }}
-          transition={{ type: "spring", stiffness: 210, damping: 24 }}
-          className="fixed z-40 bottom-5 left-4 right-4 sm:left-auto sm:right-7 sm:bottom-7 sm:w-[360px] rounded-[24px] bg-[#14100b] text-white p-5 shadow-[0_30px_80px_rgba(20,16,11,0.45)]"
-          style={{ fontFamily: "'DM Sans', sans-serif" }}
-        >
-          <button
-            type="button"
-            aria-label="Dismiss"
-            onClick={() => { remember("dismissed"); setShow(false); }}
-            className="absolute top-3.5 right-3.5 flex items-center justify-center w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
-          >
-            <HugeiconsIcon icon={Cancel01Icon} size={15} strokeWidth={2} color="#ffffff" />
-          </button>
-          <div className="flex items-start gap-4">
-            {avatar ? (
-              <img
-                src={`data:image/webp;base64,${avatar}`}
-                alt=""
-                className="shrink-0 w-[62px] h-[62px] object-contain -mt-1"
-                draggable={false}
-              />
-            ) : (
-              <div className="shrink-0 w-[62px] h-[62px]" aria-hidden />
-            )}
-            <div className="min-w-0 pr-6">
-              <p className="text-[17px] font-bold leading-[23px] tracking-[-0.3px]">
-                Scrolling fast?
-              </p>
-              <p className="mt-1 text-[14.5px] leading-[21px] text-white/75">
-                Experience the story in 4 minutes instead — no reading required.
-              </p>
-            </div>
-          </div>
-          <a
-            href={`/case-story/10-minute-school/interactive?beat=${beat}`}
-            onClick={() => remember("accepted")}
-            className="mt-4 flex items-center justify-center gap-2 w-full rounded-full bg-[#00a63d] hover:bg-[#009136] transition-colors py-3 text-[15px] font-bold text-white"
-          >
-            <HugeiconsIcon icon={PlayIcon} size={15} strokeWidth={2} color="#ffffff" />
-            Experience the story
-          </a>
-          <button
-            type="button"
-            onClick={() => { remember("dismissed"); setShow(false); }}
-            className="mt-2 w-full py-1.5 text-[13.5px] font-medium text-white/55 hover:text-white/85 transition-colors cursor-pointer"
-          >
-            Keep scrolling
-          </button>
-        </motion.aside>
-      )}
-    </AnimatePresence>
-  );
-}
-
-export default function TenMinuteSchool(_props: TenMinuteSchoolProps) {
-  const pillIcon = (icon: typeof FigmaIcon) => (
-    <HugeiconsIcon icon={icon} size={14} strokeWidth={1.75} color="#707070" />
-  );
+export default function TenMinuteSchool({ onBack, onPlayground, onBuild }: TenMinuteSchoolProps) {
+  const navItems = [
+    { label: "Work", active: true, onClick: onBack },
+    { label: "About", active: false, onClick: onPlayground },
+    { label: "Play", active: false, onClick: onBuild },
+  ];
   return (
     <div
       className="relative min-h-screen w-full bg-[#f4f3ef] text-left"
       style={{ fontFamily: "'DM Sans', sans-serif" }}
     >
-      {/* Minimal top nav in the home screen's pill-button style:
-          2x. logo left, only View Design File + View Prototype right. */}
-      <header className="absolute inset-x-0 top-0 z-20">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-7">
+      {/* F2 pill nav: 353 × 49, rgba(231,227,220,.9), top 31, Work = black pill */}
+      <header className="absolute left-1/2 top-[31px] z-20 -translate-x-1/2">
+        <nav
+          aria-label="Case study"
+          className="flex items-center gap-1 rounded-full bg-[rgba(231,227,220,0.9)] p-2 backdrop-blur-md"
+        >
+          {navItems.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={item.onClick}
+              className={`h-[33px] rounded-[24px] px-5 text-[16px] font-medium leading-[25px] transition-colors ${
+                item.active ? "bg-[#1a1a19] text-white" : "text-[#1a1a19] hover:bg-white/60"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
           <a
-            href="/"
-            aria-label="2x. home"
-            className="shrink-0 text-center text-[22px] font-bold leading-none tracking-[-1.1755px] text-black transition-opacity hover:opacity-80 sm:text-[29px]"
-            style={{ fontFamily: "'Inclusive Sans', sans-serif" }}
+            href="/Turash_Ahsan_resume.pdf"
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-[33px] items-center rounded-[24px] px-5 text-[16px] font-medium leading-[25px] text-[#1a1a19] transition-colors hover:bg-white/60"
           >
-            <span>2x</span>
-            <span className="text-[#ff5100]">.</span>
+            Resume
           </a>
-          <nav aria-label="Case study" className="flex items-center gap-2 sm:gap-3">
-            <Pill
-              label="View Design File"
-              shortLabel="Design File"
-              icon={pillIcon(FigmaIcon)}
-              href={FIGMA_URL}
-            />
-            <Pill
-              label="View Prototype"
-              shortLabel="Prototype"
-              icon={pillIcon(PlayIcon)}
-              href="/10ms"
-              newTab={false}
-            />
-          </nav>
-        </div>
+        </nav>
       </header>
 
       <main className="mx-auto w-full max-w-[1440px] px-5 pt-[140px] sm:px-8 sm:pt-[192px]">
@@ -725,15 +549,6 @@ export default function TenMinuteSchool(_props: TenMinuteSchoolProps) {
             <h1 className="text-[36px] font-medium leading-[42px] tracking-[-1.12px] text-[#2e4150] sm:text-[56px] sm:leading-[64px]">
               How I Turned a 1,000-Student Chat Flood into Focus — 78% Chose a Calmer Live Classroom
             </h1>
-            <div>
-              <Pill
-                label="Interactive Story · 4 min"
-                shortLabel="Interactive · 4 min"
-                icon={pillIcon(SparklesIcon)}
-                href="/case-story/10-minute-school/interactive"
-                newTab={false}
-              />
-            </div>
           </div>
           <SolutionVideo variant="cover" className="aspect-[1200/671] w-full rounded-[12px] bg-[#0b0f1e] object-cover shadow-[0_18px_44px_rgba(26,26,25,0.14)]" />
           <div className="grid grid-cols-2 gap-9 lg:grid-cols-4 lg:px-[120px]">
@@ -1048,7 +863,6 @@ export default function TenMinuteSchool(_props: TenMinuteSchoolProps) {
 
         <ResearchToReflection />
       </main>
-      <ScrollStoryPrompt />
     </div>
   );
 }
